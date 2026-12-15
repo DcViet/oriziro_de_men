@@ -1,0 +1,568 @@
+extends Node2D
+## Điều phối game: bản đồ du ký, màn giới thiệu chương, phần chạy, tạm dừng và
+## kết quả. Luật chơi nằm trong sim.gd; vẽ nhân vật, nền và bản đồ ở art.gd và
+## map_art.gd. File này lo đầu vào (chạm, phím), giao diện và hiệu ứng.
+
+enum Scr { MAP, INTRO, PLAY, PAUSE, END }
+
+const FIXED_DT := 1.0 / 120.0
+const END_DELAY := 1.0
+
+var font: Font = preload("res://ui/Exo2.ttf")
+var save := SaveData.new()
+var sfx: Sfx
+var map_layer: Node2D
+
+var screen := Scr.MAP
+var sim: RunSim
+var chapter := 0
+var seed_override := -1
+
+## Bản đồ: Dế Mèn đứng ở điểm map_at, đi dọc `route` khi đổi chương.
+var map_at := "home"
+var route := PackedVector2Array()
+var route_len := 0.0
+var route_pos := 0.0
+var travel_to := -1
+var map_scale := 1.0
+var toast := ""
+var toast_time := 0.0
+
+var W := 960.0
+var H := 540.0
+var ground_y := 430.0
+var t := 0.0
+var _acc := 0.0
+var _end_timer := -1.0
+var _new_best := false
+var _shake := 0.0
+var _buttons: Array[Dictionary] = []
+var _touches := {}
+var _jump_flag := false
+var _particles: Array[Dictionary] = []
+var _styles := {}
+
+
+func _ready() -> void:
+	get_window().title = "Dế Mèn Du Ký"
+	save.persist = not OS.get_cmdline_user_args().has("--nosave")
+	save.load_file()
+	Lang.current = save.lang
+	sfx = Sfx.new()
+	sfx.enabled = save.sound
+	add_child(sfx)
+	map_layer = preload("res://map_layer.gd").new()
+	map_layer.z_index = -1
+	add_child(map_layer)
+	# Cho phép chụp thẳng một màn khi kiểm thử: --screen=play --chapter=2
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--chapter="):
+			chapter = clampi(int(a.get_slice("=", 1)), 0, Chapters.count() - 1)
+		if a == "--screen=intro":
+			screen = Scr.INTRO
+		elif a == "--screen=play":
+			_start_run()
+	_layout()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		if screen == Scr.PLAY:
+			screen = Scr.PAUSE
+
+
+# ------------------------------------------------------------------ vòng lặp
+
+func _layout() -> void:
+	var size := get_viewport_rect().size
+	W = size.x
+	H = size.y
+	ground_y = H - 110.0
+	map_scale = clampf(maxf(W / MapArt.W, H / MapArt.H), 0.05, H / 640.0)
+	map_layer.position = size * 0.5 - Vector2(800.0, 410.0) * map_scale
+	map_layer.scale = Vector2(map_scale, map_scale)
+	map_layer.visible = screen == Scr.MAP or screen == Scr.INTRO
+
+
+func _process(delta: float) -> void:
+	t += delta
+	_layout()
+	toast_time = maxf(0.0, toast_time - delta)
+	_shake = maxf(0.0, _shake - delta * 1.6)
+	_update_particles(delta)
+	match screen:
+		Scr.MAP:
+			_update_travel(delta)
+		Scr.PLAY:
+			_update_play(delta)
+	queue_redraw()
+
+
+func _update_travel(delta: float) -> void:
+	if travel_to < 0:
+		return
+	route_pos += 520.0 * delta
+	if route_pos >= route_len:
+		map_at = MapArt.chapter_id(travel_to)
+		chapter = travel_to
+		travel_to = -1
+		screen = Scr.INTRO
+
+
+func _update_play(delta: float) -> void:
+	if sim.status != RunSim.Status.PLAYING:
+		_end_timer += delta
+		if _end_timer >= END_DELAY:
+			_finish_run()
+		return
+	_acc += minf(delta, 0.05)
+	var jump_held := _has_role("jump") or Input.is_physical_key_pressed(KEY_SPACE) or Input.is_physical_key_pressed(KEY_UP) or Input.is_physical_key_pressed(KEY_W)
+	var duck := _has_role("duck") or Input.is_physical_key_pressed(KEY_DOWN) or Input.is_physical_key_pressed(KEY_S)
+	var steps := 0
+	while _acc >= FIXED_DT and steps < 8:
+		sim.step(FIXED_DT, _jump_flag, jump_held, duck)
+		_jump_flag = false
+		_handle_events()
+		_acc -= FIXED_DT
+		steps += 1
+		if sim.status != RunSim.Status.PLAYING:
+			_end_timer = 0.0
+			break
+
+
+func _handle_events() -> void:
+	var feet := Vector2(RunSim.PLAYER_X, ground_y - sim.h)
+	for e in sim.events:
+		match e:
+			"jump":
+				sfx.play("jump")
+				_burst(Vector2(RunSim.PLAYER_X - 10.0, ground_y), 5, Color(0.85, 0.75, 0.55, 0.8), 60.0, 4.0)
+			"djump":
+				sfx.play("djump")
+				_burst(feet + Vector2(-6.0, 6.0), 7, Color(1, 1, 1, 0.8), 70.0, 3.5)
+			"land":
+				sfx.play("land")
+				_burst(Vector2(RunSim.PLAYER_X, ground_y), 6, Color(0.85, 0.75, 0.55, 0.8), 80.0, 4.5)
+			"dew":
+				sfx.play("dew")
+				_burst(feet + Vector2(10.0, -26.0), 6, Color("bff0ff"), 90.0, 3.5)
+			"hit":
+				sfx.play("hit")
+				_shake = 0.5
+				_burst(feet + Vector2(20.0, -24.0), 12, Color("ffd24a"), 160.0, 4.0)
+			"won":
+				sfx.play("win")
+			"lost":
+				sfx.play("lost")
+				_shake = 0.8
+
+
+func _finish_run() -> void:
+	_new_best = save.record_run(chapter, sim.stars(), sim.distance_m())
+	screen = Scr.END
+
+
+func _start_run() -> void:
+	sim = RunSim.new(chapter, seed_override if seed_override >= 0 else randi())
+	screen = Scr.PLAY
+	_acc = 0.0
+	_end_timer = -1.0
+	_jump_flag = false
+	_touches.clear()
+	_particles.clear()
+	_shake = 0.0
+
+
+# ------------------------------------------------------------------ hạt
+
+func _burst(pos: Vector2, n: int, col: Color, speed: float, size: float) -> void:
+	for i in n:
+		var a := randf() * TAU
+		var v := Vector2(cos(a), sin(a) * 0.8 - 0.4) * speed * randf_range(0.4, 1.0)
+		var life := randf_range(0.3, 0.6)
+		_particles.append({"pos": pos, "vel": v, "life": life, "max": life, "color": col, "size": size})
+
+
+func _update_particles(delta: float) -> void:
+	var keep: Array[Dictionary] = []
+	for p in _particles:
+		p["life"] = float(p["life"]) - delta
+		if float(p["life"]) <= 0.0:
+			continue
+		var v: Vector2 = p["vel"]
+		v.y += 380.0 * delta
+		p["vel"] = v
+		p["pos"] = (p["pos"] as Vector2) + v * delta
+		keep.append(p)
+	_particles = keep
+
+
+# ------------------------------------------------------------------ đầu vào
+
+func _has_role(role: String) -> bool:
+	for k in _touches:
+		if _touches[k] == role:
+			return true
+	return false
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		var te := event as InputEventScreenTouch
+		if te.pressed:
+			_on_press(te.index, te.position)
+		else:
+			_touches.erase(te.index)
+	elif event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		var me := event as InputEventMouseButton
+		if me.pressed:
+			_on_press(100, me.position)
+		else:
+			_touches.erase(100)
+	elif event is InputEventKey:
+		var ke := event as InputEventKey
+		if ke.pressed and not ke.echo:
+			_on_key(ke.physical_keycode)
+
+
+func _on_key(code: Key) -> void:
+	# Phím tắt cho bản debug: F1..F5 vào thẳng chương, F9 mở khóa tất cả.
+	if OS.is_debug_build():
+		if code >= KEY_F1 and code < KEY_F1 + Chapters.count():
+			chapter = code - KEY_F1
+			seed_override = 5
+			_start_run()
+			return
+		if code == KEY_F9:
+			save.persist = false
+			for i in save.stars.size():
+				save.stars[i] = maxi(save.stars[i], 1)
+			return
+	match screen:
+		Scr.PLAY:
+			if code == KEY_SPACE or code == KEY_UP or code == KEY_W:
+				_jump_flag = true
+			elif code == KEY_ESCAPE or code == KEY_P:
+				screen = Scr.PAUSE
+		Scr.PAUSE:
+			if code == KEY_ESCAPE or code == KEY_P or code == KEY_SPACE:
+				screen = Scr.PLAY
+		Scr.INTRO:
+			if code == KEY_SPACE or code == KEY_ENTER or code == KEY_UP:
+				_start_run()
+			elif code == KEY_ESCAPE:
+				screen = Scr.MAP
+		Scr.END:
+			if code == KEY_SPACE or code == KEY_ENTER:
+				_start_run()
+			elif code == KEY_ESCAPE:
+				screen = Scr.MAP
+		Scr.MAP:
+			if code >= KEY_1 and code < KEY_1 + Chapters.count():
+				_choose_chapter(code - KEY_1)
+
+
+func _on_press(index: int, pos: Vector2) -> void:
+	for i in range(_buttons.size() - 1, -1, -1):
+		if (_buttons[i]["rect"] as Rect2).has_point(pos):
+			sfx.play("click")
+			_on_button(_buttons[i]["id"])
+			return
+	match screen:
+		Scr.PLAY:
+			if sim.status == RunSim.Status.PLAYING:
+				if pos.x < W * 0.4:
+					_touches[index] = "duck"
+				else:
+					_touches[index] = "jump"
+					_jump_flag = true
+		Scr.INTRO:
+			_start_run()
+		Scr.MAP:
+			var world := (pos - map_layer.position) / map_scale
+			for i in Chapters.count():
+				if world.distance_to(MapArt.token_pos(i)) < MapArt.HIT_R * 1.1:
+					_choose_chapter(i)
+					return
+
+
+func _on_button(id: String) -> void:
+	match id:
+		"lang":
+			Lang.current = (Lang.current + 1) % Lang.CODES.size()
+			save.lang = Lang.current
+			save.save()
+		"sound":
+			save.sound = not save.sound
+			sfx.enabled = save.sound
+			save.save()
+		"start", "retry":
+			_start_run()
+		"back", "map":
+			screen = Scr.MAP
+		"pause":
+			screen = Scr.PAUSE
+		"resume":
+			screen = Scr.PLAY
+		"next":
+			chapter = mini(chapter + 1, Chapters.count() - 1)
+			map_at = MapArt.chapter_id(chapter)
+			screen = Scr.INTRO
+
+
+func _choose_chapter(i: int) -> void:
+	if travel_to >= 0:
+		return
+	if not save.is_unlocked(i):
+		toast = Lang.t("locked")
+		toast_time = 1.8
+		return
+	var id := MapArt.chapter_id(i)
+	if id == map_at:
+		chapter = i
+		screen = Scr.INTRO
+		return
+	route = MapArt.route(map_at, id)
+	route_len = MapArt.path_length(route)
+	route_pos = 0.0
+	travel_to = i
+
+
+# ------------------------------------------------------------------ vẽ
+
+func _draw() -> void:
+	_buttons.clear()
+	match screen:
+		Scr.MAP:
+			_draw_map()
+		Scr.INTRO:
+			_draw_map()
+			draw_rect(Rect2(0, 0, W, H), Color(0.08, 0.04, 0.02, 0.62))
+			_draw_intro()
+		Scr.PLAY:
+			_draw_run()
+			_draw_hud()
+		Scr.PAUSE:
+			_draw_run()
+			_draw_hud()
+			draw_rect(Rect2(0, 0, W, H), Color(0.08, 0.04, 0.02, 0.6))
+			_draw_pause()
+		Scr.END:
+			_draw_run()
+			draw_rect(Rect2(0, 0, W, H), Color(0.08, 0.04, 0.02, 0.6))
+			_draw_end()
+
+
+func _style(primary: bool) -> StyleBoxFlat:
+	if not _styles.has(primary):
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color("f2a63a") if primary else Color(1.0, 0.95, 0.82, 0.94)
+		sb.border_color = Color("5a3414")
+		sb.set_border_width_all(3)
+		sb.set_corner_radius_all(16)
+		sb.shadow_color = Color(0, 0, 0, 0.3)
+		sb.shadow_size = 4
+		sb.shadow_offset = Vector2(0, 3)
+		_styles[primary] = sb
+	return _styles[primary]
+
+
+func _text(pos: Vector2, s: String, size: int, col: Color, outline: int = 0) -> void:
+	if outline > 0:
+		draw_string_outline(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, outline, Color(0.13, 0.06, 0.02, 0.92))
+	draw_string(font, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+
+
+func _ctext(cx: float, y: float, s: String, size: int, col: Color, outline: int = 0) -> void:
+	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	_text(Vector2(cx - w * 0.5, y), s, size, col, outline)
+
+
+func _button(rect: Rect2, label: String, id: String, primary: bool = false) -> void:
+	draw_style_box(_style(primary), rect)
+	_ctext(rect.get_center().x, rect.position.y + rect.size.y * 0.5 + 8.0, label, 24, Color("4a2a10"))
+	_buttons.append({"rect": rect, "id": id})
+
+
+func _draw_corner_buttons() -> void:
+	_button(Rect2(W - 78.0, 14.0, 64.0, 44.0), Lang.CODES[Lang.current].to_upper(), "lang")
+	var r := Rect2(W - 154.0, 14.0, 64.0, 44.0)
+	draw_style_box(_style(false), r)
+	_buttons.append({"rect": r, "id": "sound"})
+	var c := r.get_center()
+	draw_colored_polygon(PackedVector2Array([c + Vector2(-14, -4), c + Vector2(-8, -4), c + Vector2(0, -11), c + Vector2(0, 11), c + Vector2(-8, 4), c + Vector2(-14, 4)]), Color("4a2a10"))
+	if save.sound:
+		draw_arc(c + Vector2(2, 0), 7.0, -0.9, 0.9, 10, Color("4a2a10"), 2.5, true)
+		draw_arc(c + Vector2(2, 0), 12.0, -0.9, 0.9, 10, Color("4a2a10"), 2.5, true)
+	else:
+		draw_line(c + Vector2(5, -8), c + Vector2(15, 8), Color("b0301e"), 3.0, true)
+		draw_line(c + Vector2(15, -8), c + Vector2(5, 8), Color("b0301e"), 3.0, true)
+
+
+func _draw_map() -> void:
+	var info: Array = []
+	for i in Chapters.count():
+		info.append({"unlocked": save.is_unlocked(i), "stars": save.stars[i], "best": save.best_endless})
+	draw_set_transform(map_layer.position, 0.0, Vector2(map_scale, map_scale))
+	MapArt.draw_dynamic(self, font, t, info, chapter if screen == Scr.INTRO else -1)
+	_draw_traveler()
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_ctext(W * 0.5, 62.0, Lang.t("title"), 54, Color("fff3c8"), 12)
+	_ctext(W * 0.5, 92.0, Lang.t("subtitle"), 20, Color("fff3c8"), 6)
+	if screen == Scr.MAP:
+		_ctext(W * 0.5, H - 52.0, Lang.t("choose"), 22, Color("fff3c8"), 6)
+		_ctext(W * 0.5, H - 22.0, Lang.t("studio"), 17, Color("f0cc92"), 5)
+		_draw_corner_buttons()
+		if toast_time > 0.0:
+			var a := minf(toast_time, 0.4) / 0.4
+			var w := font.get_string_size(toast, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 40.0
+			draw_rect(Rect2(W * 0.5 - w * 0.5, H * 0.5 - 20.0, w, 44.0), Color(0.1, 0.05, 0.02, 0.85 * a))
+			_ctext(W * 0.5, H * 0.5 + 10.0, toast, 24, Color(1, 0.95, 0.8, a))
+
+
+func _draw_traveler() -> void:
+	var pos := MapArt.point(map_at)
+	var dir := Vector2.RIGHT
+	if travel_to >= 0:
+		var r := MapArt.point_along(route, route_pos)
+		pos = r[0]
+		dir = r[1]
+	var moving := travel_to >= 0
+	Art.base_xf = Transform2D(0.0, Vector2(map_scale, map_scale), 0.0, map_layer.position)
+	Art.player(self, pos.x, pos.y + 14.0, false, false, t if moving else 0.0, 0.62, dir.x < 0.0)
+	Art.base_xf = Transform2D.IDENTITY
+
+
+func _draw_intro() -> void:
+	var pw := minf(700.0, W - 40.0)
+	var ph := minf(380.0, H - 40.0)
+	var r := Rect2((W - pw) * 0.5, (H - ph) * 0.5, pw, ph)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("fff1d0")
+	sb.border_color = Color("5a3414")
+	sb.set_border_width_all(4)
+	sb.set_corner_radius_all(22)
+	draw_style_box(sb, r)
+	var n := chapter + 1
+	var tag := Lang.t("endless_tag") if Chapters.is_endless(chapter) else Lang.tf("chapter", [n])
+	_ctext(W * 0.5, r.position.y + 46.0, tag.to_upper(), 20, Color("b0702a"))
+	_ctext(W * 0.5, r.position.y + 90.0, Lang.t("ch%d_name" % n), 38, Color("4a2a10"))
+	var story := Lang.t("ch%d_story" % n)
+	var tw := pw - 80.0
+	draw_multiline_string(font, Vector2(r.position.x + 40.0, r.position.y + 132.0), story, HORIZONTAL_ALIGNMENT_LEFT, tw, 21, -1, Color("5a3a20"))
+	var sh := font.get_multiline_string_size(story, HORIZONTAL_ALIGNMENT_LEFT, tw, 21).y
+	var y := r.position.y + 132.0 + sh + 18.0
+	for key in ["how_jump", "how_duck", "how_keys"]:
+		_text(Vector2(r.position.x + 40.0, y), Lang.t(key), 17, Color("7a5a3a"))
+		y += 24.0
+	var bw := 220.0
+	_button(Rect2(W * 0.5 - bw * 0.5, r.end.y - 64.0, bw, 48.0), Lang.t("tap_to_run"), "start", true)
+	_button(Rect2(r.position.x + 14.0, r.position.y + 14.0, 96.0, 40.0), "<", "back")
+
+
+func _draw_run() -> void:
+	var pal: Dictionary = sim.chapter["pal"]
+	var off := Vector2.ZERO
+	if _shake > 0.0:
+		off = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * _shake * 10.0
+	draw_set_transform(off, 0.0, Vector2.ONE)
+	Art.base_xf = Transform2D(0.0, Vector2.ONE, 0.0, off)
+	Art.background(self, pal, sim.scroll, W, H, ground_y, t)
+	# Vạch đích, vật cản, hạt sương.
+	if sim.goal_m > 0.0:
+		var fx := sim.finish_x() - sim.scroll
+		if fx > -100.0 and fx < W + 100.0:
+			Art.finish_gate(self, fx, ground_y, t)
+	for o in sim.obstacles:
+		var sx: float = float(o["x"]) - sim.scroll
+		if sx > -220.0 and sx < W + 120.0:
+			Art.obstacle(self, o, sx, ground_y, t, pal)
+	for p in sim.pickups:
+		if p["taken"]:
+			continue
+		var sx: float = float(p["x"]) - sim.scroll
+		if sx > -30.0 and sx < W + 30.0:
+			Art.dew(self, Vector2(sx, ground_y - float(p["h"])), t)
+	# Chị Cốc phía sau, rồi đến Dế Mèn.
+	var head_x := lerpf(-300.0, 180.0, 1.0 - sim.gap)
+	if sim.gap < 0.75:
+		Art.cuoc(self, head_x, ground_y, t)
+	var blink := sim.invul > 0.0 and int(t * 16.0) % 2 == 0
+	if not blink:
+		Art.player(self, RunSim.PLAYER_X, ground_y - sim.h, sim.crouch, sim.airborne, sim.time, 1.0)
+	Art.particles(self, _particles)
+	Art.base_xf = Transform2D.IDENTITY
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if sim.gap < 0.3 and sim.status == RunSim.Status.PLAYING:
+		var pulse := 0.5 + 0.5 * sin(t * 10.0)
+		draw_rect(Rect2(0, 0, W, H), Color(0.85, 0.1, 0.05, (0.3 - sim.gap) * 0.5 * pulse))
+
+
+func _draw_hud() -> void:
+	# Khoảng cách tới Chị Cốc.
+	_text(Vector2(18.0, 30.0), Lang.t("cuoc"), 20, Color.WHITE, 6)
+	var bar := Rect2(18.0, 40.0, 220.0, 16.0)
+	draw_rect(bar.grow(3.0), Color(0.1, 0.05, 0.02, 0.75))
+	var gc := Color("d9402e").lerp(Color("6fcf4a"), clampf(sim.gap, 0.0, 1.0))
+	draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(sim.gap, 0.0, 1.0), bar.size.y)), gc)
+	# Quãng đường.
+	var dist := int(sim.distance_m())
+	if sim.goal_m > 0.0:
+		var track := Rect2(W * 0.5 - 140.0, 30.0, 280.0, 8.0)
+		draw_rect(track.grow(3.0), Color(0.1, 0.05, 0.02, 0.75))
+		var k := clampf(sim.distance_m() / sim.goal_m, 0.0, 1.0)
+		draw_rect(Rect2(track.position, Vector2(track.size.x * k, track.size.y)), Color("f2a63a"))
+		draw_circle(track.position + Vector2(track.size.x * k, 4.0), 9.0, Color("7a3a14"))
+		draw_circle(track.position + Vector2(track.size.x * k, 4.0), 5.0, Color("c47a3c"))
+		_ctext(W * 0.5, 66.0, "%d / %d m" % [dist, int(sim.goal_m)], 20, Color.WHITE, 6)
+	else:
+		_ctext(W * 0.5, 44.0, "%d m" % dist, 30, Color.WHITE, 8)
+	# Hạt sương và nút tạm dừng.
+	var pr := Rect2(W - 70.0, 14.0, 56.0, 44.0)
+	draw_style_box(_style(false), pr)
+	_buttons.append({"rect": pr, "id": "pause"})
+	draw_rect(Rect2(pr.position + Vector2(16, 12), Vector2(8, 20)), Color("4a2a10"))
+	draw_rect(Rect2(pr.position + Vector2(32, 12), Vector2(8, 20)), Color("4a2a10"))
+	Art.dew(self, Vector2(W - 112.0, 40.0), t)
+	_text(Vector2(W - 100.0, 46.0), str(sim.dew), 26, Color.WHITE, 6)
+
+
+func _draw_pause() -> void:
+	_ctext(W * 0.5, H * 0.5 - 70.0, Lang.t("pause"), 44, Color("fff3c8"), 10)
+	_button(Rect2(W * 0.5 - 130.0, H * 0.5 - 36.0, 260.0, 52.0), Lang.t("resume"), "resume", true)
+	_button(Rect2(W * 0.5 - 130.0, H * 0.5 + 26.0, 260.0, 52.0), Lang.t("retry"), "retry")
+	_button(Rect2(W * 0.5 - 130.0, H * 0.5 + 88.0, 260.0, 52.0), Lang.t("menu"), "map")
+
+
+func _draw_end() -> void:
+	var won := sim.status == RunSim.Status.WON
+	var pw := minf(560.0, W - 40.0)
+	var ph := minf(400.0, H - 30.0)
+	var r := Rect2((W - pw) * 0.5, (H - ph) * 0.5, pw, ph)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("fff1d0")
+	sb.border_color = Color("5a3414")
+	sb.set_border_width_all(4)
+	sb.set_corner_radius_all(22)
+	draw_style_box(sb, r)
+	_ctext(W * 0.5, r.position.y + 54.0, Lang.t("won_title") if won else Lang.t("lost_title"), 38, Color("4a2a10"))
+	if won:
+		for k in 3:
+			Art.star(self, Vector2(W * 0.5 + (k - 1) * 64.0, r.position.y + 106.0), 26.0, Color("f7d24a") if k < sim.stars() else Color(0, 0, 0, 0.2))
+	else:
+		_ctext(W * 0.5, r.position.y + 100.0, Lang.t("ch%d_name" % (chapter + 1)), 22, Color("7a5a3a"))
+	var y := r.position.y + 156.0
+	_ctext(W * 0.5, y, Lang.tf("stat_dist", [int(sim.distance_m())]), 22, Color("5a3a20"))
+	_ctext(W * 0.5, y + 30.0, Lang.tf("stat_dew", [sim.dew, sim.dew_total]), 22, Color("5a3a20"))
+	_ctext(W * 0.5, y + 60.0, Lang.tf("stat_hits", [sim.hits]), 22, Color("5a3a20"))
+	if _new_best:
+		_ctext(W * 0.5, y + 92.0, Lang.t("new_best"), 24, Color("c4452e"))
+	var by := r.end.y - 62.0
+	var has_next := won and chapter + 1 < Chapters.count()
+	if has_next:
+		_button(Rect2(W * 0.5 - 250.0, by, 160.0, 48.0), Lang.t("retry"), "retry")
+		_button(Rect2(W * 0.5 - 80.0, by, 160.0, 48.0), Lang.t("next"), "next", true)
+		_button(Rect2(W * 0.5 + 90.0, by, 160.0, 48.0), Lang.t("menu"), "map")
+	else:
+		_button(Rect2(W * 0.5 - 170.0, by, 160.0, 48.0), Lang.t("retry"), "retry", true)
+		_button(Rect2(W * 0.5 + 10.0, by, 160.0, 48.0), Lang.t("menu"), "map")

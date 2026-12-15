@@ -1,0 +1,13 @@
+godot/.godot/
+godot/android/
+godot/ios/build/
+*.apk
+*.aab
+*.ipa
+build/
+dist/
+signing/
+certs/
+.env
+.claude/
+godot/.mcp/

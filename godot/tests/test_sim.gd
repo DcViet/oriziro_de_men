@@ -1,0 +1,251 @@
+extends SceneTree
+## Kiểm thử lõi mô phỏng. Chạy:
+##   godot --headless --path godot -s tests/test_sim.gd
+## Thoát với mã 1 nếu có ca sai.
+
+const DT := 1.0 / 120.0
+
+var _fails := 0
+var _checks := 0
+
+
+func _init() -> void:
+	_test_physics()
+	_test_obstacles()
+	_test_chase_and_win()
+	_test_bot_clears_every_chapter()
+	_test_determinism()
+	_test_lang()
+	_test_save_roundtrip()
+	print("Kiểm thử: %d ca, %d sai" % [_checks, _fails])
+	quit(1 if _fails > 0 else 0)
+
+
+func _check(ok: bool, what: String) -> void:
+	_checks += 1
+	if not ok:
+		_fails += 1
+		printerr("SAI: " + what)
+
+
+## Dựng một mô phỏng trống chỉ có đúng một vật cản ngay phía trước.
+func _scene(kind: int) -> RunSim:
+	var s := RunSim.new(0, 1)
+	s.obstacles.clear()
+	s.pickups.clear()
+	s._spawn_done = true
+	var b := RunSim.box_of(kind)
+	s.obstacles.append({"kind": kind, "x": s.scroll + 500.0, "w": b["w"], "y0": b["y0"], "y1": b["y1"], "hit": false})
+	return s
+
+
+func _run(s: RunSim, secs: float, jump_at := -1.0, hold_jump := true, duck := false) -> void:
+	var t := 0.0
+	var jumped := false
+	while t < secs and s.status == RunSim.Status.PLAYING:
+		var press := false
+		if jump_at >= 0.0 and not jumped and t >= jump_at:
+			press = true
+			jumped = true
+		var held := hold_jump and jumped and t - jump_at < 0.5
+		s.step(DT, press, held, duck)
+		t += DT
+
+
+func _test_physics() -> void:
+	var s := RunSim.new(0, 1)
+	s.obstacles.clear()
+	s._spawn_done = true
+	s.step(DT, true, true, false)
+	_check(s.vy > 0.0 and s.h > 0.0, "nhảy rời đất")
+	var apex := 0.0
+	for i in 400:
+		s.step(DT, false, true, false)
+		apex = maxf(apex, s.h)
+	_check(apex > 120.0 and apex < 160.0, "độ cao nhảy đầy đủ ~139, thực tế %.0f" % apex)
+	_check(s.h == 0.0 and s.jumps_left == 2, "đáp đất thì hồi lại hai lần nhảy")
+
+	# Chạm ngắn vẫn đủ cao để qua tảng đá.
+	var t := RunSim.new(0, 1)
+	t.obstacles.clear()
+	t._spawn_done = true
+	t.step(DT, true, true, false)
+	var peak := 0.0
+	for i in 400:
+		t.step(DT, false, false, false)
+		peak = maxf(peak, t.h)
+	_check(peak > 60.0, "nhảy ngắn vẫn cao hơn 60 (thực tế %.0f)" % peak)
+
+	# Nhảy đôi cao hơn nhảy đơn.
+	var d := RunSim.new(0, 1)
+	d.obstacles.clear()
+	d._spawn_done = true
+	d.step(DT, true, true, false)
+	var dpeak := 0.0
+	for i in 400:
+		d.step(DT, i == 30, true, false)
+		dpeak = maxf(dpeak, d.h)
+	_check(dpeak > apex + 20.0, "nhảy đôi cao hơn (đôi %.0f, đơn %.0f)" % [dpeak, apex])
+	_check(d.events.size() >= 0, "events tồn tại")
+
+
+func _test_obstacles() -> void:
+	# Đá: đứng yên là vấp, nhảy là qua.
+	var s := _scene(Chapters.Kind.ROCK)
+	_run(s, 3.0)
+	_check(s.hits == 1, "chạy thẳng vào đá thì vấp 1 lần (thực tế %d)" % s.hits)
+	s = _scene(Chapters.Kind.ROCK)
+	_run(s, 3.0, 0.69)
+	_check(s.hits == 0, "nhảy qua đá không vấp (thực tế vấp %d)" % s.hits)
+
+	# Vũng nước: phải bay.
+	s = _scene(Chapters.Kind.PUDDLE)
+	_run(s, 3.0)
+	_check(s.hits == 1, "chạy xuống vũng thì vấp")
+	s = _scene(Chapters.Kind.PUDDLE)
+	_run(s, 3.0, 0.8)
+	_check(s.hits == 0, "nhảy qua vũng (thực tế vấp %d)" % s.hits)
+
+	# Mạng nhện: đứng thẳng vấp, cúi thì chui, nhảy không qua được.
+	s = _scene(Chapters.Kind.WEB)
+	_run(s, 3.0)
+	_check(s.hits == 1, "mạng nhện chặn người đứng")
+	s = _scene(Chapters.Kind.WEB)
+	_run(s, 3.0, -1.0, false, true)
+	_check(s.hits == 0, "cúi thì chui qua mạng nhện")
+	s = _scene(Chapters.Kind.WEB)
+	_run(s, 3.0, 0.7)
+	_check(s.hits == 1, "nhảy không qua nổi mạng nhện")
+
+	# Chuồn chuồn: cúi thì qua.
+	s = _scene(Chapters.Kind.DRAGONFLY)
+	_run(s, 3.0)
+	_check(s.hits == 1, "chuồn chuồn chặn người đứng")
+	s = _scene(Chapters.Kind.DRAGONFLY)
+	_run(s, 3.0, -1.0, false, true)
+	_check(s.hits == 0, "cúi thì qua chuồn chuồn")
+
+
+func _test_chase_and_win() -> void:
+	# Vấp liên tục thì thua.
+	var s := RunSim.new(0, 1)
+	s.obstacles.clear()
+	s.pickups.clear()
+	s._spawn_done = true
+	for i in 3:
+		var b := RunSim.box_of(Chapters.Kind.ROCK)
+		s.obstacles.append({"kind": Chapters.Kind.ROCK, "x": s.scroll + 400.0 + i * 700.0, "w": b["w"], "y0": b["y0"], "y1": b["y1"], "hit": false})
+	_run(s, 20.0)
+	_check(s.status == RunSim.Status.LOST, "ba lần vấp liền thì Chị Cốc bắt kịp")
+
+	# Chạy không vật cản thì đến đích.
+	s = RunSim.new(0, 1)
+	s.obstacles.clear()
+	s.pickups.clear()
+	s._spawn_done = true
+	_run(s, 120.0)
+	_check(s.status == RunSim.Status.WON, "không vật cản thì tới đích")
+	_check(s.stars() >= 1, "qua chương thì có ít nhất 1 sao")
+
+	# Chạy bất tận không bao giờ thắng.
+	s = RunSim.new(Chapters.count() - 1, 1)
+	s.obstacles.clear()
+	s._spawn_done = true
+	_run(s, 120.0)
+	_check(s.status == RunSim.Status.PLAYING and s.distance_m() > 1000.0, "chế độ bất tận không có đích")
+
+
+## Bot: nhảy hoặc cúi theo vật cản gần nhất phía trước.
+func _bot(s: RunSim) -> Array:
+	var x0 := s.scroll + RunSim.PLAYER_X + RunSim.HALF_W
+	var spd := s.current_speed()
+	for o in s.obstacles:
+		var ox: float = o["x"]
+		var ow: float = o["w"]
+		if ox + ow < x0 - RunSim.HALF_W * 2.0:
+			continue
+		var dist := ox - x0
+		var k: int = o["kind"]
+		if k == Chapters.Kind.WEB or k == Chapters.Kind.DRAGONFLY:
+			if dist < spd * 0.35:
+				return [false, false, true]
+			return [false, false, false]
+		var take := spd * 0.2
+		if k == Chapters.Kind.PUDDLE:
+			take = maxf(4.0, (spd * 0.66 - ow - RunSim.HALF_W * 2.0) * 0.5)
+		if dist < take and s.h <= 0.0:
+			return [true, true, false]
+		return [false, s.h > 0.0, false]
+	return [false, false, false]
+
+
+func _test_bot_clears_every_chapter() -> void:
+	for idx in Chapters.count():
+		var worst := 0
+		for seed_value in range(1, 9):
+			var s := RunSim.new(idx, seed_value)
+			var t := 0.0
+			var limit := 400.0 if not Chapters.is_endless(idx) else 120.0
+			var held_duck := false
+			while s.status == RunSim.Status.PLAYING and t < limit:
+				var a := _bot(s)
+				# Bot cúi cho đến khi vật cản trôi qua hẳn.
+				if a[2]:
+					held_duck = true
+				elif held_duck:
+					held_duck = _bot_still_under(s)
+				s.step(DT, a[0], a[1], a[2] or held_duck)
+				t += DT
+			worst = maxi(worst, s.hits)
+			if not Chapters.is_endless(idx):
+				_check(s.status == RunSim.Status.WON, "bot qua chương %d (seed %d), thực tế %s, vấp %d" % [idx + 1, seed_value, s.status, s.hits])
+			else:
+				_check(s.status == RunSim.Status.PLAYING, "bot sống 120 giây ở chế độ bất tận (seed %d, vấp %d)" % [seed_value, s.hits])
+		_check(worst <= 1, "bot gần như không vấp ở chương %d (tệ nhất %d)" % [idx + 1, worst])
+
+
+func _bot_still_under(s: RunSim) -> bool:
+	var x0 := s.scroll + RunSim.PLAYER_X
+	for o in s.obstacles:
+		var k: int = o["kind"]
+		if k != Chapters.Kind.WEB and k != Chapters.Kind.DRAGONFLY:
+			continue
+		if float(o["x"]) - RunSim.HALF_W - 4.0 <= x0 and x0 <= float(o["x"]) + float(o["w"]) + RunSim.HALF_W + 4.0:
+			return true
+	return false
+
+
+func _test_determinism() -> void:
+	var a := RunSim.new(1, 42)
+	var b := RunSim.new(1, 42)
+	var ok := a.obstacles.size() == b.obstacles.size()
+	for i in mini(a.obstacles.size(), b.obstacles.size()):
+		ok = ok and a.obstacles[i]["x"] == b.obstacles[i]["x"] and a.obstacles[i]["kind"] == b.obstacles[i]["kind"]
+	_check(ok, "cùng seed thì cùng màn")
+
+
+func _test_lang() -> void:
+	var font: Font = load("res://ui/Exo2.ttf")
+	var missing := {}
+	for key in Lang.TEXT:
+		var row: Array = Lang.TEXT[key]
+		_check(row.size() == Lang.CODES.size(), "khóa '%s' đủ %d ngôn ngữ" % [key, Lang.CODES.size()])
+		for text in row:
+			for ch in String(text):
+				if ch == " " or ch == "\n" or ch == "%":
+					continue
+				if not font.has_char(ch.unicode_at(0)):
+					missing[ch] = true
+	_check(missing.is_empty(), "font Exo2 có đủ ký tự (thiếu: %s)" % ", ".join(missing.keys()))
+	for i in Chapters.count():
+		_check(Lang.TEXT.has("ch%d_name" % (i + 1)) and Lang.TEXT.has("ch%d_story" % (i + 1)), "chương %d có tên và truyện" % (i + 1))
+
+
+func _test_save_roundtrip() -> void:
+	var s := SaveData.new()
+	s.persist = false
+	_check(s.is_unlocked(0) and not s.is_unlocked(1), "chỉ chương 1 mở lúc đầu")
+	s.stars[0] = 2
+	_check(s.is_unlocked(1) and not s.is_unlocked(2), "qua chương 1 thì mở chương 2")
+	_check(s.record_run(Chapters.count() - 1, 0, 500.0), "kỷ lục bất tận đầu tiên")
+	_check(not s.record_run(Chapters.count() - 1, 0, 300.0), "quãng ngắn hơn không phải kỷ lục")

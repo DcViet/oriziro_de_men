@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9bd66b"/>
+      <stop offset="1" stop-color="#3f8a3a"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#bg)"/>
+  <path d="M0 104 Q32 90 64 100 T128 96 V128 H0 Z" fill="#2c6b2e"/>
+  <!-- chân sau -->
+  <path d="M44 74 L26 56 L16 92" fill="none" stroke="#4a210a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- cánh -->
+  <path d="M40 62 Q22 62 12 76 Q30 74 50 72 Z" fill="#3b1a07"/>
+  <!-- thân -->
+  <ellipse cx="54" cy="72" rx="26" ry="14" fill="#6b3410"/>
+  <ellipse cx="78" cy="66" rx="14" ry="12" fill="#8c4a1c"/>
+  <!-- đầu -->
+  <ellipse cx="96" cy="62" rx="12" ry="11" fill="#7a3b16"/>
+  <circle cx="101" cy="58" r="4.5" fill="#fff"/>
+  <circle cx="102.5" cy="58" r="2.2" fill="#111"/>
+  <!-- râu -->
+  <path d="M100 52 Q112 36 124 40" fill="none" stroke="#4a210a" stroke-width="3" stroke-linecap="round"/>
+  <path d="M96 51 Q102 32 116 28" fill="none" stroke="#4a210a" stroke-width="3" stroke-linecap="round"/>
+  <!-- chân trước -->
+  <path d="M80 76 L86 98" stroke="#4a210a" stroke-width="5" stroke-linecap="round"/>
+  <path d="M66 82 L62 100" stroke="#4a210a" stroke-width="5" stroke-linecap="round"/>
+</svg>
