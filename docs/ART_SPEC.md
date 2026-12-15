@@ -1,0 +1,55 @@
+# Bảng yêu cầu đồ họa — Dế Mèn Du Ký
+
+Dành cho họa sĩ. Hình trong `godot/art/` hiện nay là **hình tạm** do Oriziro Studio dựng bằng code (xem `docs/reference/placeholder_sprites_board.png`), để game chạy được. Mục tiêu là thay toàn bộ bằng asset vẽ tay chuyên nghiệp mà **không phải sửa code**: chỉ thả PNG đúng tên, đúng tỉ lệ vào đúng thư mục.
+
+## Phong cách
+
+Truyện tranh thiếu nhi, màu gouache ấm, nhìn từ ngang tầm mắt côn trùng. Đất nâu, ánh đèn hổ phách trong hang, xanh lá ngả vàng ở mặt đất. Viền nâu ấm, không dùng đen tuyệt đối. Ánh sáng đến từ trên-trái. Tham khảo bố cục hang cắt ngang trong `docs/ART_DIRECTION.md`. Không sao chép tranh của họa sĩ khác.
+
+Nhân vật dựa theo truyện của Tô Hoài, vẽ mới hoàn toàn: **Dế Mèn** (dế đực cánh nâu bóng, râu dài, mắt to, dáng tự phụ nhưng đáng mến) và **Chị Cốc** (cò đen xanh thẫm, cổ dài, mỏ vàng có móc, mắt đỏ dữ).
+
+## Quy ước chung
+
+- PNG nền **trong suốt**, 32 bit, sRGB. Không để viền răng cưa trắng.
+- Nhân vật **quay mặt sang phải** (game tự lật khi cần).
+- **Giữ đúng tỉ lệ khung** ở bảng dưới (sai quá 3% thì kiểm thử của game báo lỗi). Độ phân giải tùy họa sĩ; khuyến nghị **3 lần** kích thước trong game cho màn hình độ nét cao, ví dụ Dế Mèn 432 × 315 px.
+- **Chừa lề** quanh hình (râu, cánh, mỏ không được chạm mép ảnh).
+- **Điểm neo** là chỗ game đặt sprite: chân chạm đất (nhân vật, vật cản) hoặc tâm (giọt sương, mạng nhện). Đặt hình sao cho điểm neo rơi đúng tỉ lệ ở cột "Neo".
+- Cùng một nhân vật, các khung hình phải **giữ nguyên neo và cỡ** để chạy mượt.
+
+## Sprite chạy (thư mục `godot/art/`)
+
+Chiều rộng là kích thước khi vẽ trong game (màn hình thiết kế 960 × 540). Neo tính theo tỉ lệ (rộng, cao) của ảnh, gốc ở góc trên-trái.
+
+| File | Rộng trong game | Tỉ lệ khung (rộng:cao) | Neo (x, y) | Ghi chú |
+|---|---|---|---|---|
+| `chars/demen_runA.png` | 144 | 1.371 (432×315 ở 3x) | 0.469, 0.909 | Dế Mèn chạy, nhịp chân A. Neo giữa hai chân, chạm đất |
+| `chars/demen_runB.png` | 144 | 1.371 | 0.469, 0.909 | Nhịp chân B |
+| `chars/demen_jump.png` | 144 | 1.371 | 0.469, 0.909 | Nhảy, thân hơi chúi |
+| `chars/cuoc_up.png` | 451 | 1.414 (1353×957 ở 3x) | 0.656, 0.959 | Chị Cốc, cánh giương. Neo ở tâm đầu theo chiều ngang, chạm đất theo chiều dọc |
+| `chars/cuoc_down.png` | 451 | 1.414 | 0.656, 0.959 | Cánh hạ |
+| `props/rock.png` | 62.4 | 1.215 (187×154 ở 3x) | 0.5, 0.935 | Đá cản đường |
+| `props/thorn.png` | 87.4 | 2.0 (262×131 ở 3x) | 0.5, 0.926 | Bụi gai |
+| `props/puddle.png` | 135.7 | 4.462 (407×91 ở 3x) | 0.5, 0.585 | Vũng nước, nhìn gần như từ trên xuống. Neo ở mặt nước |
+| `props/dragonfly_a.png` | 108 | 1.714 (324×189 ở 3x) | 0.417, 0.476 | Chuồn chuồn, **đầu quay sang phải** (game tự lật sang trái), cánh nhịp A |
+| `props/dragonfly_b.png` | 108 | 1.714 | 0.417, 0.476 | Cánh nhịp B |
+| `props/web.png` | 104 | 0.765 (312×408 ở 3x) | 0.5, 0.553 | Mạng nhện có nhện ở giữa. Tâm mạng ở neo; game tự vẽ sợi tơ treo từ trên xuống |
+| `props/dew.png` | 27.7 | 0.808 (83×103 ở 3x) | 0.5, 0.596 | Giọt sương, vật nhặt |
+
+Muốn đổi cỡ hoặc neo, sửa một dòng trong `godot/sprite_spec.gd`. Kiểm tra bằng `godot --headless --path godot -s tests/test_sim.gd` (phần "sprite").
+
+### Va chạm (để sprite khớp luật chơi)
+
+Hộp va chạm tính theo đơn vị game, từ chân lên: đá 48 rộng × 44 cao, gai 70 × 34, vũng nước 120 rộng (Dế Mèn rơi xuống nếu không nhảy), chuồn chuồn 60 × từ 40 đến 84 cao, mạng nhện 30 rộng từ độ cao 36 lên trần. Phần hình trông thấy nên xấp xỉ các hộp này, để người chơi thấy công bằng.
+
+## Cần thêm sau (giai đoạn 2)
+
+- **Hoạt ảnh Dế Mèn đầy đủ**: chu kỳ chạy 6–8 khung, nhảy (lấy đà, bay, rơi), lướt/cúi, vấp ngã, thắng. Chị Cốc: 4–6 khung vỗ cánh, mổ.
+- **Nền chạy cho 5 chương** (cỏ, hang rễ, đầm sen, bụi tre, đường du ký), mỗi chương 3 lớp cuộn thị sai, ghép nối liền ngang: trời, đồi xa, cây gần. Cao 540, rộng tối thiểu 1920, cuộn lặp được.
+- **Bản đồ cắt ngang** `godot/art/map/map_bg.png`: tỉ lệ **11 : 6** (ví dụ 2200 × 1200 hoặc 4400 × 2400), phủ vùng thế giới x −300..1900, y −150..1050. Nếu file có mặt, game dùng nó thay bản vẽ tạm. Đường hầm, phòng, cửa hang phải **trùng vị trí** với `docs/reference/map_layout_reference.png` (cùng tọa độ), vì nút chương và Dế Mèn đi dọc các đường hầm đó. Bố cục cắt ngang: mặt đất đồi cỏ, hai cây lớn bên trái, cây xanh xám bên phải, gốc cây gãy giữa bản đồ, 10 phòng ấm đèn nối nhau bằng hầm.
+- Các phòng có sinh hoạt côn trùng nhỏ: giường, bàn, giá sách, hũ, chậu cây, võng, tinh thể và nấm phát sáng ở phòng sâu nhất.
+- **Giao diện**: nút, khung hội thoại, huy hiệu sao, biểu tượng âm thanh. Làm sau khi chốt nhân vật.
+
+## Giao nhận
+
+Thả PNG vào `godot/art/...` đúng tên, chạy kiểm thử rồi mở game (F1 đến F5 nhảy vào chương 1–5 ở bản debug). Bản quyền hình do họa sĩ giao cho Oriziro Studio theo hợp đồng riêng; thêm tên người vẽ và giấy phép vào `docs/CREDITS.md` khi giao.

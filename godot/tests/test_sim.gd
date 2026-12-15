@@ -17,6 +17,7 @@ func _init() -> void:
 	_test_determinism()
 	_test_lang()
 	_test_save_roundtrip()
+	_test_sprites()
 	print("Kiểm thử: %d ca, %d sai" % [_checks, _fails])
 	quit(1 if _fails > 0 else 0)
 
@@ -249,3 +250,17 @@ func _test_save_roundtrip() -> void:
 	_check(s.is_unlocked(1) and not s.is_unlocked(2), "qua chương 1 thì mở chương 2")
 	_check(s.record_run(Chapters.count() - 1, 0, 500.0), "kỷ lục bất tận đầu tiên")
 	_check(not s.record_run(Chapters.count() - 1, 0, 300.0), "quãng ngắn hơn không phải kỷ lục")
+
+
+## Mọi sprite trong hợp đồng phải có file PNG, tỉ lệ khung đúng (sai số 3%) và điểm neo nằm trong ảnh.
+func _test_sprites() -> void:
+	for name in SpriteSpec.SPECS:
+		var sp: Dictionary = SpriteSpec.SPECS[name]
+		var path := "res://art/%s.png" % name
+		_check(ResourceLoader.exists(path), "có file %s" % path)
+		if not ResourceLoader.exists(path):
+			continue
+		var t := load(path) as Texture2D
+		var ratio := float(t.get_width()) / float(t.get_height())
+		_check(absf(ratio / float(sp["ratio"]) - 1.0) < 0.03, "%s đúng tỉ lệ khung (%.3f, cần %.3f)" % [name, ratio, float(sp["ratio"])])
+		_check(float(sp["ax"]) >= 0.0 and float(sp["ax"]) <= 1.0 and float(sp["ay"]) >= 0.0 and float(sp["ay"]) <= 1.0, "%s: điểm neo trong ảnh" % name)

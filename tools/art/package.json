@@ -1,0 +1,8 @@
+{
+  "name": "oriziro-de-men-art",
+  "private": true,
+  "type": "module",
+  "description": "Dựng tranh SVG và xuất PNG trong suốt cho Dế Mèn Du Ký",
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": { "@resvg/resvg-js": "^2.6.2" }
+}

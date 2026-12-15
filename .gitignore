@@ -11,3 +11,5 @@ certs/
 .env
 .claude/
 godot/.mcp/
+
+tools/art/node_modules/

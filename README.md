@@ -4,7 +4,7 @@ Game chạy một ngón, màn hình ngang, của **Oriziro Studio** ([orizirostu
 
 Bản đồ là mặt cắt ngang một khu đất: đồi cỏ phía trên, mạng đường hầm và các căn phòng ấm đèn phía dưới. Mỗi chương là một điểm trên bản đồ; Dế Mèn đi dọc đường hầm tới đó.
 
-Godot 4.7, GDScript, renderer GL Compatibility. Toàn bộ đồ họa vẽ bằng code, không có tệp ảnh. Âm thanh tổng hợp lúc khởi động.
+Godot 4.7, GDScript, renderer GL Compatibility. Đồ họa hiện là **hình tạm** (sprite PNG dựng từ `tools/art`, bản đồ vẽ bằng code) để game chạy được; asset chuyên nghiệp do họa sĩ giao sẽ thay vào không cần sửa code, xem `docs/ART_SPEC.md`. Âm thanh tổng hợp lúc khởi động.
 
 ## Chạy
 
@@ -35,8 +35,11 @@ godot --headless --path godot -s tests/test_sim.gd
 |---|---|
 | `godot/sim.gd` | Lõi mô phỏng một lượt chạy: nhảy, va chạm, sinh vật cản, Chị Cốc. Không đụng đồ họa |
 | `godot/chapters.gd` | Dữ liệu 5 chương: tốc độ, vật cản, bảng màu. Thêm chương mới ở đây |
-| `godot/art.gd` | Vẽ Dế Mèn, Chị Cốc, vật cản, nền phần chạy |
-| `godot/map_art.gd` | Bản đồ cắt ngang: đồi, cây, đất, đường hầm, phòng, nút chương, đường đi |
+| `godot/art.gd` | Vẽ sprite (PNG trong `godot/art/`), nền phần chạy bằng code |
+| `godot/sprite_spec.gd` | Hợp đồng sprite: chiều rộng, điểm neo, tỉ lệ khung cho họa sĩ |
+| `tools/art/` | Bộ dựng hình tạm (Node + resvg): `npm install && node build.mjs` |
+| `docs/ART_SPEC.md` | Bảng yêu cầu đồ họa cho họa sĩ |
+| `godot/map_art.gd` | Bản đồ cắt ngang: tọa độ đường hầm, phòng, nút chương, đường đi; bản vẽ tạm. Có `art/map/map_bg.png` thì dùng ảnh |
 | `godot/map_layer.gd` | Lớp vẽ tĩnh của bản đồ (vẽ một lần) |
 | `godot/main.gd` | Màn hình, đầu vào, giao diện, hiệu ứng |
 | `godot/lang.gd` | Tiếng Việt và tiếng Anh |

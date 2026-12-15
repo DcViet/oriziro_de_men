@@ -9,6 +9,37 @@ const OUTLINE := Color("2b1608")
 ## Hàm vẽ nhân vật nhân thêm vào đây thay vì ghi đè.
 static var base_xf := Transform2D.IDENTITY
 
+# ---------------------------------------------------------------- ảnh sprite (res://art/, quy ước ở sprite_spec.gd)
+const TEX_DIR := "res://art/"
+static var _tex: Dictionary = {}
+
+
+static func tex(name: String) -> Texture2D:
+	if not _tex.has(name):
+		_tex[name] = load(TEX_DIR + name + ".png")
+	return _tex[name]
+
+
+## Vẽ sprite theo hợp đồng trong SpriteSpec: co theo chiều rộng thế giới, giữ tỉ lệ ảnh,
+## đặt điểm neo tại pos. flip lật ngang quanh điểm neo; mul phóng to thêm (nhân vật theo scale_f).
+static func sprite(ci: CanvasItem, name: String, pos: Vector2, flip: bool = false, mod: Color = Color.WHITE, squash: Vector2 = Vector2.ONE, mul: float = 1.0) -> void:
+	var t := tex(name)
+	var sp: Dictionary = SpriteSpec.SPECS[name]
+	var w: float = float(sp["w"]) * mul
+	var size := Vector2(w, w * float(t.get_height()) / float(t.get_width()))
+	var anchor := Vector2(float(sp["ax"]), float(sp["ay"])) * size
+	var fx := (-1.0 if flip else 1.0) * squash.x
+	ci.draw_set_transform_matrix(base_xf * Transform2D(Vector2(fx, 0.0), Vector2(0.0, squash.y), pos))
+	ci.draw_texture_rect(t, Rect2(-anchor, size), false, mod)
+	ci.draw_set_transform_matrix(base_xf)
+
+
+## Bóng đổ mềm dưới chân.
+static func shadow(ci: CanvasItem, c: Vector2, rx: float, ry: float, alpha: float) -> void:
+	ci.draw_set_transform_matrix(base_xf)
+	ellipse(ci, c, rx, ry, Color(0.17, 0.09, 0.03, alpha * 0.5), 0.0, 20)
+	ellipse(ci, c, rx * 0.72, ry * 0.7, Color(0.17, 0.09, 0.03, alpha * 0.7), 0.0, 20)
+
 
 static func hash01(i: int, salt: int = 0) -> float:
 	return fposmod(sin(float(i) * 12.9898 + float(salt) * 78.233) * 43758.5453, 1.0)
@@ -103,164 +134,61 @@ static func _part(ci: CanvasItem, c: Vector2, rx: float, ry: float, col: Color, 
 static func player(ci: CanvasItem, x: float, feet_y: float, crouch: bool, air: bool, t: float, scale_f: float = 1.0, flip: bool = false) -> void:
 	var sy := 0.62 if crouch else 1.0
 	var sx := 1.15 if crouch else 1.0
-	if flip:
-		sx = -sx
-	ci.draw_set_transform_matrix(base_xf * Transform2D(0.0, Vector2(sx, sy) * scale_f, 0.0, Vector2(x, feet_y)))
-	var body := Color("7a3a14")
-	var body_hi := Color("a85a26")
-	var wing := Color("4a220b")
-	var leg := Color("3d1c08")
-	var swing := 0.0 if air else sin(t * 22.0) * 7.0
-	var flap := sin(t * 40.0) * 3.0 if air else 0.0
-	# Chân sau to khỏe: đùi, cẳng.
-	var knee := Vector2(-22.0, -32.0 if not air else -26.0)
-	var foot := Vector2(-30.0 + swing * 0.6, -2.0 if not air else -8.0)
-	ci.draw_polyline(PackedVector2Array([Vector2(-8.0, -18.0), knee]), OUTLINE, 10.5, true)
-	ci.draw_polyline(PackedVector2Array([knee, foot]), OUTLINE, 7.0, true)
-	ci.draw_polyline(PackedVector2Array([Vector2(-8.0, -18.0), knee]), leg, 7.5, true)
-	ci.draw_polyline(PackedVector2Array([knee, foot]), leg, 4.0, true)
-	# Chân giữa và chân trước.
-	ci.draw_polyline(PackedVector2Array([Vector2(4.0, -15.0), Vector2(2.0 - swing, -1.0 if not air else -9.0)]), leg, 4.0, true)
-	ci.draw_polyline(PackedVector2Array([Vector2(16.0, -15.0), Vector2(22.0 + swing, -1.0 if not air else -10.0)]), leg, 4.0, true)
-	# Cánh dài phủ lưng.
-	ci.draw_colored_polygon(PackedVector2Array([
-		Vector2(0.0, -28.0), Vector2(-26.0, -34.0 - flap), Vector2(-46.0, -26.0 - flap * 0.5),
-		Vector2(-40.0, -19.0), Vector2(-6.0, -20.0)]), wing)
-	ci.draw_polyline(PackedVector2Array([Vector2(-2.0, -26.0), Vector2(-40.0, -25.0 - flap * 0.5)]), body_hi, 1.5, true)
-	# Thân, ngực, đầu.
-	_part(ci, Vector2(-8.0, -20.0), 22.0, 11.0, body)
-	_part(ci, Vector2(13.0, -24.0), 12.0, 10.0, body_hi)
-	_part(ci, Vector2(28.0, -26.0), 10.0, 9.0, Color("8c4620"))
-	ellipse(ci, Vector2(26.0, -30.0), 5.0, 2.5, Color("c47a3c"), -0.4, 12)
-	# Mắt.
-	ci.draw_circle(Vector2(32.0, -29.0), 3.6, Color.WHITE)
-	ci.draw_circle(Vector2(33.2, -29.0), 1.9, Color("111111"))
-	ci.draw_line(Vector2(36.0, -22.0), Vector2(38.5, -23.0), OUTLINE, 1.6, true)
-	# Hai chiếc râu dài.
-	var w := sin(t * 6.0) * 3.0
-	ci.draw_polyline(curve(PackedVector2Array([Vector2(33.0, -33.0), Vector2(48.0, -48.0 + w), Vector2(66.0, -50.0 - w)])), OUTLINE, 2.2, true)
-	ci.draw_polyline(curve(PackedVector2Array([Vector2(29.0, -34.0), Vector2(38.0, -54.0 - w), Vector2(54.0, -64.0 + w)])), OUTLINE, 2.2, true)
-	ci.draw_set_transform_matrix(base_xf)
+	var frame := "chars/demen_jump"
+	if not air:
+		frame = "chars/demen_runA" if fposmod(t * 9.0, 1.0) < 0.5 else "chars/demen_runB"
+	if not air:
+		shadow(ci, Vector2(x - 2.0 * scale_f, feet_y + 1.0), 36.0 * scale_f * sx, 4.5 * scale_f, 0.3)
+	sprite(ci, frame, Vector2(x, feet_y), flip, Color.WHITE, Vector2(sx, sy), scale_f)
 
 
 ## Chị Cốc nhìn nghiêng, quay mặt sang phải. (head_x) là tâm đầu.
 static func cuoc(ci: CanvasItem, head_x: float, ground_y: float, t: float) -> void:
-	var dark := Color("1d2536")
-	var mid := Color("2e3a52")
-	var hy := ground_y - 92.0 + sin(t * 7.0) * 5.0
-	var flap := sin(t * 9.0)
-	# Cánh phía sau.
-	ci.draw_colored_polygon(PackedVector2Array([
-		Vector2(head_x - 150.0, hy + 40.0), Vector2(head_x - 230.0, hy - 80.0 - flap * 40.0),
-		Vector2(head_x - 120.0, hy - 60.0 - flap * 20.0), Vector2(head_x - 60.0, hy + 30.0)]), mid)
-	# Thân và cổ.
-	ellipse(ci, Vector2(head_x - 170.0, ground_y - 45.0), 100.0, 55.0, dark, -0.12, 28)
-	taper(ci, PackedVector2Array([
-		Vector2(head_x - 140.0, ground_y - 60.0), Vector2(head_x - 105.0, hy + 70.0),
-		Vector2(head_x - 40.0, hy + 8.0), Vector2(head_x - 8.0, hy)]), 52.0, 30.0, dark)
-	# Chỏm lông sau đầu.
-	for i in 3:
-		ci.draw_colored_polygon(PackedVector2Array([
-			Vector2(head_x - 20.0, hy - 12.0), Vector2(head_x - 52.0 - i * 10.0, hy - 30.0 - i * 6.0 + sin(t * 8.0 + i) * 3.0),
-			Vector2(head_x - 28.0, hy + 2.0)]), mid)
-	ellipse(ci, Vector2(head_x, hy), 36.0, 26.0, dark, 0.0, 24)
-	# Mỏ dài có móc.
-	ci.draw_colored_polygon(PackedVector2Array([
-		Vector2(head_x + 24.0, hy - 10.0), Vector2(head_x + 124.0, hy - 2.0), Vector2(head_x + 132.0, hy + 16.0),
-		Vector2(head_x + 118.0, hy + 10.0), Vector2(head_x + 24.0, hy + 14.0)]), Color("e8a72b"))
-	ci.draw_line(Vector2(head_x + 28.0, hy + 3.0), Vector2(head_x + 118.0, hy + 5.0), Color("a8741a"), 2.0, true)
-	# Mắt.
-	ci.draw_circle(Vector2(head_x + 8.0, hy - 8.0), 8.5, Color("f5e6b0"))
-	ci.draw_circle(Vector2(head_x + 10.0, hy - 8.0), 5.0, Color("d93a2e"))
-	ci.draw_circle(Vector2(head_x + 11.0, hy - 8.0), 2.4, Color("111111"))
+	var bob := sin(t * 7.0) * 5.0 - 10.0
+	shadow(ci, Vector2(head_x - 150.0, ground_y + 2.0), 150.0, 8.0, 0.22)
+	var frame := "chars/cuoc_up" if sin(t * 9.0) > 0.0 else "chars/cuoc_down"
+	sprite(ci, frame, Vector2(head_x, ground_y + bob))
 
 
 # ---------------------------------------------------------------- vật cản và nhặt
 
-static func obstacle(ci: CanvasItem, o: Dictionary, sx: float, ground_y: float, t: float, pal: Dictionary) -> void:
+static func obstacle(ci: CanvasItem, o: Dictionary, sx: float, ground_y: float, t: float, _pal: Dictionary) -> void:
 	var w: float = o["w"]
 	var kind: int = o["kind"]
 	var faded: bool = o["hit"]
 	var a := 0.55 if faded else 1.0
+	var mod := Color(1.0, 1.0, 1.0, a)
+	var cx := sx + w * 0.5
 	match kind:
 		Chapters.Kind.ROCK:
-			var pts := PackedVector2Array([
-				Vector2(sx - 2.0, ground_y), Vector2(sx + 2.0, ground_y - 24.0), Vector2(sx + 12.0, ground_y - 40.0),
-				Vector2(sx + 30.0, ground_y - 46.0), Vector2(sx + 44.0, ground_y - 30.0), Vector2(sx + w + 2.0, ground_y)])
-			ci.draw_colored_polygon(pts, Color(OUTLINE, a))
-			ci.draw_colored_polygon(PackedVector2Array([
-				Vector2(sx + 2.0, ground_y - 2.0), Vector2(sx + 5.0, ground_y - 23.0), Vector2(sx + 14.0, ground_y - 37.0),
-				Vector2(sx + 30.0, ground_y - 42.0), Vector2(sx + 41.0, ground_y - 29.0), Vector2(sx + w - 2.0, ground_y - 2.0)]), Color(Color("9a948a"), a))
-			ci.draw_colored_polygon(PackedVector2Array([
-				Vector2(sx + 12.0, ground_y - 34.0), Vector2(sx + 30.0, ground_y - 40.0), Vector2(sx + 26.0, ground_y - 28.0),
-				Vector2(sx + 14.0, ground_y - 26.0)]), Color(Color("c4beb2"), a))
-			ellipse(ci, Vector2(sx + 38.0, ground_y - 8.0), 9.0, 4.0, Color(Color("6e9a4a"), a), 0.0, 10)
+			shadow(ci, Vector2(cx, ground_y + 1.0), w * 0.62, 5.0, 0.3 * a)
+			sprite(ci, "props/rock", Vector2(cx, ground_y + 1.0), false, mod)
 		Chapters.Kind.THORN:
-			var c: Color = pal["deco"]
-			c = c.darkened(0.35)
-			var n := 6
-			for i in n:
-				var bx := sx + w * (float(i) + 0.5) / float(n)
-				var th := 26.0 + 10.0 * hash01(i, int(o["x"]))
-				var lean := (hash01(i, 7) - 0.5) * 8.0
-				ci.draw_colored_polygon(PackedVector2Array([
-					Vector2(bx - 8.0, ground_y), Vector2(bx + lean, ground_y - th - 3.0), Vector2(bx + 8.0, ground_y)]), Color(OUTLINE, a))
-				ci.draw_colored_polygon(PackedVector2Array([
-					Vector2(bx - 6.0, ground_y), Vector2(bx + lean, ground_y - th), Vector2(bx + 6.0, ground_y)]), Color(c, a))
+			shadow(ci, Vector2(cx, ground_y + 1.0), w * 0.55, 4.0, 0.3 * a)
+			sprite(ci, "props/thorn", Vector2(cx, ground_y + 1.0), false, mod)
 		Chapters.Kind.PUDDLE:
-			var cx := sx + w * 0.5
-			ellipse(ci, Vector2(cx, ground_y + 6.0), w * 0.5 + 6.0, 15.0, Color(OUTLINE, 0.55 * a), 0.0, 28)
-			ellipse(ci, Vector2(cx, ground_y + 5.0), w * 0.5, 12.0, Color("5ea8d0"), 0.0, 28)
-			ellipse(ci, Vector2(cx - 10.0, ground_y + 3.0), w * 0.38, 7.0, Color("8cc8e6"), 0.0, 24)
+			sprite(ci, "props/puddle", Vector2(cx, ground_y + 5.0), false, mod)
 			var r := fposmod(t * 0.8, 1.0)
-			ci.draw_arc(Vector2(cx + 20.0, ground_y + 5.0), 6.0 + r * 28.0, 0.0, TAU, 24, Color(1, 1, 1, 0.55 * (1.0 - r)), 1.8, true)
-			ci.draw_arc(Vector2(cx - 30.0, ground_y + 6.0), 4.0 + fposmod(r + 0.5, 1.0) * 24.0, 0.0, TAU, 24, Color(1, 1, 1, 0.4 * (1.0 - fposmod(r + 0.5, 1.0))), 1.6, true)
+			ci.draw_arc(Vector2(cx + 20.0, ground_y + 5.0), 6.0 + r * 28.0, 0.0, TAU, 24, Color(1, 1, 1, 0.5 * (1.0 - r) * a), 1.6, true)
 		Chapters.Kind.DRAGONFLY:
-			var cx := sx + w * 0.5
 			var cy := ground_y - 62.0 + sin(t * 5.0 + sx * 0.01) * 4.0
-			var wy := sin(t * 55.0)
-			for k in 2:
-				var off := -8.0 + k * 16.0
-				ellipse(ci, Vector2(cx + off, cy - 8.0 - wy * 3.0), 17.0, 5.0 + absf(wy) * 4.0, Color(0.8, 0.95, 1.0, 0.55 * a), -0.25, 14)
-				ellipse(ci, Vector2(cx + off, cy + 7.0 + wy * 3.0), 17.0, 5.0 + absf(wy) * 4.0, Color(0.8, 0.95, 1.0, 0.45 * a), 0.25, 14)
-			ci.draw_line(Vector2(cx + 20.0, cy), Vector2(cx - 34.0, cy + 2.0), Color(OUTLINE, a), 7.0, true)
-			ci.draw_line(Vector2(cx + 20.0, cy), Vector2(cx - 34.0, cy + 2.0), Color(Color("e0503a"), a), 4.5, true)
-			ci.draw_circle(Vector2(cx + 22.0, cy - 1.0), 8.0, Color(OUTLINE, a))
-			ci.draw_circle(Vector2(cx + 22.0, cy - 1.0), 6.4, Color(Color("2aa7a0"), a))
-			ci.draw_circle(Vector2(cx + 25.0, cy - 3.0), 3.0, Color(Color("f6f6e0"), a))
+			shadow(ci, Vector2(cx, ground_y + 1.0), 30.0, 3.5, 0.16 * a)
+			var frame := "props/dragonfly_a" if fposmod(t * 14.0, 1.0) < 0.5 else "props/dragonfly_b"
+			sprite(ci, frame, Vector2(cx, cy), true, mod)
 		_:
-			var cx := sx + w * 0.5
-			var bottom := ground_y - 36.0
-			var wy := bottom - 40.0 + sin(t * 3.0 + sx * 0.02) * 3.0
-			ci.draw_line(Vector2(cx, -10.0), Vector2(cx, wy), Color(0.95, 0.95, 0.9, 0.9 * a), 2.0, true)
-			var rad := 27.0
-			for ring in 3:
-				var rr := rad * float(ring + 1) / 3.0
-				var pts := PackedVector2Array()
-				for i in 9:
-					var an := TAU * float(i) / 8.0
-					pts.append(Vector2(cx, wy) + Vector2(cos(an), sin(an)) * rr)
-				ci.draw_polyline(pts, Color(1, 1, 1, 0.75 * a), 1.4, true)
-			for i in 8:
-				var an := TAU * float(i) / 8.0
-				ci.draw_line(Vector2(cx, wy), Vector2(cx, wy) + Vector2(cos(an), sin(an)) * rad, Color(1, 1, 1, 0.75 * a), 1.4, true)
-			# Chú nhện nhỏ ở giữa mạng.
-			ci.draw_circle(Vector2(cx, wy + 2.0), 7.0, Color(Color("241a1a"), a))
-			ci.draw_circle(Vector2(cx, wy - 5.0), 4.2, Color(Color("241a1a"), a))
-			for i in 4:
-				var ly := wy + 2.0 - 4.0 + i * 3.0
-				ci.draw_line(Vector2(cx - 5.0, ly), Vector2(cx - 14.0, ly + 5.0 + sin(t * 8.0 + i) * 2.0), Color(Color("241a1a"), a), 1.4, true)
-				ci.draw_line(Vector2(cx + 5.0, ly), Vector2(cx + 14.0, ly + 5.0 + sin(t * 8.0 + i + 1.0) * 2.0), Color(Color("241a1a"), a), 1.4, true)
-			ci.draw_circle(Vector2(cx - 1.8, wy - 6.0), 1.0, Color("ff5a4a"))
-			ci.draw_circle(Vector2(cx + 1.8, wy - 6.0), 1.0, Color("ff5a4a"))
+			var wsp: Dictionary = SpriteSpec.SPECS["props/web"]
+			var wt := tex("props/web")
+			var wh: float = float(wsp["w"]) * float(wt.get_height()) / float(wt.get_width())
+			var wy := ground_y - 73.0 + sin(t * 3.0 + sx * 0.02) * 3.0
+			var top := wy - float(wsp["ay"]) * wh
+			ci.draw_line(Vector2(cx, -10.0), Vector2(cx, top + 2.0), Color(OUTLINE, 0.4 * a), 3.2, true)
+			ci.draw_line(Vector2(cx, -10.0), Vector2(cx, top + 2.0), Color(1.0, 1.0, 0.96, 0.95 * a), 1.6, true)
+			sprite(ci, "props/web", Vector2(cx, wy), false, mod)
 
 
 static func dew(ci: CanvasItem, p: Vector2, t: float) -> void:
 	var c := p + Vector2(0.0, sin(t * 4.0 + p.x * 0.02) * 2.5)
-	ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-6.0, -2.0), c + Vector2(0.0, -15.0), c + Vector2(6.0, -2.0)]), Color("5fb8d8"))
-	ci.draw_circle(c, 8.0, Color("5fb8d8"))
-	ci.draw_circle(c, 6.3, Color("bff0ff"))
-	ci.draw_circle(c + Vector2(-2.2, -2.2), 2.2, Color(1, 1, 1, 0.95))
+	sprite(ci, "props/dew", c)
 
 
 static func finish_gate(ci: CanvasItem, sx: float, ground_y: float, t: float) -> void:
