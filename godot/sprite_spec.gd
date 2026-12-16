@@ -27,7 +27,7 @@ const DEMEN := {"w": 96.0, "ax": 0.5, "ay": 0.9609375, "ratio": 1.0}
 const DEMEN_ANIMS := {
 	"walk_right": {"ms": [110, 90, 100, 110, 90, 100], "loop": true},
 	"jump_right": {"ms": [130, 85, 100, 130, 105, 130], "loop": false},
-	"sit_right": {"ms": [100, 80, 90, 100, 115, 300], "loop": false},
+	"sit_right": {"ms": [85, 80, 85, 90, 320], "loop": false},
 	"punch_right": {"ms": [110, 95, 60, 90, 85, 120], "loop": false},
 	"kick_right": {"ms": [110, 90, 65, 105, 90, 120], "loop": false},
 }

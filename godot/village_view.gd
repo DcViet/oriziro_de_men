@@ -6,7 +6,10 @@ class_name VillageView
 const W := 1280.0
 const H := 720.0
 const DIR := "res://art/village/"
-const HERO_W := 286.0
+## Bề rộng vẽ ô hoạt ảnh của Dế Mèn trong cảnh 1280 x 720. Bộ asset gốc vẽ 286 (BASE_W) nên nhân vật
+## cao hơn cả tủ sách; thu còn khoảng 0,83 để cân với đồ trong phòng (ghế, tủ, thang).
+const BASE_W := 286.0
+const HERO_W := 236.0
 const CELL := 320.0
 const GOLD := Color("e7b762")
 
@@ -133,7 +136,7 @@ static func _hero(ci: CanvasItem, s: VillageSim) -> void:
 ## Vẽ Dế Mèn ô `i` của hoạt ảnh `id`, chân ở (x, y); bóng đổ trên sàn `floor_y` nếu shadow.
 static func hero_at(ci: CanvasItem, id: String, i: int, x: float, y: float, shadow: bool, floor_y: float, w: float = HERO_W) -> void:
 	if shadow:
-		Art.ellipse(ci, Vector2(x, floor_y), 55.0 * w / HERO_W, 8.0 * w / HERO_W, Color(0.31, 0.14, 0.04, 0.33), 0.0, 24)
+		Art.ellipse(ci, Vector2(x, floor_y), 55.0 * w / BASE_W, 8.0 * w / BASE_W, Color(0.31, 0.14, 0.04, 0.33), 0.0, 24)
 	var piv: float = float(VillageSim.data()["hero"]["pivot"][1])
 	var dest := Rect2(x - w * 0.5, y - w * piv, w, w)
 	ci.draw_texture_rect_region(tex("hero/%s.webp" % id), dest, Rect2((i % 3) * CELL, (i / 3) * CELL, CELL, CELL))
@@ -165,11 +168,11 @@ static func _home_effects(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 		return
 	var h := s.home
 	if h.busy != "":
-		var r := Rect2(s.x - 48.0, float(s.cur()["floor"]) - 214.0, 96.0, 14.0)
+		var r := Rect2(s.x - 48.0, float(s.cur()["floor"]) - 214.0 * HERO_W / BASE_W, 96.0, 14.0)
 		_bar(ci, r, h.work_fraction(), Color("6fae3c") if h.busy == "grass" else Color("4aa3d8"))
 	if h.pop_age >= 0.0:
 		var k := h.pop_age
-		var c := Vector2(s.x + 70.0, float(s.cur()["floor"]) - 250.0 - 60.0 * k)
+		var c := Vector2(s.x + 70.0, float(s.cur()["floor"]) - (250.0 + 60.0 * k) * HERO_W / BASE_W)
 		var al := 1.0 - k * k
 		ico(ci, "grass" if h.pop["kind"] == "grass" else "drop", c, 38.0, Color(1, 1, 1, al))
 		ci.draw_string_outline(font, c + Vector2(26, 11), "+%d" % int(h.pop["n"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 30, 6, Color(0.13, 0.06, 0.02, 0.9 * al))

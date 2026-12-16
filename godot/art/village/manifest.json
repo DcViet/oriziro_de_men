@@ -146,27 +146,25 @@
     },
     "sit_right": {
       "file": "hero/sit_right.webp",
-      "count": 6,
+      "count": 5,
       "ms": [
-        100,
+        85,
         80,
+        85,
         90,
-        100,
-        115,
-        300
+        320
       ],
       "loop": false
     },
     "sit_left": {
       "file": "hero/sit_left.webp",
-      "count": 6,
+      "count": 5,
       "ms": [
-        100,
+        85,
         80,
+        85,
         90,
-        100,
-        115,
-        300
+        320
       ],
       "loop": false
     },
@@ -222,26 +220,24 @@
     },
     "stand_right": {
       "file": "hero/stand_right.webp",
-      "count": 6,
+      "count": 5,
       "ms": [
-        110,
         95,
-        95,
-        90,
-        90,
+        80,
+        80,
+        85,
         100
       ],
       "loop": false
     },
     "stand_left": {
       "file": "hero/stand_left.webp",
-      "count": 6,
+      "count": 5,
       "ms": [
-        110,
         95,
-        95,
-        90,
-        90,
+        80,
+        80,
+        85,
         100
       ],
       "loop": false
