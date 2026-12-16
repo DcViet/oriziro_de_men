@@ -429,7 +429,7 @@ func _draw_traveler() -> void:
 		dir = r[1]
 	var moving := travel_to >= 0
 	Art.base_xf = Transform2D(0.0, Vector2(map_scale, map_scale), 0.0, map_layer.position)
-	Art.player(self, pos.x, pos.y + 14.0, false, false, t if moving else 0.0, 0.62, dir.x < 0.0)
+	Art.player(self, pos.x, pos.y + 14.0, false, false, t if moving else 0.0, 0.85, dir.x < 0.0)
 	Art.base_xf = Transform2D.IDENTITY
 
 
@@ -489,7 +489,7 @@ func _draw_run() -> void:
 		Art.cuoc(self, head_x, ground_y, t)
 	var blink := sim.invul > 0.0 and int(t * 16.0) % 2 == 0
 	if not blink:
-		Art.player(self, RunSim.PLAYER_X, ground_y - sim.h, sim.crouch, sim.airborne, sim.time, 1.0)
+		Art.player(self, RunSim.PLAYER_X, ground_y - sim.h, sim.crouch, sim.airborne, sim.time, 1.0, false, sim.vy)
 	Art.particles(self, _particles)
 	Art.base_xf = Transform2D.IDENTITY
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

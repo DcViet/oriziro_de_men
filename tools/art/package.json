@@ -3,6 +3,11 @@
   "private": true,
   "type": "module",
   "description": "Dựng tranh SVG và xuất PNG trong suốt cho Dế Mèn Du Ký",
-  "scripts": { "build": "node build.mjs" },
-  "dependencies": { "@resvg/resvg-js": "^2.6.2" }
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "pngjs": "^7.0.0"
+  }
 }

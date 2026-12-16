@@ -4,7 +4,7 @@ Game chạy một ngón, màn hình ngang, của **Oriziro Studio** ([orizirostu
 
 Bản đồ là mặt cắt ngang một khu đất: đồi cỏ phía trên, mạng đường hầm và các căn phòng ấm đèn phía dưới. Mỗi chương là một điểm trên bản đồ; Dế Mèn đi dọc đường hầm tới đó.
 
-Godot 4.7, GDScript, renderer GL Compatibility. Đồ họa hiện là **hình tạm** (sprite PNG dựng từ `tools/art`, bản đồ vẽ bằng code) để game chạy được; asset chuyên nghiệp do họa sĩ giao sẽ thay vào không cần sửa code, xem `docs/ART_SPEC.md`. Âm thanh tổng hợp lúc khởi động.
+Godot 4.7, GDScript, renderer GL Compatibility. Dế Mèn dùng sprite vẽ tay của họa sĩ (`godot/art/demen`); Chị Cốc, vật cản là **hình tạm** (PNG dựng từ `tools/art`), bản đồ vẽ bằng code để game chạy được; asset chuyên nghiệp do họa sĩ giao sẽ thay vào không cần sửa code, xem `docs/ART_SPEC.md`. Âm thanh tổng hợp lúc khởi động.
 
 ## Chạy
 

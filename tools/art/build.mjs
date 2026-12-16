@@ -1,17 +1,13 @@
 // Dựng toàn bộ tranh: node build.mjs [tên-nhóm]
 import path from 'node:path';
 import { renderPng } from './lib.mjs';
-import { demen, cuoc } from './chars.mjs';
+import { cuoc } from './chars.mjs';
 
 const OUTDIR = path.resolve(import.meta.dirname, '../../godot/art');
 const only = process.argv[2];
 const want = (g) => !only || only === g;
 
 if (want('chars')) {
-  for (const p of ['runA', 'runB', 'jump']) {
-    const n = renderPng(demen(p), path.join(OUTDIR, `chars/demen_${p}.png`), 0.6);
-    console.log('demen', p, n);
-  }
   for (const p of ['up', 'down']) {
     const n = renderPng(cuoc(p), path.join(OUTDIR, `chars/cuoc_${p}.png`), 1);
     console.log('cuoc', p, n);

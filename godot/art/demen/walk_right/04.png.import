@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d0l3dqpi83mff"
-path="res://.godot/imported/demen_runA.png-636484b742053d43a850db38b0800dd8.ctex"
+uid="uid://bwckt7e1qknyl"
+path="res://.godot/imported/04.png-786cd8bd4236ef5fa7a49bc89abd2d73.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/chars/demen_runA.png"
-dest_files=["res://.godot/imported/demen_runA.png-636484b742053d43a850db38b0800dd8.ctex"]
+source_file="res://art/demen/walk_right/04.png"
+dest_files=["res://.godot/imported/04.png-786cd8bd4236ef5fa7a49bc89abd2d73.ctex"]
 
 [params]
 

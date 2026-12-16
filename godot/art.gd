@@ -24,7 +24,7 @@ static func tex(name: String) -> Texture2D:
 ## đặt điểm neo tại pos. flip lật ngang quanh điểm neo; mul phóng to thêm (nhân vật theo scale_f).
 static func sprite(ci: CanvasItem, name: String, pos: Vector2, flip: bool = false, mod: Color = Color.WHITE, squash: Vector2 = Vector2.ONE, mul: float = 1.0) -> void:
 	var t := tex(name)
-	var sp: Dictionary = SpriteSpec.SPECS[name]
+	var sp: Dictionary = SpriteSpec.spec_of(name)
 	var w: float = float(sp["w"]) * mul
 	var size := Vector2(w, w * float(t.get_height()) / float(t.get_width()))
 	var anchor := Vector2(float(sp["ax"]), float(sp["ay"])) * size
@@ -130,16 +130,53 @@ static func _part(ci: CanvasItem, c: Vector2, rx: float, ry: float, col: Color, 
 	ellipse(ci, c, rx, ry, col, rot, 20)
 
 
-## Dế Mèn quay mặt sang phải. (x, feet_y) là điểm giữa hai chân.
-static func player(ci: CanvasItem, x: float, feet_y: float, crouch: bool, air: bool, t: float, scale_f: float = 1.0, flip: bool = false) -> void:
-	var sy := 0.62 if crouch else 1.0
-	var sx := 1.15 if crouch else 1.0
-	var frame := "chars/demen_jump"
+## Khung hình của một hoạt ảnh Dế Mèn sau `secs` giây kể từ lúc bắt đầu; speed > 1 phát nhanh hơn.
+static func demen_frame(anim: String, secs: float, speed: float = 1.0) -> int:
+	var info: Dictionary = SpriteSpec.DEMEN_ANIMS[anim]
+	var ms: Array = info["ms"]
+	var total := 0.0
+	for m in ms:
+		total += float(m)
+	var at := secs * 1000.0 * speed
+	if info["loop"]:
+		at = fposmod(at, total)
+	var acc := 0.0
+	for i in ms.size():
+		acc += float(ms[i])
+		if at < acc:
+			return i
+	return ms.size() - 1
+
+
+## Thời gian đã cúi liên tục, để phát tư thế ngồi xuống đúng nhịp.
+static var _duck_age := 0.0
+static var _prev_t := 0.0
+
+
+## Dế Mèn quay mặt sang phải. (x, feet_y) là điểm giữa hai chân. t = 0 là đứng chờ.
+## vy là vận tốc lên (dương là đang bay lên) để chọn khung nhảy.
+static func player(ci: CanvasItem, x: float, feet_y: float, crouch: bool, air: bool, t: float, scale_f: float = 1.0, flip: bool = false, vy: float = 0.0) -> void:
+	var dt := t - _prev_t
+	_prev_t = t
+	if crouch and not air:
+		_duck_age += maxf(dt, 0.0)
+	else:
+		_duck_age = 0.0
+	var frame := ""
+	if air:
+		# Khung 00 là lấy đà và khung 05 là tiếp đất; trên không dùng 01 đến 04 theo vận tốc.
+		var k := 1 if vy > 350.0 else (2 if vy > 0.0 else (3 if vy > -350.0 else 4))
+		frame = "demen/jump_right/%02d" % k
+	elif crouch:
+		# Ngồi xuống nhanh gấp đôi rồi giữ tư thế thu người (khung 04), chưa ngồi bệt hẳn.
+		frame = "demen/sit_right/%02d" % mini(demen_frame("sit_right", _duck_age, 2.0), 4)
+	elif t <= 0.0:
+		frame = "demen/sit_right/00"
+	else:
+		frame = "demen/walk_right/%02d" % demen_frame("walk_right", t, 1.35)
 	if not air:
-		frame = "chars/demen_runA" if fposmod(t * 9.0, 1.0) < 0.5 else "chars/demen_runB"
-	if not air:
-		shadow(ci, Vector2(x - 2.0 * scale_f, feet_y + 1.0), 36.0 * scale_f * sx, 4.5 * scale_f, 0.3)
-	sprite(ci, frame, Vector2(x, feet_y), flip, Color.WHITE, Vector2(sx, sy), scale_f)
+		shadow(ci, Vector2(x - 2.0 * scale_f, feet_y + 1.0), 26.0 * scale_f, 4.0 * scale_f, 0.3)
+	sprite(ci, frame, Vector2(x, feet_y), flip, Color.WHITE, Vector2.ONE, scale_f)
 
 
 ## Chị Cốc nhìn nghiêng, quay mặt sang phải. (head_x) là tâm đầu.

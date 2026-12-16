@@ -18,6 +18,7 @@ func _init() -> void:
 	_test_lang()
 	_test_save_roundtrip()
 	_test_sprites()
+	_test_demen_frames()
 	print("Kiểm thử: %d ca, %d sai" % [_checks, _fails])
 	quit(1 if _fails > 0 else 0)
 
@@ -264,3 +265,15 @@ func _test_sprites() -> void:
 		var ratio := float(t.get_width()) / float(t.get_height())
 		_check(absf(ratio / float(sp["ratio"]) - 1.0) < 0.03, "%s đúng tỉ lệ khung (%.3f, cần %.3f)" % [name, ratio, float(sp["ratio"])])
 		_check(float(sp["ax"]) >= 0.0 and float(sp["ax"]) <= 1.0 and float(sp["ay"]) >= 0.0 and float(sp["ay"]) <= 1.0, "%s: điểm neo trong ảnh" % name)
+
+
+## Mọi khung hình hoạt ảnh Dế Mèn phải có file và là khung vuông như họa sĩ giao.
+func _test_demen_frames() -> void:
+	for anim in SpriteSpec.DEMEN_ANIMS:
+		var ms: Array = SpriteSpec.DEMEN_ANIMS[anim]["ms"]
+		for i in ms.size():
+			var path := "res://art/demen/%s/%02d.png" % [anim, i]
+			_check(ResourceLoader.exists(path), "có file %s" % path)
+			if ResourceLoader.exists(path):
+				var tx := load(path) as Texture2D
+				_check(tx.get_width() == tx.get_height(), "%s là khung vuông" % path)

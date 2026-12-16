@@ -9,9 +9,6 @@ class_name SpriteSpec
 ## Tỉ lệ khung "ratio" = rộng : cao, chỉ để tra cứu và kiểm thử.
 
 const SPECS := {
-	"chars/demen_runA": {"w": 144.0, "ax": 0.469, "ay": 0.909, "ratio": 480.0 / 350.0},
-	"chars/demen_runB": {"w": 144.0, "ax": 0.469, "ay": 0.909, "ratio": 480.0 / 350.0},
-	"chars/demen_jump": {"w": 144.0, "ax": 0.469, "ay": 0.909, "ratio": 480.0 / 350.0},
 	"chars/cuoc_up": {"w": 451.0, "ax": 0.656, "ay": 0.959, "ratio": 820.0 / 580.0},
 	"chars/cuoc_down": {"w": 451.0, "ax": 0.656, "ay": 0.959, "ratio": 820.0 / 580.0},
 	"props/rock": {"w": 62.4, "ax": 0.5, "ay": 0.935, "ratio": 260.0 / 214.0},
@@ -22,3 +19,20 @@ const SPECS := {
 	"props/web": {"w": 104.0, "ax": 0.5, "ay": 0.553, "ratio": 260.0 / 340.0},
 	"props/dew": {"w": 27.7, "ax": 0.5, "ay": 0.596, "ratio": 84.0 / 104.0},
 }
+
+
+## Dế Mèn: bộ chuyển động do họa sĩ giao (khung 512x512, neo chung ở (256, 492)).
+## Hướng trái là ảnh lật nên chỉ nhập hướng phải. Thời lượng từng khung (ms) lấy từ animations.json của họa sĩ.
+const DEMEN := {"w": 96.0, "ax": 0.5, "ay": 0.9609375, "ratio": 1.0}
+const DEMEN_ANIMS := {
+	"walk_right": {"ms": [110, 90, 100, 110, 90, 100], "loop": true},
+	"jump_right": {"ms": [130, 85, 100, 130, 105, 130], "loop": false},
+	"sit_right": {"ms": [100, 80, 90, 100, 115, 300], "loop": false},
+}
+
+
+## Hợp đồng của một sprite theo tên file; khung hình của Dế Mèn dùng chung một hợp đồng.
+static func spec_of(name: String) -> Dictionary:
+	if name.begins_with("demen/"):
+		return DEMEN
+	return SPECS[name]

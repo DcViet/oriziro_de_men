@@ -13,3 +13,7 @@ certs/
 godot/.mcp/
 
 tools/art/node_modules/
+
+# Bản giao gốc của họa sĩ (44 MB, có bụi alpha); chỉ commit bản đã làm sạch trong godot/art/demen
+De_Men_Sprites/
+De_Men_Sprites.zip

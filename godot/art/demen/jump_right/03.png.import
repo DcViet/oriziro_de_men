@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dipm5j4wuwhc8"
-path="res://.godot/imported/demen_jump.png-fc19d886e39a6cfda74b84b16987ee1b.ctex"
+uid="uid://d23h866vwdhjq"
+path="res://.godot/imported/03.png-132f71d09f830e469bd14ad13835a8f1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/chars/demen_jump.png"
-dest_files=["res://.godot/imported/demen_jump.png-fc19d886e39a6cfda74b84b16987ee1b.ctex"]
+source_file="res://art/demen/jump_right/03.png"
+dest_files=["res://.godot/imported/03.png-132f71d09f830e469bd14ad13835a8f1.ctex"]
 
 [params]
 

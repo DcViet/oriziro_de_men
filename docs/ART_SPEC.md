@@ -17,15 +17,16 @@ Nhân vật dựa theo truyện của Tô Hoài, vẽ mới hoàn toàn: **Dế 
 - **Điểm neo** là chỗ game đặt sprite: chân chạm đất (nhân vật, vật cản) hoặc tâm (giọt sương, mạng nhện). Đặt hình sao cho điểm neo rơi đúng tỉ lệ ở cột "Neo".
 - Cùng một nhân vật, các khung hình phải **giữ nguyên neo và cỡ** để chạy mượt.
 
-## Sprite chạy (thư mục `godot/art/`)
+## Đã giao
+
+**Dế Mèn** (`De_Men_Sprites`, bản thử 01): 17 chuỗi khung 512 × 512, neo chung (256, 492). Game đang dùng `walk_right`, `jump_right`, `sit_right` (nhập qua `tools/art/import_demen.mjs`, có làm sạch bụi alpha), nằm ở `godot/art/demen/`. Hướng trái là ảnh lật. Chưa dùng: đấm, đá, leo, quay, đứng dậy. Góp ý cho lần giao sau: kênh alpha còn nhiều điểm bán trong suốt rời khỏi hình (khoảng 5.800 điểm mỗi khung), nên xuất lại sạch; râu, khăn và tư thế hơi dao động giữa các khung.
+
+## Sprite chạy còn thiếu (thư mục `godot/art/`)
 
 Chiều rộng là kích thước khi vẽ trong game (màn hình thiết kế 960 × 540). Neo tính theo tỉ lệ (rộng, cao) của ảnh, gốc ở góc trên-trái.
 
 | File | Rộng trong game | Tỉ lệ khung (rộng:cao) | Neo (x, y) | Ghi chú |
 |---|---|---|---|---|
-| `chars/demen_runA.png` | 144 | 1.371 (432×315 ở 3x) | 0.469, 0.909 | Dế Mèn chạy, nhịp chân A. Neo giữa hai chân, chạm đất |
-| `chars/demen_runB.png` | 144 | 1.371 | 0.469, 0.909 | Nhịp chân B |
-| `chars/demen_jump.png` | 144 | 1.371 | 0.469, 0.909 | Nhảy, thân hơi chúi |
 | `chars/cuoc_up.png` | 451 | 1.414 (1353×957 ở 3x) | 0.656, 0.959 | Chị Cốc, cánh giương. Neo ở tâm đầu theo chiều ngang, chạm đất theo chiều dọc |
 | `chars/cuoc_down.png` | 451 | 1.414 | 0.656, 0.959 | Cánh hạ |
 | `props/rock.png` | 62.4 | 1.215 (187×154 ở 3x) | 0.5, 0.935 | Đá cản đường |
