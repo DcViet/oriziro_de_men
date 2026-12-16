@@ -1,0 +1,78 @@
+name: Build playable
+
+# Mỗi lần push vào main (hoặc bấm Run workflow) sẽ chạy kiểm thử rồi xuất bản chơi thử:
+#   - DeMenDuKy-Windows: giải nén, chạy DeMenDuKy.exe.
+#   - DeMenDuKy-Web: bản chạy trên trình duyệt, cần phục vụ qua HTTP (xem README_WEB.txt trong gói).
+# Tải ở trang của lần chạy, mục Artifacts (cần đăng nhập GitHub có quyền vào repo).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: "4.7.2"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot và bản mẫu xuất
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot-bin
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}-v1
+
+      - name: Tải Godot và bản mẫu xuất
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable"
+          mkdir -p ~/godot-bin ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          curl -fsSL -o /tmp/godot.zip "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot-bin
+          curl -fsSL -o /tmp/templates.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q /tmp/templates.tpz -d /tmp/templates
+          mv /tmp/templates/templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/
+
+      - name: Đặt lệnh godot
+        run: |
+          ln -s ~/godot-bin/Godot_v${GODOT_VERSION}-stable_linux.x86_64 ~/godot-bin/godot
+          echo "$HOME/godot-bin" >> "$GITHUB_PATH"
+
+      - name: Nhập tài nguyên
+        working-directory: godot
+        run: godot --headless --import
+
+      - name: Kiểm thử
+        working-directory: godot
+        run: godot --headless -s tests/test_sim.gd
+
+      - name: Xuất Windows và Web
+        working-directory: godot
+        run: |
+          mkdir -p build/windows build/web
+          godot --headless --export-release "Windows" build/windows/DeMenDuKy.exe
+          godot --headless --export-release "Web" build/web/index.html
+          cat > build/web/README_WEB.txt <<'TXT'
+          Bản web cần được phục vụ qua HTTP, không mở thẳng file index.html.
+          Trong thư mục này chạy:  python -m http.server 8080
+          rồi mở http://localhost:8080
+          TXT
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DeMenDuKy-Windows
+          path: godot/build/windows/
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DeMenDuKy-Web
+          path: godot/build/web/
+          retention-days: 14
