@@ -232,6 +232,8 @@ static func _hud(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hi
 	if hint != "" and s.climb == 0:
 		_box(ci, Rect2(314, 524, 652, 50), 25, NAVY)
 		_text(ci, font, hint, Vector2(640, 550), 23)
+		# Chạm vào dòng gợi ý cũng như bấm nút bàn tay (đỡ phải với tới nút ở góc).
+		hits.append({"rect": Rect2(314, 524, 652, 50), "id": "hand"})
 
 
 static func _badges(ci: CanvasItem, font: Font, s: VillageSim, hits: Array) -> void:

@@ -46,6 +46,8 @@ var _styles := {}
 ## Làng Dế (hang dế): mô phỏng, vùng chạm theo hệ 1280 x 720 và các nút đang giữ.
 var village: VillageSim
 var _vhits: Array = []
+## Vùng chạm của nút mũi tên rộng thêm bấy nhiêu khi ngón tay đang trượt (hệ 1280 x 720).
+const DRAG_SLACK := 22.0
 var _vheld := {}
 
 
@@ -195,6 +197,23 @@ func _village_press(index: int, pos: Vector2) -> void:
 			return
 
 
+## Ngón tay trượt trên cụm mũi tên: đổi sang nút đang chạm, trượt ra ngoài thì thả.
+func _village_drag(index: int, pos: Vector2) -> void:
+	if screen != Scr.VILLAGE or village.mode != "" or not _touches.has(index):
+		return
+	var f := VillageView.fit(Vector2(W, H))
+	var p := (pos - (f[1] as Vector2)) / float(f[0])
+	var role := ""
+	for h in _vhits:
+		if String(h["id"]) in ["left", "right", "down"] and (h["rect"] as Rect2).grow(DRAG_SLACK).has_point(p):
+			role = String(h["id"])
+			break
+	if role == "":
+		_touches.erase(index)
+	else:
+		_touches[index] = role
+
+
 func _update_travel(delta: float) -> void:
 	if travel_to < 0:
 		return
@@ -328,6 +347,11 @@ func _input(event: InputEvent) -> void:
 			_on_press(100, me.position)
 		else:
 			_touches.erase(100)
+	elif event is InputEventScreenDrag:
+		var de := event as InputEventScreenDrag
+		_village_drag(de.index, de.position)
+	elif event is InputEventMouseMotion and _touches.has(100):
+		_village_drag(100, (event as InputEventMouseMotion).position)
 	elif event is InputEventKey:
 		var ke := event as InputEventKey
 		if ke.pressed and not ke.echo:
