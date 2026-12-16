@@ -3,12 +3,16 @@ name: Build playable
 # Mỗi lần push vào main (hoặc bấm Run workflow) sẽ chạy kiểm thử rồi xuất bản chơi thử:
 #   - DeMenDuKy-Windows: giải nén, chạy DeMenDuKy.exe.
 #   - DeMenDuKy-Web: bản chạy trên trình duyệt, cần phục vụ qua HTTP (xem README_WEB.txt trong gói).
+#   - Đăng bản Web lên GitHub Pages: https://dcviet.github.io/oriziro_de_men/
 # Tải ở trang của lần chạy, mục Artifacts (cần đăng nhập GitHub có quyền vào repo).
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 env:
   GODOT_VERSION: "4.7.2"
@@ -76,3 +80,20 @@ jobs:
           name: DeMenDuKy-Web
           path: godot/build/web/
           retention-days: 14
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: godot/build/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
