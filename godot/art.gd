@@ -154,8 +154,9 @@ static var _prev_t := 0.0
 
 
 ## Dế Mèn quay mặt sang phải. (x, feet_y) là điểm giữa hai chân. t = 0 là đứng chờ.
-## vy là vận tốc lên (dương là đang bay lên) để chọn khung nhảy.
-static func player(ci: CanvasItem, x: float, feet_y: float, crouch: bool, air: bool, t: float, scale_f: float = 1.0, flip: bool = false, vy: float = 0.0) -> void:
+## vy là vận tốc lên (dương là đang bay lên) để chọn khung nhảy. attack là "punch" hoặc "kick"
+## khi đang ra đòn, attack_t là số giây kể từ lúc ra đòn.
+static func player(ci: CanvasItem, x: float, feet_y: float, crouch: bool, air: bool, t: float, scale_f: float = 1.0, flip: bool = false, vy: float = 0.0, attack: String = "", attack_t: float = 0.0) -> void:
 	var dt := t - _prev_t
 	_prev_t = t
 	if crouch and not air:
@@ -163,7 +164,11 @@ static func player(ci: CanvasItem, x: float, feet_y: float, crouch: bool, air: b
 	else:
 		_duck_age = 0.0
 	var frame := ""
-	if air:
+	if attack != "":
+		# Đòn đánh phát nhanh 1,5 lần để khung ra đòn rơi đúng cửa sổ trúng của sim.
+		var an := "%s_right" % attack
+		frame = "demen/%s/%02d" % [an, demen_frame(an, attack_t, 1.5)]
+	elif air:
 		# Khung 00 là lấy đà và khung 05 là tiếp đất; trên không dùng 01 đến 04 theo vận tốc.
 		var k := 1 if vy > 350.0 else (2 if vy > 0.0 else (3 if vy > -350.0 else 4))
 		frame = "demen/jump_right/%02d" % k
@@ -193,6 +198,8 @@ static func obstacle(ci: CanvasItem, o: Dictionary, sx: float, ground_y: float, 
 	var w: float = o["w"]
 	var kind: int = o["kind"]
 	var faded: bool = o["hit"]
+	if o.get("smashed", false):
+		return
 	var a := 0.55 if faded else 1.0
 	var mod := Color(1.0, 1.0, 1.0, a)
 	var cx := sx + w * 0.5

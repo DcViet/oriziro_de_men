@@ -9,7 +9,7 @@ import { PNG } from 'pngjs';
 const SRC = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, '../../De_Men_Sprites'));
 const DST = path.resolve(import.meta.dirname, '../../godot/art/demen');
 // Chỉ nhập hoạt ảnh hướng phải; hướng trái là ảnh lật (theo README của họa sĩ).
-const ANIMS = ['walk_right', 'jump_right', 'sit_right'];
+const ANIMS = ['walk_right', 'jump_right', 'sit_right', 'punch_right', 'kick_right'];
 
 const SOLID = 48; // alpha tối thiểu để coi là một phần của hình
 const MIN_AREA = 400; // đảo nhỏ hơn mức này (điểm ảnh) bị coi là bụi

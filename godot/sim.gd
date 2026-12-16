@@ -36,6 +36,16 @@ const INVUL_TIME := 1.2
 const STUMBLE_TIME := 0.5
 const STUMBLE_SPEED := 0.55
 const DEW_R := 14.0
+## Đấm / đá: đòn kéo dài ATTACK_TIME giây, chỉ trúng trong khoảng [FROM, TO] ứng với khung ra đòn
+## của hoạt ảnh. Tầm với tính từ mép trước thân. Trúng thì nghỉ ngắn, hụt thì hụt hơi lâu.
+const ATTACK_TIME := 0.4
+const ATTACK_FROM := 0.08
+const ATTACK_TO := 0.24
+const ATTACK_REACH := 70.0
+const ATTACK_REST_HIT := 0.15
+const ATTACK_REST_MISS := 0.7
+## Đánh vỡ vật cản được cộng một chút khoảng cách với Chị Cốc.
+const GAP_SMASH := 0.04
 
 var chapter: Dictionary
 var chapter_index := 0
@@ -58,11 +68,20 @@ var dew := 0
 var dew_total := 0
 var invul := 0.0
 var stumble := 0.0
+## Thời gian kể từ lúc ra đòn (âm là không đang đánh), kiểu đòn ("punch" hoặc "kick"),
+## số vật cản đã đánh vỡ và nơi vỡ gần nhất (x thế giới, độ cao) để làm hiệu ứng.
+var attack_t := -1.0
+var attack_kind := ""
+var attack_hit := false
+var smashed := 0
+var last_smash := Vector2.ZERO
+## Thời gian nghỉ còn lại trước khi ra đòn tiếp; max là ATTACK_REST_MISS.
+var attack_rest := 0.0
 ## Mỗi phần tử: {kind, x, w, y0, y1, hit}.
 var obstacles: Array[Dictionary] = []
 ## Mỗi phần tử: {x, h, taken}.
 var pickups: Array[Dictionary] = []
-## Sự kiện của bước vừa chạy (cho âm thanh, hiệu ứng): jump, djump, land, dew, hit, won, lost.
+## Sự kiện của bước vừa chạy (cho âm thanh, hiệu ứng): jump, djump, land, dew, hit, swing, smash, won, lost.
 var events: Array[String] = []
 
 var _next_x := FIRST_OBSTACLE_X
@@ -132,7 +151,7 @@ func stars() -> int:
 	return n
 
 
-func step(dt: float, jump_pressed: bool, jump_held: bool, duck_held: bool) -> void:
+func step(dt: float, jump_pressed: bool, jump_held: bool, duck_held: bool, attack_pressed: bool = false) -> void:
 	events.clear()
 	if status != Status.PLAYING:
 		return
@@ -177,6 +196,8 @@ func step(dt: float, jump_pressed: bool, jump_held: bool, duck_held: bool) -> vo
 	airborne = h > 0.0
 	crouch = duck_held and not airborne
 
+	_step_attack(dt, attack_pressed)
+
 	# Va chạm.
 	var px0 := scroll + PLAYER_X - HALF_W
 	var px1 := scroll + PLAYER_X + HALF_W
@@ -211,6 +232,74 @@ func step(dt: float, jump_pressed: bool, jump_held: bool, duck_held: bool) -> vo
 		status = Status.WON
 		events.append("won")
 	_cleanup()
+
+
+func attacking() -> bool:
+	return attack_t >= 0.0
+
+
+## Vật cản đánh vỡ được: mọi thứ trừ vũng nước.
+static func breakable(kind: int) -> bool:
+	return kind != Chapters.Kind.PUDDLE
+
+
+func _step_attack(dt: float, pressed: bool) -> void:
+	attack_rest = maxf(0.0, attack_rest - dt)
+	if attack_t < 0.0:
+		if pressed and attack_rest <= 0.0:
+			attack_t = 0.0
+			attack_hit = false
+			attack_kind = _pick_attack_kind()
+			events.append("swing")
+		else:
+			return
+	else:
+		attack_t += dt
+	if attack_t >= ATTACK_FROM and attack_t <= ATTACK_TO:
+		var front := scroll + PLAYER_X + HALF_W
+		var y0 := h
+		var y1 := h + STAND_H
+		for o in obstacles:
+			if o["hit"] or not breakable(int(o["kind"])):
+				continue
+			var ox: float = o["x"]
+			if ox > front + ATTACK_REACH or ox + float(o["w"]) < scroll + PLAYER_X - HALF_W:
+				continue
+			if y1 <= float(o["y0"]) or y0 >= float(o["y1"]):
+				continue
+			o["hit"] = true
+			o["smashed"] = true
+			smashed += 1
+			attack_hit = true
+			gap = minf(1.0, gap + GAP_SMASH)
+			last_smash = Vector2(maxf(ox, front), clampf(y0 + STAND_H * 0.5, float(o["y0"]), float(o["y1"])))
+			events.append("smash")
+	if attack_t >= ATTACK_TIME:
+		attack_t = -1.0
+		attack_rest = ATTACK_REST_HIT if attack_hit else ATTACK_REST_MISS
+
+
+## Đá khi trước mặt là vật cản thấp trên mặt đất (đá, gai); đấm với chuồn chuồn và mạng nhện;
+## không có gì trước mặt thì đá khi đang bay, đấm khi đang đứng.
+func _pick_attack_kind() -> String:
+	var front := scroll + PLAYER_X + HALF_W
+	var look := ATTACK_REACH + current_speed() * ATTACK_TO
+	var best := INF
+	var kind := -1
+	for o in obstacles:
+		if o["hit"] or not breakable(int(o["kind"])):
+			continue
+		var ox: float = o["x"]
+		if ox + float(o["w"]) < front - HALF_W * 2.0 or ox > front + look:
+			continue
+		if ox < best:
+			best = ox
+			kind = int(o["kind"])
+	if kind == Chapters.Kind.ROCK or kind == Chapters.Kind.THORN:
+		return "kick"
+	if kind >= 0:
+		return "punch"
+	return "kick" if airborne else "punch"
 
 
 func _hit() -> void:

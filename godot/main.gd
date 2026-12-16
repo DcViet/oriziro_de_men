@@ -39,6 +39,7 @@ var _shake := 0.0
 var _buttons: Array[Dictionary] = []
 var _touches := {}
 var _jump_flag := false
+var _attack_flag := false
 var _particles: Array[Dictionary] = []
 var _styles := {}
 
@@ -120,8 +121,9 @@ func _update_play(delta: float) -> void:
 	var duck := _has_role("duck") or Input.is_physical_key_pressed(KEY_DOWN) or Input.is_physical_key_pressed(KEY_S)
 	var steps := 0
 	while _acc >= FIXED_DT and steps < 8:
-		sim.step(FIXED_DT, _jump_flag, jump_held, duck)
+		sim.step(FIXED_DT, _jump_flag, jump_held, duck, _attack_flag)
 		_jump_flag = false
+		_attack_flag = false
 		_handle_events()
 		_acc -= FIXED_DT
 		steps += 1
@@ -150,6 +152,14 @@ func _handle_events() -> void:
 				sfx.play("hit")
 				_shake = 0.5
 				_burst(feet + Vector2(20.0, -24.0), 12, Color("ffd24a"), 160.0, 4.0)
+			"swing":
+				sfx.play("swing")
+			"smash":
+				sfx.play("smash")
+				_shake = maxf(_shake, 0.22)
+				var at := Vector2(RunSim.PLAYER_X + (sim.last_smash.x - (sim.scroll + RunSim.PLAYER_X)), ground_y - sim.last_smash.y)
+				_burst(at, 14, Color("e8d8b0"), 190.0, 4.5)
+				_burst(at, 8, Color("ffd24a"), 120.0, 3.0)
 			"won":
 				sfx.play("win")
 			"lost":
@@ -168,6 +178,7 @@ func _start_run() -> void:
 	_acc = 0.0
 	_end_timer = -1.0
 	_jump_flag = false
+	_attack_flag = false
 	_touches.clear()
 	_particles.clear()
 	_shake = 0.0
@@ -242,6 +253,8 @@ func _on_key(code: Key) -> void:
 		Scr.PLAY:
 			if code == KEY_SPACE or code == KEY_UP or code == KEY_W:
 				_jump_flag = true
+			elif code == KEY_J or code == KEY_K or code == KEY_X or code == KEY_Z:
+				_attack_flag = true
 			elif code == KEY_ESCAPE or code == KEY_P:
 				screen = Scr.PAUSE
 		Scr.PAUSE:
@@ -265,6 +278,9 @@ func _on_key(code: Key) -> void:
 func _on_press(index: int, pos: Vector2) -> void:
 	for i in range(_buttons.size() - 1, -1, -1):
 		if (_buttons[i]["rect"] as Rect2).has_point(pos):
+			if _buttons[i]["id"] == "attack":
+				_attack_flag = true
+				return
 			sfx.play("click")
 			_on_button(_buttons[i]["id"])
 			return
@@ -452,7 +468,7 @@ func _draw_intro() -> void:
 	draw_multiline_string(font, Vector2(r.position.x + 40.0, r.position.y + 132.0), story, HORIZONTAL_ALIGNMENT_LEFT, tw, 21, -1, Color("5a3a20"))
 	var sh := font.get_multiline_string_size(story, HORIZONTAL_ALIGNMENT_LEFT, tw, 21).y
 	var y := r.position.y + 132.0 + sh + 18.0
-	for key in ["how_jump", "how_duck", "how_keys"]:
+	for key in ["how_jump", "how_duck", "how_attack", "how_keys"]:
 		_text(Vector2(r.position.x + 40.0, y), Lang.t(key), 17, Color("7a5a3a"))
 		y += 24.0
 	var bw := 220.0
@@ -489,7 +505,7 @@ func _draw_run() -> void:
 		Art.cuoc(self, head_x, ground_y, t)
 	var blink := sim.invul > 0.0 and int(t * 16.0) % 2 == 0
 	if not blink:
-		Art.player(self, RunSim.PLAYER_X, ground_y - sim.h, sim.crouch, sim.airborne, sim.time, 1.0, false, sim.vy)
+		Art.player(self, RunSim.PLAYER_X, ground_y - sim.h, sim.crouch, sim.airborne, sim.time, 1.0, false, sim.vy, sim.attack_kind if sim.attacking() else "", sim.attack_t)
 	Art.particles(self, _particles)
 	Art.base_xf = Transform2D.IDENTITY
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -525,6 +541,21 @@ func _draw_hud() -> void:
 	draw_rect(Rect2(pr.position + Vector2(32, 12), Vector2(8, 20)), Color("4a2a10"))
 	Art.dew(self, Vector2(W - 112.0, 40.0), t)
 	_text(Vector2(W - 100.0, 46.0), str(sim.dew), 26, Color.WHITE, 6)
+	_draw_attack_button()
+
+
+## Nút Đánh ở góc dưới bên phải; thanh tối phía trên cho biết còn nghỉ bao lâu.
+func _draw_attack_button() -> void:
+	var r := Rect2(W - 150.0, H - 100.0, 130.0, 70.0)
+	var ready := sim.attack_rest <= 0.0 and not sim.attacking()
+	var sb := _style(ready)
+	draw_style_box(sb, r)
+	if not ready:
+		var left := clampf(sim.attack_rest / RunSim.ATTACK_REST_MISS, 0.0, 1.0) if not sim.attacking() else 1.0
+		draw_rect(Rect2(r.position + Vector2(6, 6), Vector2((r.size.x - 12.0) * left, r.size.y - 12.0)), Color(0.2, 0.1, 0.04, 0.35))
+	_ctext(r.get_center().x, r.position.y + 32.0, Lang.t("attack"), 24, Color("4a2a10"))
+	_ctext(r.get_center().x, r.position.y + 56.0, "J", 15, Color("8a5a2b"))
+	_buttons.append({"rect": r, "id": "attack"})
 
 
 func _draw_pause() -> void:

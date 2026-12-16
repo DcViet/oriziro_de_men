@@ -12,6 +12,7 @@ var _checks := 0
 func _init() -> void:
 	_test_physics()
 	_test_obstacles()
+	_test_attack()
 	_test_chase_and_win()
 	_test_bot_clears_every_chapter()
 	_test_determinism()
@@ -277,3 +278,90 @@ func _test_demen_frames() -> void:
 			if ResourceLoader.exists(path):
 				var tx := load(path) as Texture2D
 				_check(tx.get_width() == tx.get_height(), "%s là khung vuông" % path)
+
+
+## Chạy mô phỏng, ra đòn ở các thời điểm cho trước; trả về mọi sự kiện đã xảy ra.
+func _run_attack(s: RunSim, secs: float, attack_times: Array, duck := false) -> Array[String]:
+	var all: Array[String] = []
+	var t := 0.0
+	var pending := attack_times.duplicate()
+	while t < secs and s.status == RunSim.Status.PLAYING:
+		var press := false
+		if not pending.is_empty() and t >= float(pending[0]):
+			press = true
+			pending.pop_front()
+		s.step(DT, false, false, duck, press)
+		all.append_array(s.events)
+		t += DT
+	return all
+
+
+func _test_attack() -> void:
+	# Đá ở xa 266 px, tốc độ 300 px/s: vào tầm đánh khoảng giây 0.65.
+	var s := _scene(Chapters.Kind.ROCK)
+	var rock: Dictionary = s.obstacles[0]
+	var ev := _run_attack(s, 3.0, [0.6])
+	_check(s.hits == 0 and s.smashed == 1, "đá vỡ khi đá trúng, không vấp (vấp %d, vỡ %d)" % [s.hits, s.smashed])
+	_check(ev.has("swing") and ev.has("smash"), "có sự kiện swing và smash")
+	_check(rock["smashed"] and rock["hit"], "vật cản được đánh dấu đã vỡ")
+	_check(s.gap > RunSim.GAP_START, "đánh vỡ được cộng khoảng cách với Chị Cốc")
+	s = _scene_in_reach(Chapters.Kind.ROCK)
+	s.step(DT, false, false, false, true)
+	_check(s.attack_kind == "kick", "trước mặt là đá thì đá (thực tế %s)" % s.attack_kind)
+	s = _scene_in_reach(Chapters.Kind.THORN)
+	s.step(DT, false, false, false, true)
+	_check(s.attack_kind == "kick", "trước mặt là gai thì đá")
+	s = _scene(Chapters.Kind.THORN)
+	_run_attack(s, 3.0, [0.6])
+	_check(s.hits == 0 and s.smashed == 1, "gai vỡ khi đá trúng")
+
+	for kind in [Chapters.Kind.DRAGONFLY, Chapters.Kind.WEB]:
+		s = _scene_in_reach(kind)
+		s.step(DT, false, false, false, true)
+		_check(s.attack_kind == "punch", "chuồn chuồn và mạng nhện thì đấm (kiểu %d)" % kind)
+		s = _scene(kind)
+		_run_attack(s, 3.0, [0.6])
+		_check(s.hits == 0 and s.smashed == 1, "đấm vỡ vật cản kiểu %d (vấp %d, vỡ %d)" % [kind, s.hits, s.smashed])
+
+	# Không có gì trước mặt: đấm khi đứng, đá khi đang bay.
+	s = _scene(Chapters.Kind.ROCK)
+	s.step(DT, false, false, false, true)
+	_check(s.attack_kind == "punch", "không có gì trước mặt, đứng thì đấm")
+	s = _scene(Chapters.Kind.ROCK)
+	s.step(DT, true, true, false, false)
+	s.step(DT, false, true, false, true)
+	_check(s.attack_kind == "kick", "không có gì trước mặt, đang bay thì đá")
+
+	# Vũng nước không đánh vỡ được.
+	s = _scene(Chapters.Kind.PUDDLE)
+	_run_attack(s, 3.0, [0.6])
+	_check(s.smashed == 0 and s.hits == 1, "vũng nước không đánh vỡ được, vẫn phải nhảy")
+
+	# Đánh sớm quá thì hụt, và hụt hơi chặn đòn kế tiếp.
+	s = _scene(Chapters.Kind.ROCK)
+	ev = _run_attack(s, 3.0, [0.0, 0.6])
+	_check(s.smashed == 0 and s.hits == 1, "đánh quá sớm thì hụt, rồi vấp đá")
+	_check(ev.count("swing") == 1, "đang hụt hơi thì đòn thứ hai bị bỏ qua (số đòn %d)" % ev.count("swing"))
+	# Hết hụt hơi (0.4 + 0.7 giây) thì đánh lại được.
+	s = _scene(Chapters.Kind.ROCK)
+	s.obstacles[0]["x"] = s.scroll + 1000.0
+	ev = _run_attack(s, 3.0, [0.0, 1.2])
+	_check(ev.count("swing") == 2, "hết hụt hơi thì ra đòn lại (số đòn %d)" % ev.count("swing"))
+
+	# Không thể bấm liên tục khi đang ra đòn.
+	s = _scene(Chapters.Kind.ROCK)
+	s.obstacles[0]["x"] = s.scroll + 2000.0
+	ev = _run_attack(s, 0.35, [0.0, 0.05, 0.1, 0.2])
+	_check(ev.count("swing") == 1, "bấm dồn trong lúc ra đòn chỉ tính một đòn")
+
+	# Đánh trúng thì nghỉ ngắn hơn đánh hụt.
+	s = _scene(Chapters.Kind.ROCK)
+	_run_attack(s, 1.4, [0.6])
+	_check(s.attack_rest <= RunSim.ATTACK_REST_HIT + 0.001 and s.smashed == 1, "đánh trúng chỉ nghỉ ngắn")
+
+
+## Mô phỏng một vật cản đã chạy gần tới, vừa vào tầm đánh (chưa ra đòn).
+func _scene_in_reach(kind: int) -> RunSim:
+	var s := _scene(kind)
+	_run_attack(s, 0.6, [])
+	return s

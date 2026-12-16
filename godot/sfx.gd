@@ -18,6 +18,8 @@ func _ready() -> void:
 	_streams["dew"] = _sweep(920.0, 1560.0, 0.09, 0.22, 0)
 	_streams["hit"] = _sweep(240.0, 60.0, 0.3, 0.4, 1)
 	_streams["lost"] = _sweep(420.0, 80.0, 0.7, 0.36, 1)
+	_streams["swing"] = _sweep(1100.0, 280.0, 0.12, 0.2, 2)
+	_streams["smash"] = _sweep(320.0, 70.0, 0.2, 0.4, 2)
 	_streams["click"] = _sweep(720.0, 520.0, 0.05, 0.22, 0)
 	_streams["win"] = _arpeggio([523.0, 659.0, 784.0, 1046.0], 0.12, 0.28)
 	for i in VOICES:

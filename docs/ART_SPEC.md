@@ -19,7 +19,7 @@ Nhân vật dựa theo truyện của Tô Hoài, vẽ mới hoàn toàn: **Dế 
 
 ## Đã giao
 
-**Dế Mèn** (`De_Men_Sprites`, bản thử 01): 17 chuỗi khung 512 × 512, neo chung (256, 492). Game đang dùng `walk_right`, `jump_right`, `sit_right` (nhập qua `tools/art/import_demen.mjs`, có làm sạch bụi alpha), nằm ở `godot/art/demen/`. Hướng trái là ảnh lật. Chưa dùng: đấm, đá, leo, quay, đứng dậy. Góp ý cho lần giao sau: kênh alpha còn nhiều điểm bán trong suốt rời khỏi hình (khoảng 5.800 điểm mỗi khung), nên xuất lại sạch; râu, khăn và tư thế hơi dao động giữa các khung.
+**Dế Mèn** (`De_Men_Sprites`, bản thử 01): 17 chuỗi khung 512 × 512, neo chung (256, 492). Game đang dùng `walk_right`, `jump_right`, `sit_right`, `punch_right`, `kick_right` (nhập qua `tools/art/import_demen.mjs`, có làm sạch bụi alpha), nằm ở `godot/art/demen/`. Hướng trái là ảnh lật. Chưa dùng: leo, quay, đứng dậy. Góp ý cho lần giao sau: kênh alpha còn nhiều điểm bán trong suốt rời khỏi hình (khoảng 5.800 điểm mỗi khung), nên xuất lại sạch; râu, khăn và tư thế hơi dao động giữa các khung.
 
 ## Sprite chạy còn thiếu (thư mục `godot/art/`)
 

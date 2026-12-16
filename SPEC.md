@@ -22,6 +22,7 @@ Lõi nằm ở `godot/sim.gd`, chạy bước cố định 1/120 giây.
 | Khoảng cách Chị Cốc | Bắt đầu 0.7; vấp -0.3; hạt sương +0.03; hồi 0.02 mỗi giây; về 0 là thua |
 | Sau khi vấp | Bất tử 1.2 s, chậm lại còn 55% tốc độ trong 0.5 s |
 | Đệm lệnh nhảy | 0.1 s (chạm sớm một chút vẫn nhảy khi chạm đất) |
+| Đánh (đấm, đá) | Kéo dài 0.4 s, chỉ trúng trong 0.08 đến 0.24 s sau khi ra đòn, tầm với 70 px trước thân (cộng quãng vật cản tiến tới trong cửa sổ đó). Trúng: vật cản vỡ không vấp, khoảng cách +0.04, nghỉ 0.15 s. Hụt: hụt hơi 0.7 s. Vũng nước không đánh vỡ được. Đá khi trước mặt là đá hoặc gai, đấm với chuồn chuồn và mạng nhện |
 
 Vật cản (hộp theo bề rộng và khoảng độ cao):
 

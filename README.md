@@ -16,6 +16,7 @@ godot --path godot
 |---|---|---|
 | Nhảy, nhảy đôi khi đang bay | Space, mũi tên lên, W | Chạm nửa phải màn hình |
 | Cúi (chui qua mạng nhện, chuồn chuồn) | Mũi tên xuống, S | Giữ nửa trái màn hình |
+| Đánh: đá vỡ đá và gai, đấm vỡ chuồn chuồn và mạng nhện | J, K, X, Z | Nút Đánh ở góc dưới bên phải |
 | Tạm dừng | Esc, P | Nút tạm dừng |
 | Chọn chương trên bản đồ | Phím 1 đến 5 | Chạm vào nút số |
 
@@ -27,7 +28,7 @@ Bản debug có phím tắt: F1 đến F5 vào thẳng từng chương, F9 mở 
 godot --headless --path godot -s tests/test_sim.gd
 ```
 
-112 ca: vật lý nhảy, từng loại vật cản, luật đuổi bắt và thắng thua, bản dịch, font đủ ký tự tiếng Việt, lưu game. Có một bot chơi thử mỗi chương với nhiều seed để chắc chắn mọi chương vượt được gần như không vấp.
+220 ca: vật lý nhảy, đấm đá, từng loại vật cản, luật đuổi bắt và thắng thua, bản dịch, font đủ ký tự tiếng Việt, lưu game. Có một bot chơi thử mỗi chương với nhiều seed để chắc chắn mọi chương vượt được gần như không vấp.
 
 ## Cấu trúc
 
