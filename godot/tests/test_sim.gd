@@ -20,6 +20,7 @@ func _init() -> void:
 	_test_save_roundtrip()
 	_test_sprites()
 	_test_demen_frames()
+	_test_village()
 	print("Kiểm thử: %d ca, %d sai" % [_checks, _fails])
 	quit(1 if _fails > 0 else 0)
 
@@ -365,3 +366,86 @@ func _scene_in_reach(kind: int) -> RunSim:
 	var s := _scene(kind)
 	_run_attack(s, 0.6, [])
 	return s
+
+
+## Đi bộ n giây với các nút giữ cho trước.
+func _walk(v: VillageSim, secs: float, held: Dictionary) -> void:
+	var el := 0.0
+	while el < secs:
+		v.step(DT, held)
+		el += DT
+
+
+func _test_village() -> void:
+	var v := VillageSim.new()
+	var cfg: Dictionary = v.cfg
+	_check(v.room == "music" and v.mode == "", "làng bắt đầu ở phòng nhạc")
+	_check(cfg["rooms"].size() == 4, "bốn phòng")
+	# Mọi ảnh và hoạt ảnh trong manifest có file thật; sheet 960 x 640 chia 3 cột.
+	for id in v.anim:
+		var a: Dictionary = v.anim[id]
+		_check(ResourceLoader.exists("res://art/village/" + String(a["file"])), "có file hoạt ảnh %s" % id)
+		_check((a["ms"] as Array).size() >= int(a["count"]), "%s: đủ thời lượng cho %d ô" % [id, int(a["count"])])
+		if ResourceLoader.exists("res://art/village/" + String(a["file"])):
+			var tx := load("res://art/village/" + String(a["file"])) as Texture2D
+			_check(tx.get_width() == 960 and tx.get_height() == 640, "%s là sheet 960x640" % id)
+	for key in VillageSim.data()["assets"]:
+		_check(ResourceLoader.exists("res://art/village/" + String(VillageSim.data()["assets"][key])), "có asset %s" % key)
+
+	# Chưa đứng gần vật phẩm: bị nhắc đến gần hơn.
+	v.x = 200.0
+	v.press("hand")
+	_check(v.msg == "v_far" and v.bag.is_empty(), "xa vật phẩm thì không nhặt được")
+	# Đứng gần sáo thì nhặt được, nhặt lần hai chỉ nhắc đã có.
+	v.x = float(cfg["rooms"]["music"]["x"])
+	v.press("hand")
+	_check(v.bag.has("flute") and v.events.has("pickup"), "nhặt được sáo")
+	v.press("hand")
+	_check(v.msg == "v_have" and v.bag.size() == 1, "nhặt lần hai không thêm")
+
+	# Đi tới mép phải thì sang phòng bên phải, mép trái thì quay lại.
+	v.x = 1230.0
+	_walk(v, 0.2, {"right": true})
+	_check(v.room == "workshop" and v.x < 200.0, "ra mép phải sang xưởng may (phòng %s, x %.0f)" % [v.room, v.x])
+	_walk(v, 0.3, {"left": true})
+	_check(v.room == "music", "ra mép trái quay về phòng nhạc (phòng %s)" % v.room)
+
+	# Rương chưa mở được khi chưa đủ ba món; đủ rồi thì thắng.
+	v.press("map")
+	_check(v.mode == "map", "bấm M mở bản đồ")
+	v.press("go-cellar")
+	_check(v.room == "cellar" and v.mode == "", "chọn điểm trên bản đồ thì sang hầm đèn")
+	v.x = float(cfg["rooms"]["cellar"]["x"])
+	v.press("hand")
+	_check(not v.won and v.msg == "v_need_all", "thiếu đồ thì rương không mở")
+	v.bag["thread"] = true
+	v.bag["dew"] = true
+	v.press("hand")
+	_check(v.won and v.mode == "win" and v.events.has("win"), "đủ ba món thì mở rương, thắng")
+	_check(not v.item_visible(), "rương biến mất sau khi mở")
+	v.press("restart")
+	_check(not v.won and v.bag.is_empty() and v.room == "music", "chơi lại: xóa túi, về phòng nhạc")
+
+	# Thang: từ phòng nhạc leo xuống hầm đèn trong 1,5 giây.
+	v = VillageSim.new()
+	v.x = float(cfg["ladderX"])
+	v.press("hand")
+	_check(v.climb == 1, "đứng ở thang thì leo")
+	_walk(v, 0.8, {})
+	_check(v.climb == 2 and v.room == "cellar", "nửa đường leo đã đổi sang hầm đèn")
+	_walk(v, 0.8, {})
+	_check(v.climb == 0 and v.room == "cellar" and absf(v.x - float(cfg["ladderX"])) < 0.5, "leo xong đứng ở chân thang hầm")
+	_check(v.hero_pose()[0] == "sit_right", "đứng yên dùng khung sit_right")
+
+	# Hành động: nhảy xong tự hết; ngồi giữ khi còn giữ nút xuống rồi đứng dậy.
+	v.press("up")
+	_check(v.action == "jump", "bấm lên là nhảy")
+	_walk(v, 1.0, {})
+	_check(v.action == "", "nhảy xong thì hết hành động")
+	v.press("punch")
+	_check(v.action == "punch" and v.events.has("swing"), "đấm chỉ là hoạt ảnh trình diễn")
+
+	# Tiến độ lưu và đọc lại.
+	var s := SaveData.new()
+	s.persist = false
+	_check(s.village_bag.is_empty() and not s.village_won, "save mới chưa có tiến độ làng")

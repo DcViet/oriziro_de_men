@@ -1,0 +1,157 @@
+# Thiết kế game — Dế Mèn Du Ký (bản phiêu lưu)
+
+Bản nháp thiết kế sau khi chốt hướng mới: **game chính là phiêu lưu khám phá; game nhỏ là đấu tay đôi 1 đối 1; làm nhiệm vụ để lấy trải nghiệm, trải nghiệm quy về vùng khám phá và huy hiệu.** Những chỗ ghi "Giả định" là chỗ tôi tự chọn để có cái chạy được; sửa được.
+
+## 1. Trụ cột
+
+1. **Đi và nhìn.** Người chơi dạo trong thế giới cắt ngang (hang, bãi cỏ, đầm sen, bụi tre), nói chuyện, nhặt, mở lối. Không có đồng hồ ép.
+2. **Nhiệm vụ là xương sống.** Mỗi vùng có chuỗi nhiệm vụ bám theo truyện của Tô Hoài; làm xong thì mở lối và mở nhân vật mới. Nhà là hang dế; ra ngoài mới là phiêu lưu.
+3. **Một thang đo duy nhất: trải nghiệm (XP).** Mọi việc (khám phá, nhiệm vụ, thắng đấu) đều cộng XP vào **vùng** nơi nó xảy ra. XP của vùng quyết định **huy hiệu** của vùng.
+4. **Đấu tay đôi là trò nhỏ, không cản đường.** Có thể từ chối hoặc làm sau; thắng là thưởng và lấy huy hiệu cao hơn, thua chỉ là thử lại.
+
+## 2. Hai tầng của thế giới
+
+Chốt: game có **hai nơi tách bạch**, mỗi nơi một góc nhìn và một bộ hình riêng.
+
+| | **Hang dế** (dưới đất) | **Mặt đất** (phiêu lưu) |
+|---|---|---|
+| Vai trò | Nhà của dế: nơi nghỉ, cất giữ, nhìn lại thành tích | Nơi dế ra đi phiêu lưu |
+| Góc nhìn | Mặt cắt ngang (bản đồ đã có) | **Bản đồ isometric** riêng; các màn chơi nằm trên bản đồ này |
+| Nội dung | Phòng, vật dụng, nhân vật ở nhà, bảng huy hiệu, nhận nhiệm vụ | Vùng, màn chơi, nhiệm vụ, điểm khám phá, đấu 1v1, cảnh chạy trốn |
+| Hình ảnh | **Họa sĩ cung cấp** background và asset | Background riêng cho từng màn + bản đồ isometric, **sau này** |
+| Trạng thái trong code | Có hình tạm vẽ bằng code (`map_art.gd`) | Chưa có |
+
+```
+Hang dế ─ cửa hang ─▶ Bản đồ isometric ─ chọn màn ─┬─ khám phá (điểm khám phá)  ─┐
+   ▲                                               ├─ nhiệm vụ                  ─┼─▶ XP vùng ─▶ huy hiệu
+   │                                               ├─ đấu 1v1                   ─┤
+   └──────────── về nhà nghỉ, xem huy hiệu ◀───────└─ cảnh chạy trốn (mục 7)    ─┘
+```
+
+- **Hang dế (đã có bộ asset đầu của họa sĩ: `Lang_De_Game_Kit`, nhập ở `godot/art/village`)**: tranh cắt ngang toàn hang là **màn chọn điểm**; bốn điểm đã vào được (phòng nhạc, xưởng may, đồi cỏ, hầm đèn), mỗi điểm là một cảnh nhìn ngang có sàn đi bộ, vật phẩm và thang. Mã: `village_sim.gd`, `village_view.gd`. Các phòng còn lại trong tranh chờ họa sĩ giao thêm cảnh. Ý tưởng ban đầu: Dế Mèn đi giữa các phòng; mỗi phòng có việc riêng (giường để nghỉ và lưu, giá sách xem nhật ký nhiệm vụ, phòng huy hiệu, bếp và kho cất vật nhặt được). Phòng nào họa sĩ giao thêm thì thêm vào `manifest.json` và `map`, không cần sửa code.
+- **Mặt đất**: bản đồ isometric gồm các vùng, mỗi vùng là một chuỗi **màn chơi**. Một màn là một cảnh có background riêng, và có thể là khám phá, nhiệm vụ, đấu, hoặc chạy trốn.
+- **Cửa ra**: các nút chương hiện nay trên bản đồ cắt ngang (ở phía trên các đường hầm) trở thành **lối thoát lên mặt đất** về bản đồ isometric.
+
+## 3. Vùng khám phá và huy hiệu
+
+Giả định 6 vùng, trùng với bản đồ và 5 chương đang có.
+
+| # | Vùng | Chủ đề truyện (đối chiếu lại bản gốc khi làm) | Huy hiệu | Đối thủ đấu |
+|---|---|---|---|---|
+| 0 | **Hang nhà** | Mèn tự phụ, láng giềng Dế Choắt, bài học đầu | Huy hiệu Chủ Hang | Tập đấu với Dế Trũi (hướng dẫn) |
+| 1 | **Bãi cỏ** (chương 1) | Rời hang sau chuyện Choắt | Cỏ Non | Dế lạ ở bãi cỏ |
+| 2 | **Hang rễ** (chương 2) | Đường hầm, mạng nhện | Rễ Cây | Nhện chăng tơ |
+| 3 | **Đầm sen** (chương 3) | Nước, ếch, chuồn chuồn | Lá Sen | Ếch ộp |
+| 4 | **Bụi tre** (chương 4) | Rừng tre, nhện, bọ ngựa | Mầm Tre | Bọ Ngựa |
+| 5 | **Đường du ký** (chương 5) | Chặng cuối, Chị Cốc | Dế Mèn Du Ký | Chị Cốc (trùm) |
+
+**Ba bậc huy hiệu** mỗi vùng: Đồng, Bạc, Vàng. Điều kiện theo phần trăm XP tối đa của vùng, không theo con số tuyệt đối:
+
+| Bậc | Điều kiện | Mở ra |
+|---|---|---|
+| Đồng | 40% XP vùng | Lối sang vùng kế |
+| Bạc | 75% XP vùng, đã thắng đấu của vùng | Một chiêu đánh hoặc phụ kiện |
+| Vàng | 100%: mọi điểm khám phá, mọi nhiệm vụ, thắng đấu không bị trúng quá 1 đòn (tùy chọn) | Bản vẽ, tranh, trang sách minh họa |
+
+Huy hiệu tổng: cả 6 Vàng thì mở kết thúc đặc biệt.
+
+## 4. Trải nghiệm (XP)
+
+| Nguồn | XP | Ghi chú |
+|---|---|---|
+| Điểm khám phá (một chỗ đặc biệt: hang giấu, góc nhìn, vật kỷ niệm) | 20 | 5 điểm mỗi vùng |
+| Nhiệm vụ nhánh | 40 | 2 đến 3 mỗi vùng |
+| Nhiệm vụ chính | 80 | 1 đến 2 mỗi vùng, mở lối |
+| Thắng đấu | 60 | 1 trận mỗi vùng, thưởng thêm khi giữ máu cao |
+| Hạt sương nhặt dọc đường | 1 | Chỉ để thưởng nhỏ, không tính vào tối đa của huy hiệu |
+
+Mỗi vùng tối đa khoảng 300 XP (5×20 + 3×40 + 1×80 + 60 = 360 nếu đủ). Con số chỉnh khi có nội dung thật.
+
+**Cấp của Dế Mèn** là tổng XP mọi vùng. Cấp mở: ô trang bị, chiêu mới, thanh máu dài hơn (nhẹ, chỉ để thưởng; huy hiệu mới là thứ quan trọng).
+
+## 5. Nhiệm vụ
+
+Loại nhiệm vụ nên có, từ dễ làm đến khó làm:
+
+| Loại | Ví dụ | Cần có trong code |
+|---|---|---|
+| Nói chuyện / giao đồ | Mang lá khô cho Dế Trũi | Hội thoại, túi đồ |
+| Nhặt | Gom 5 giọt sương cho bà ve | Vật nhặt, bộ đếm |
+| Khám phá | Tìm góc nhìn trên ngọn cỏ | Điểm kích hoạt trên bản đồ |
+| Đố mẹo | Mở cửa hang bằng cách xếp rễ đúng chỗ | Một hai cơ chế nhỏ (đẩy, kéo, bật) |
+| Chạy trốn | Thoát khỏi Chị Cốc (đã có phần chạy) | Giữ `sim.gd` |
+| Đấu | Thử sức với đối thủ vùng | Trò đấu 1v1 (mục 6) |
+
+Dữ liệu nhiệm vụ là JSON/GDScript trong `quests.gd`: `id`, `zone`, `kind`, `giver`, `steps[]`, `requires[]`, `xp`, `reward`. Trạng thái trong save: `locked | available | active | done`.
+
+## 6. Đấu tay đôi 1 đối 1 (trò nhỏ)
+
+Nhìn ngang như màn chạy, đấu trên một võ đài nhỏ trong cảnh nền của vùng. Dùng lại đấm, đá đã có.
+
+| Thứ | Giả định |
+|---|---|
+| Điều khiển | Trái/phải: đi. Nhảy. Cúi = đỡ. J = đấm. K = đá. Nút ảo tương ứng. |
+| Luật cơ bản | Đấm nhanh, ngắn tầm, ít sát thương. Đá chậm hơn, tầm xa, sát thương lớn, đỡ được bằng cúi nhưng đấm xuyên đỡ khi đối thủ đang hụt hơi. Nhảy tránh đòn thấp. |
+| Hụt đòn | Hụt hơi (giống màn chạy): người đánh hụt bị lộ sơ hở. |
+| Máu | Mỗi bên 100. Hết máu thua. Hết giờ thì ai nhiều máu hơn thắng. |
+| Đối thủ | Mỗi đối thủ có **một mẹo** để học: ếch hay nhảy, nhện thả tơ, bọ ngựa đánh nhanh, Chị Cốc có đòn mổ cần cúi tránh rồi phản công. |
+| Độ khó | Không cần chỉnh nhiều: học mẹo là thắng. Không phạt nặng khi thua. |
+
+Cần sim riêng như `sim.gd`: `duel_sim.gd`, thuần mô phỏng, kiểm thử được bằng bot (hai bot đấu nhau, kết quả xác định).
+
+## 7. Phần chạy hiện có
+
+**Giả định:** giữ phần chạy làm **cảnh chạy trốn** trong cốt truyện (ví dụ sau khi trêu Chị Cốc ở vùng 1, và chặng cuối). Nó không còn là cấu trúc game mà là một loại nhiệm vụ (mục 5). Tiết kiệm công đã làm, và chạy, nhảy, đấm, đá đã có đủ.
+
+## 8. Ánh xạ sang code hiện có
+
+| Cái đã có | Dùng làm |
+|---|---|
+| `village_sim.gd`, `village_view.gd` (mới) | **Hang dế**: hub đi bộ giữa phòng, đã chạy được với 4 phòng của họa sĩ |
+| `map_art.gd`, `map_layer.gd` (bản đồ chương vẽ bằng code, hình tạm) | Chọn chương chạy, tới được từ nút "Ra ngoài phiêu lưu" trên bản đồ làng; sẽ thay bằng bản đồ isometric |
+| `chapters.gd` (5 chương) | Dữ liệu các màn chạy trốn gắn với vùng trên bản đồ isometric |
+| `sim.gd` (chạy, đấm, đá) | Giữ nguyên; thêm cách gọi từ nhiệm vụ |
+| `save_data.gd` (sao, kỷ lục) | Mở rộng: XP theo vùng, điểm đã khám phá, nhiệm vụ, huy hiệu, cấp |
+| `lang.gd` | Thêm chuỗi nhiệm vụ, hội thoại, huy hiệu |
+| Tests | Thêm: XP/huy hiệu, vòng đời nhiệm vụ, đấu |
+
+File mới cần: `zones.gd`, `quests.gd`, `walk_sim.gd` (đi bộ trong hang), `dialog.gd`, `duel_sim.gd`, và khi có bản đồ isometric: `iso_map.gd` (lưới ô, vị trí màn, đường đi), `level.gd` (một màn: loại, background, mục tiêu).
+
+## 9. Thứ tự làm (lát cắt dọc, mỗi lát chơi được)
+
+Làm được ngay, không đợi hình (dùng hình tạm):
+
+1. **Khung dữ liệu**: `zones.gd`, XP theo vùng, huy hiệu, lưu/đọc. Có kiểm thử.
+2. **Hang dế**: Dế Mèn đi tự do giữa các phòng, tương tác với vật dụng (nghỉ, xem huy hiệu, xem nhiệm vụ), bảng huy hiệu trong phòng.
+3. **Đấu 1v1**: `duel_sim.gd`, một đối thủ, bot kiểm thử, màn đấu trên nền tạm.
+4. **Nhiệm vụ và hội thoại**: hộp thoại, hệ nhiệm vụ, nối với XP.
+
+Cần có hình/bản đồ trước:
+
+5. **Bản đồ isometric** và các màn chơi: khi có bản đồ và background từ họa sĩ. Trong lúc chờ, có thể dựng khung (lưới ô, nút màn, đường đi) bằng hình tạm để chốt cách điều hướng.
+6. Điền nội dung vùng 1 đến 5, hoàn thiện huy hiệu và kết thúc.
+
+## 10. Nhu cầu hình ảnh thêm
+
+**Họa sĩ cung cấp (đã chốt):**
+- **Hang dế**: đã nhận tranh cắt ngang và 4 cảnh phòng (`godot/art/village`). Còn chờ cảnh các phòng khác trong tranh và asset từng phòng: giường, bàn, giá sách, hũ, chậu cây, võng, tinh thể, nấm phát sáng, bảng huy hiệu.
+- **Bản đồ isometric** mặt đất (sau): ô nền theo vùng, cây, đá, nước, nhà, cầu, đường; kèm nút màn.
+- **Background từng màn** trên mặt đất (sau): mỗi màn một nền; màn chạy trốn cần nền 3 lớp cuộn.
+
+**Còn lại:**
+
+- Dế Mèn: đỡ đòn, bị đánh, ngã, thắng, nói chuyện (đứng yên có sẵn). Đã có đấm, đá, đi, nhảy, ngồi.
+- Đối thủ: Dế lạ, Nhện, Ếch, Bọ Ngựa, Chị Cốc: mỗi người đứng, đòn 1, đòn 2, bị đánh, ngã. Prompt có trong `ART_PROMPTS.md`.
+- NPC: Dế Choắt, Dế Trũi, vài dân làng.
+- Giao diện: bảng huy hiệu (3 bậc × 6 vùng), thanh máu, khung hội thoại, biểu tượng nhiệm vụ.
+
+## 11. Chưa chốt (cần bạn quyết)
+
+Đã chốt: hang dế là mặt cắt ngang, mặt đất là bản đồ isometric với các màn chơi.
+
+1. **Màn chơi trên bản đồ isometric** là gì: mỗi nút là một **cảnh tự chứa** (một background, một loại màn: khám phá, nhiệm vụ, đấu, hay chạy trốn)? Hay Dế Mèn **đi tự do trên bản đồ isometric** để gặp sự kiện? (Giả định: nút màn, giống bản đồ chương hiện nay nhưng góc nhìn isometric.)
+2. **Phần chạy**: giữ làm một loại màn chạy trốn (giả định) hay bỏ?
+3. **Đấu**: một người chơi với máy (giả định) hay có hai người chơi cùng máy?
+4. **Huy hiệu vàng có bắt buộc thắng đấu không sát thương** hay chỉ cần đủ XP?
+5. **Độ dài**: bản đầu 1 vùng hay đủ 6 vùng?
+6. **Trong hang dế**, nhân vật đi tự do bằng nút di chuyển hay chạm vào phòng/vật dụng để tương tác (không đi bộ)? (Giả định: đi bộ ngang giữa các phòng, chạm vật dụng để dùng.)

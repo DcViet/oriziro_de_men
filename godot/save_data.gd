@@ -8,6 +8,9 @@ var stars: Array[int] = []
 var best_endless := 0.0
 var lang := 0
 var sound := true
+## Tiến độ Làng Dế: vật phẩm đã nhặt (khóa từ manifest) và đã mở rương chưa.
+var village_bag: Array[String] = []
+var village_won := false
 ## Tắt khi kiểm thử để không ghi đè dữ liệu thật.
 var persist := true
 
@@ -53,6 +56,13 @@ func load_file() -> void:
 	best_endless = maxf(0.0, float(d.get("best_endless", 0.0)))
 	lang = clampi(int(d.get("lang", 0)), 0, Lang.CODES.size() - 1)
 	sound = bool(d.get("sound", true))
+	village_bag.clear()
+	var vb: Variant = d.get("village_bag", [])
+	if typeof(vb) == TYPE_ARRAY:
+		for k in (vb as Array):
+			if typeof(k) == TYPE_STRING and not village_bag.has(String(k)):
+				village_bag.append(String(k))
+	village_won = bool(d.get("village_won", false))
 
 
 func save() -> void:
@@ -66,4 +76,6 @@ func save() -> void:
 		"best_endless": best_endless,
 		"lang": lang,
 		"sound": sound,
+		"village_bag": village_bag,
+		"village_won": village_won,
 	}))

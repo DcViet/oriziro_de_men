@@ -1,5 +1,7 @@
 # Dế Mèn Du Ký: tài liệu thiết kế
 
+> Đây là đặc tả của **phần chạy**. Hướng game hiện nay (phiêu lưu, nhiệm vụ, đấu 1v1, huy hiệu) nằm ở docs/GAME_DESIGN.md.
+
 ## 1. Tổng quan
 
 Game chạy một ngón, màn hình ngang, mỗi chương 1 đến 2 phút. Dế Mèn tự chạy từ trái sang phải; người chơi nhảy và cúi. Chị Cốc đuổi sau lưng: vấp vật cản thì khoảng cách tới Chị Cốc co lại, hết khoảng cách là thua. Qua chương thì mở chương kế trên bản đồ.

@@ -21,6 +21,8 @@ Nhân vật dựa theo truyện của Tô Hoài, vẽ mới hoàn toàn: **Dế 
 
 **Dế Mèn** (`De_Men_Sprites`, bản thử 01): 17 chuỗi khung 512 × 512, neo chung (256, 492). Game đang dùng `walk_right`, `jump_right`, `sit_right`, `punch_right`, `kick_right` (nhập qua `tools/art/import_demen.mjs`, có làm sạch bụi alpha), nằm ở `godot/art/demen/`. Hướng trái là ảnh lật. Chưa dùng: leo, quay, đứng dậy. Góp ý cho lần giao sau: kênh alpha còn nhiều điểm bán trong suốt rời khỏi hình (khoảng 5.800 điểm mỗi khung), nên xuất lại sạch; râu, khăn và tư thế hơi dao động giữa các khung.
 
+**Làng Dế** (`Lang_De_Game_Kit`, bộ dựng màn 01): tranh hang dế cắt ngang 1637 × 961, 4 cảnh phòng WebP 1672 × 941 (nhạc, xưởng may, đồi cỏ, hầm đèn), 17 sheet Dế Mèn 960 × 640 (3 cột × 2 hàng, ô 320), vật phẩm và nút giao diện PNG 362 × 362, `manifest.json` và `map.json` (hệ 1280 × 720). Nhập ở `godot/art/village`; xem `village_sim.gd`.
+
 ## Sprite chạy còn thiếu (thư mục `godot/art/`)
 
 Chiều rộng là kích thước khi vẽ trong game (màn hình thiết kế 960 × 540). Neo tính theo tỉ lệ (rộng, cao) của ảnh, gốc ở góc trên-trái.

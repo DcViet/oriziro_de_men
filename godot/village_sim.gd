@@ -1,0 +1,237 @@
+class_name VillageSim
+extends RefCounted
+## Làng Dế: hang dế gồm bốn phòng nhìn ngang. Dế Mèn đi trên sàn, nhặt vật phẩm, leo thang
+## giữa phòng nhạc và hầm đèn, mở bản đồ để đi nhanh. Thuần mô phỏng, không đụng đồ họa, nên
+## kiểm thử được. Tọa độ theo hệ 1280 x 720 của bộ asset (art/village/manifest.json); thời gian
+## hoạt ảnh tính bằng mili giây như trong file.
+##
+## Cách chơi (theo bản mẫu của họa sĩ): nhặt sáo ở phòng nhạc, cuộn chỉ ở xưởng may, giọt sương ở
+## đồi cỏ, rồi xuống hầm đèn mở rương. Đấm, đá chỉ là hoạt ảnh trình diễn ở đây.
+
+const MANIFEST := "res://art/village/manifest.json"
+const NEED := 3
+
+static var _cache: Dictionary = {}
+
+var cfg: Dictionary
+var anim: Dictionary
+var room := ""
+var x := 354.0
+var dir := "right"
+## "" (đang đi), "map", "bag", "pause", "win".
+var mode := ""
+var bag := {}
+var won := false
+## "", "jump", "sit", "stand", "kick", "punch".
+var action := ""
+var age := 0.0
+var walk := 0.0
+## 0 không leo; 1 đang leo ở phòng xuất phát; 2 đang leo ở phòng đích.
+var climb := 0
+var now := 0.0
+## Thông báo ngắn: khóa chữ, tham số, và thời điểm (theo `now`) hết hiển thị.
+var msg := ""
+var msg_args: Array = []
+var until := 0.0
+## Sự kiện của bước vừa chạy: pickup, win, swing, room, climb, click.
+var events: Array[String] = []
+
+
+static func data() -> Dictionary:
+	if _cache.is_empty():
+		var f := FileAccess.open(MANIFEST, FileAccess.READ)
+		var d: Variant = JSON.parse_string(f.get_as_text()) if f != null else null
+		_cache = d if typeof(d) == TYPE_DICTIONARY else {}
+	return _cache
+
+
+func _init() -> void:
+	var d := data()
+	cfg = d.get("map", {})
+	anim = d.get("animations", {})
+	tell("v_start")
+	enter(String(cfg.get("start", "music")))
+
+
+func rooms() -> Dictionary:
+	return cfg["rooms"]
+
+
+func cur() -> Dictionary:
+	return cfg["rooms"][room]
+
+
+func tell(key: String, args: Array = []) -> void:
+	msg = key
+	msg_args = args
+	until = now + 2400.0
+
+
+func enter(id: String, px: float = 350.0) -> void:
+	room = id
+	x = px
+	mode = ""
+	age = 0.0
+	walk = 0.0
+	climb = 0
+	action = ""
+	until = 0.0
+
+
+func near_item() -> bool:
+	return absf(x - float(cur()["x"])) <= float(cfg["reach"])
+
+
+func near_ladder() -> bool:
+	return cur().has("ladder") and absf(x - float(cfg["ladderX"])) <= float(cfg["reach"])
+
+
+## Vật phẩm còn nằm trong phòng (chưa nhặt; rương biến mất khi đã thắng).
+func item_visible() -> bool:
+	var r := cur()
+	var item: String = r["item"]
+	if item == "chest":
+		return not won
+	return not bag.has(item)
+
+
+func collected() -> int:
+	return bag.size()
+
+
+func use() -> void:
+	var r := cur()
+	if near_ladder():
+		x = float(cfg["ladderX"])
+		climb = 1
+		age = 0.0
+		events.append("climb")
+		return
+	if not near_item():
+		tell("v_far")
+		return
+	var item: String = r["item"]
+	if item == "chest":
+		if won:
+			return
+		if bag.size() < NEED:
+			tell("v_need_all")
+			return
+		won = true
+		mode = "win"
+		events.append("win")
+		return
+	if bag.has(item):
+		tell("v_have", [item])
+		return
+	bag[item] = true
+	events.append("pickup")
+	tell("v_got_all" if bag.size() >= NEED else "v_got", [item, bag.size()])
+
+
+## Nhận một lệnh bấm: left/right/down/up/hand/punch/kick/map/bag/pause/close/check/restart/go-<phòng>.
+func press(k: String) -> void:
+	if mode != "":
+		if k.begins_with("go-"):
+			enter(k.substr(3))
+			events.append("room")
+		elif k == "restart":
+			won = false
+			bag.clear()
+			enter(String(cfg["start"]))
+		elif k in ["close", "check", "pause", mode]:
+			mode = ""
+		return
+	if climb != 0:
+		return
+	if k in ["map", "pause", "bag"]:
+		mode = k
+		events.append("click")
+		return
+	if action != "":
+		return
+	if k == "hand" or (k == "down" and near_ladder()):
+		use()
+	elif k in ["up", "kick", "punch", "down"]:
+		action = {"up": "jump", "down": "sit"}.get(k, k)
+		age = 0.0
+		if k == "kick" or k == "punch":
+			events.append("swing")
+
+
+func is_modal() -> bool:
+	return mode != ""
+
+
+func anim_len(id: String) -> float:
+	var total := 0.0
+	for v in (anim[id]["ms"] as Array):
+		total += float(v)
+	return total
+
+
+## Ô hình của hoạt ảnh `id` tại thời điểm `ms`.
+func frame(id: String, ms: float) -> int:
+	var a: Dictionary = anim[id]
+	var total := anim_len(id)
+	if a["loop"]:
+		ms = fposmod(ms, total)
+	var counts: int = a["count"]
+	var times: Array = a["ms"]
+	for i in counts:
+		ms -= float(times[i])
+		if ms < 0.0:
+			return i
+	return counts - 1
+
+
+## `dt` giây; `held` có khóa left, right, down (đang giữ).
+func step(dt: float, held: Dictionary) -> void:
+	events.clear()
+	var ms := dt * 1000.0
+	if mode != "":
+		return
+	now += ms
+	age += ms
+	if climb != 0:
+		if age >= 750.0 and climb == 1:
+			room = String(cur()["ladder"])
+			climb = 2
+		if age >= 1500.0:
+			enter(room, float(cfg["ladderX"]))
+		return
+	if action != "":
+		var duration := anim_len("%s_%s" % [action, dir])
+		if age >= duration:
+			if action == "sit" and held.get("down", false):
+				return
+			action = "stand" if action == "sit" else ""
+			age = 0.0
+		if action != "" and action != "jump":
+			return
+	var v := int(held.get("right", false)) - int(held.get("left", false))
+	if v != 0:
+		dir = "right" if v > 0 else "left"
+		walk += ms
+		x += float(v) * float(cfg["speed"]) * dt
+		if x < 38.0 or x > 1242.0:
+			enter(String(cur()[dir]), 70.0 if v > 0 else 1210.0)
+			events.append("room")
+	else:
+		walk = 0.0
+
+
+## Thông tin vẽ nhân vật: [id hoạt ảnh, chỉ số ô, độ cao chân y].
+func hero_pose() -> Array:
+	var y := float(cur()["floor"])
+	var id := "%s_%s" % [action if action != "" else ("walk" if walk > 0.0 else "sit"), dir]
+	var t_ms := age if action != "" else walk
+	if action == "jump":
+		var t := clampf((age - 130.0) / 420.0, 0.0, 1.0)
+		y -= 4.0 * 126.0 * t * (1.0 - t)
+	if climb != 0:
+		var down := (room == "music") == (climb == 1)
+		id = "climb_down" if down else "climb_up"
+		t_ms = age
+		y += ((age if climb == 1 else 1500.0 - age) / 750.0) * (540.0 if room == "music" else -520.0)
+	return [id, frame(id, t_ms), y]

@@ -3,7 +3,7 @@ extends Node2D
 ## kết quả. Luật chơi nằm trong sim.gd; vẽ nhân vật, nền và bản đồ ở art.gd và
 ## map_art.gd. File này lo đầu vào (chạm, phím), giao diện và hiệu ứng.
 
-enum Scr { MAP, INTRO, PLAY, PAUSE, END }
+enum Scr { MAP, INTRO, PLAY, PAUSE, END, VILLAGE }
 
 const FIXED_DT := 1.0 / 120.0
 const END_DELAY := 1.0
@@ -13,7 +13,7 @@ var save := SaveData.new()
 var sfx: Sfx
 var map_layer: Node2D
 
-var screen := Scr.MAP
+var screen := Scr.VILLAGE
 var sim: RunSim
 var chapter := 0
 var seed_override := -1
@@ -43,6 +43,11 @@ var _attack_flag := false
 var _particles: Array[Dictionary] = []
 var _styles := {}
 
+## Làng Dế (hang dế): mô phỏng, vùng chạm theo hệ 1280 x 720 và các nút đang giữ.
+var village: VillageSim
+var _vhits: Array = []
+var _vheld := {}
+
 
 func _ready() -> void:
 	get_window().title = "Dế Mèn Du Ký"
@@ -63,6 +68,10 @@ func _ready() -> void:
 			screen = Scr.INTRO
 		elif a == "--screen=play":
 			_start_run()
+	village = VillageSim.new()
+	for k in save.village_bag:
+		village.bag[k] = true
+	village.won = save.village_won
 	_layout()
 
 
@@ -94,9 +103,74 @@ func _process(delta: float) -> void:
 	match screen:
 		Scr.MAP:
 			_update_travel(delta)
+		Scr.VILLAGE:
+			_update_village(delta)
 		Scr.PLAY:
 			_update_play(delta)
 	queue_redraw()
+
+
+## Các nút đang giữ ở Làng Dế: bàn phím hoặc chạm.
+func _village_held() -> Dictionary:
+	var h := {
+		"left": _has_role("left") or Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_A),
+		"right": _has_role("right") or Input.is_physical_key_pressed(KEY_RIGHT) or Input.is_physical_key_pressed(KEY_D),
+		"down": _has_role("down") or Input.is_physical_key_pressed(KEY_DOWN) or Input.is_physical_key_pressed(KEY_S),
+	}
+	return h
+
+
+func _update_village(delta: float) -> void:
+	_vheld = _village_held()
+	village.step(minf(delta, 0.06), _vheld)
+	_village_events()
+
+
+func _village_events() -> void:
+	for e in village.events:
+		match e:
+			"pickup":
+				sfx.play("dew")
+			"win":
+				sfx.play("win")
+			"swing":
+				sfx.play("swing")
+			"room", "climb", "click":
+				sfx.play("click")
+	# Lưu tiến độ khi có thay đổi.
+	var bag: Array[String] = []
+	for k in village.bag:
+		bag.append(String(k))
+	bag.sort()
+	var saved := save.village_bag.duplicate()
+	saved.sort()
+	if bag != saved or village.won != save.village_won:
+		save.village_bag = bag
+		save.village_won = village.won
+		save.save()
+
+
+## Chạm ở Làng Dế: đổi sang hệ 1280 x 720 rồi tìm nút.
+func _village_press(index: int, pos: Vector2) -> void:
+	var f := VillageView.fit(Vector2(W, H))
+	var p := (pos - (f[1] as Vector2)) / float(f[0])
+	for i in range(_vhits.size() - 1, -1, -1):
+		if (_vhits[i]["rect"] as Rect2).has_point(p):
+			var id: String = _vhits[i]["id"]
+			match id:
+				"adventure":
+					village.mode = ""
+					sfx.play("click")
+					screen = Scr.MAP
+					return
+				"lang", "sound":
+					_on_button(id)
+					return
+			if id in ["left", "right", "down"]:
+				_touches[index] = id
+			village.press(id)
+			_village_events()
+			return
 
 
 func _update_travel(delta: float) -> void:
@@ -270,6 +344,28 @@ func _on_key(code: Key) -> void:
 				_start_run()
 			elif code == KEY_ESCAPE:
 				screen = Scr.MAP
+		Scr.VILLAGE:
+			var k := ""
+			match code:
+				KEY_UP, KEY_SPACE, KEY_W:
+					k = "up"
+				KEY_DOWN, KEY_S:
+					k = "down"
+				KEY_E, KEY_ENTER:
+					k = "hand"
+				KEY_M:
+					k = "map"
+				KEY_B:
+					k = "bag"
+				KEY_J, KEY_X:
+					k = "punch"
+				KEY_K, KEY_Z:
+					k = "kick"
+				KEY_ESCAPE, KEY_P:
+					k = "pause"
+			if k != "":
+				village.press(k)
+				_village_events()
 		Scr.MAP:
 			if code >= KEY_1 and code < KEY_1 + Chapters.count():
 				_choose_chapter(code - KEY_1)
@@ -292,6 +388,8 @@ func _on_press(index: int, pos: Vector2) -> void:
 				else:
 					_touches[index] = "jump"
 					_jump_flag = true
+		Scr.VILLAGE:
+			_village_press(index, pos)
 		Scr.INTRO:
 			_start_run()
 		Scr.MAP:
@@ -316,6 +414,8 @@ func _on_button(id: String) -> void:
 			_start_run()
 		"back", "map":
 			screen = Scr.MAP
+		"village":
+			screen = Scr.VILLAGE
 		"pause":
 			screen = Scr.PAUSE
 		"resume":
@@ -349,6 +449,13 @@ func _choose_chapter(i: int) -> void:
 func _draw() -> void:
 	_buttons.clear()
 	match screen:
+		Scr.VILLAGE:
+			var f := VillageView.fit(Vector2(W, H))
+			draw_rect(Rect2(0, 0, W, H), Color.BLACK)
+			draw_set_transform(f[1], 0.0, Vector2(f[0], f[0]))
+			_vhits.clear()
+			VillageView.draw(self, font, village, _vheld, _vhits, save.sound)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		Scr.MAP:
 			_draw_map()
 		Scr.INTRO:
@@ -429,6 +536,7 @@ func _draw_map() -> void:
 		_ctext(W * 0.5, H - 52.0, Lang.t("choose"), 22, Color("fff3c8"), 6)
 		_ctext(W * 0.5, H - 22.0, Lang.t("studio"), 17, Color("f0cc92"), 5)
 		_draw_corner_buttons()
+		_button(Rect2(14.0, 14.0, 168.0, 44.0), Lang.t("v_back"), "village")
 		if toast_time > 0.0:
 			var a := minf(toast_time, 0.4) / 0.4
 			var w := font.get_string_size(toast, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 40.0
