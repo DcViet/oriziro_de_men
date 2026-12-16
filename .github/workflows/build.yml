@@ -46,7 +46,7 @@ jobs:
 
       - name: Đặt lệnh godot
         run: |
-          ln -s ~/godot-bin/Godot_v${GODOT_VERSION}-stable_linux.x86_64 ~/godot-bin/godot
+          ln -sf ~/godot-bin/Godot_v${GODOT_VERSION}-stable_linux.x86_64 ~/godot-bin/godot
           echo "$HOME/godot-bin" >> "$GITHUB_PATH"
 
       - name: Nhập tài nguyên
