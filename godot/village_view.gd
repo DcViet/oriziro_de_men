@@ -29,7 +29,7 @@ static func _pill(ci: CanvasItem, r: Rect2) -> void:
 	_box(ci, r, int(r.size.y * 0.5), NAVY)
 
 
-static func _bar(ci: CanvasItem, r: Rect2, frac: float, fill: Color) -> void:
+static func _bar(ci: CanvasItem, r: Rect2, frac: float, fill: Color, label: String = "", font: Font = null) -> void:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color("efe3bf")
 	sb.border_color = Color("5a3a1a")
@@ -41,6 +41,11 @@ static func _bar(ci: CanvasItem, r: Rect2, frac: float, fill: Color) -> void:
 		f.bg_color = fill
 		f.set_corner_radius_all(int(r.size.y * 0.5) - 2)
 		ci.draw_style_box(f, Rect2(r.position + Vector2(3, 3), Vector2(maxf(r.size.y - 6.0, (r.size.x - 6.0) * clampf(frac, 0.0, 1.0)), r.size.y - 6.0)))
+	if label != "" and font != null:
+		var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+		var p := Vector2(r.get_center().x - tw * 0.5, r.get_center().y + 6.0)
+		ci.draw_string_outline(font, p, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color(0.1, 0.05, 0.02, 0.85))
+		ci.draw_string(font, p, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("fff6dc"))
 
 
 static func tex(path: String) -> Texture2D:
@@ -173,44 +178,26 @@ static func _home_effects(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 
 static func _hud(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hits: Array) -> void:
 	var h := s.home
-	# Chân dung, cấp, hai thanh kho (theo mẫu giao diện của họa sĩ).
-	var pc := Vector2(80, 60)
-	ci.draw_circle(pc, 46.0, Color("e9d3a2"))
-	var anims: Dictionary = VillageSim.data()["animations"]
-	var f0 := VillageSim.frame_in(anims["sit_right"], 0.0)
-	ci.draw_texture_rect_region(tex("hero/sit_right.webp"), Rect2(pc + Vector2(-44, -44), Vector2(88, 88)), Rect2((f0 % 3) * CELL + 88, (f0 / 3) * CELL + 14, 140, 140))
-	ci.draw_arc(pc, 46.0, 0.0, TAU, 48, GOLD, 4.0, true)
-	var lv := Rect2(22, 104, 116, 34)
-	_pill(ci, lv)
-	_text(ci, font, Lang.tf("h_level", [h.level()]), lv.get_center(), 20)
-	var cap := float(h.cap())
-	ico(ci, "grass", Vector2(172, 47), 40.0)
-	_bar(ci, Rect2(198, 36, 170, 24), float(h.grass) / cap, Color("6fae3c"))
-	ico(ci, "drop", Vector2(172, 92), 38.0)
-	_bar(ci, Rect2(198, 80, 170, 24), float(h.dew) / cap, Color("4aa3d8"))
-	# Tên phòng và tiến độ ba món.
-	var title := Rect2(498, 22, 287, 58)
-	_pill(ci, title)
-	_text(ci, font, Lang.t("room_%s" % s.room), title.get_center(), 28)
-	var q := Rect2(530, 90, 223, 40)
-	_pill(ci, q)
-	_pic(ci, "props/clover.png", Vector2(558, 110), 38.0)
-	_text(ci, font, Lang.tf("v_items", [s.collected(), VillageSim.NEED]), Vector2(650, 110), 20)
-	# Huy hiệu và ba nút của bộ asset.
-	ico(ci, "medal", Vector2(868, 60), 80.0)
-	hits.append({"rect": Rect2(826, 14, 84, 92), "id": "badges"})
+	# Hàng trên giữ đúng bố cục bộ asset: vật phẩm, tên phòng, bản đồ, túi, tạm nghỉ.
+	_box(ci, Rect2(22, 22, 259, 66), 32, NAVY)
+	_pic(ci, "props/clover.png", Vector2(61, 55), 69.0)
+	_text(ci, font, Lang.tf("v_items", [s.collected(), VillageSim.NEED]), Vector2(177, 56), 23)
+	_box(ci, Rect2(493, 22, 294, 59), 29, NAVY)
+	_text(ci, font, Lang.t("room_%s" % s.room), Vector2(640, 53), 29)
+	ico(ci, "medal", Vector2(886, 59), 84.0)
+	hits.append({"rect": Rect2(842, 12, 88, 96), "id": "badges"})
 	_button(ci, hits, held, "map", Vector2(1008, 59), 109.0)
 	_button(ci, hits, held, "bag", Vector2(1111, 59), 109.0)
 	_button(ci, hits, held, "pause", Vector2(1214, 59), 109.0)
-	# Số cỏ, số sương.
-	var gc := Rect2(986, 128, 112, 48)
-	_pill(ci, gc)
-	ico(ci, "grass", Vector2(1010, 152), 34.0)
-	_text(ci, font, str(h.grass), Vector2(1064, 152), 26)
-	var dc := Rect2(1112, 128, 112, 48)
-	_pill(ci, dc)
-	ico(ci, "drop", Vector2(1134, 152), 34.0)
-	_text(ci, font, str(h.dew), Vector2(1188, 152), 26)
+	# Hàng phụ (thêm từ mẫu giao diện): cấp, kho cỏ, kho sương, ghi "có / sức chứa".
+	var cap := float(h.cap())
+	var lv := Rect2(22, 100, 106, 36)
+	_pill(ci, lv)
+	_text(ci, font, Lang.tf("h_level", [h.level()]), lv.get_center(), 20)
+	ico(ci, "grass", Vector2(158, 118), 38.0)
+	_bar(ci, Rect2(182, 106, 150, 26), float(h.grass) / cap, Color("6fae3c"), "%d/%d" % [h.grass, h.cap()], font)
+	ico(ci, "drop", Vector2(364, 118), 36.0)
+	_bar(ci, Rect2(386, 106, 150, 26), float(h.dew) / cap, Color("4aa3d8"), "%d/%d" % [h.dew, h.cap()], font)
 	_button(ci, hits, held, "left", Vector2(79, 638), 146.0)
 	_button(ci, hits, held, "right", Vector2(213, 638), 146.0)
 	_button(ci, hits, held, "down", Vector2(337, 638), 111.0)
