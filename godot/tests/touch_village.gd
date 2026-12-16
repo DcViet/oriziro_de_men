@@ -52,6 +52,8 @@ func _process(delta: float) -> bool:
 	match step:
 		0:
 			if t > 0.5:
+				v.home.grass = 0
+				v.home.dew = 0
 				v.x = 300.0
 				_touch(0, _at("right"), true)
 				step = 1
@@ -100,7 +102,7 @@ func _process(delta: float) -> bool:
 				t = 0.0
 		7:
 			if t > 1.2:
-				_ok(v.home.grass == 2, "hái xong được 2 cỏ")
+				_ok(v.home.grass == 2, "hái xong được 2 cỏ (cỏ %d, busy %s, x %.0f)" % [v.home.grass, v.home.busy, v.x])
 				v.x = 860.0
 				step = 8
 				t = 0.0
