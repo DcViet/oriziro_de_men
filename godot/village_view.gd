@@ -112,9 +112,10 @@ static func message(s: VillageSim) -> String:
 ## Vẽ toàn cảnh. `hits` nhận các vùng chạm {rect, id} theo hệ 1280 x 720; `held` là các nút đang giữ.
 static func draw(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hits: Array, sound_on: bool = true) -> void:
 	var r := s.cur()
-	ci.draw_texture_rect(tex("bg/%s.webp" % String(r.get("bg", s.room))), Rect2(0, 0, W, H), false)
-	if s.room == "home":
-		_home_props(ci, font, s)
+	var bg := String(r.get("bg", s.room))
+	ci.draw_texture_rect(tex_duel("arena.webp") if bg == "banyan" else tex("bg/%s.webp" % bg), Rect2(0, 0, W, H), false, TINTS.get(s.room, Color.WHITE))
+	_decor(ci, s)
+	_spots(ci, font, s)
 	if s.room == "cellar":
 		var y := 362.0
 		while y > -125.0:
@@ -150,17 +151,60 @@ static func hero_at(ci: CanvasItem, id: String, i: int, x: float, y: float, shad
 	ci.draw_texture_rect_region(tex("hero/%s.webp" % id), dest, Rect2((i % 3) * CELL, (i / 3) * CELL, CELL, CELL))
 
 
-## Cỏ, sương ở phòng nhà: nguồn (bụi cỏ, lá đọng sương), kho (giỏ, bình) và lối ra.
-static func _home_props(ci: CanvasItem, font: Font, s: VillageSim) -> void:
+## Đồ mẫu bày trong các phòng chưa có tranh riêng: [ảnh, x, cỡ, lật]. Đồ đứng ở mép sau của sàn.
+const DECOR := {
+	"home": [["chair", 340, 170, false], ["lamp", 1085, 160, false]],
+	"tea": [["chair", 380, 190, false], ["tea", 560, 180, false], ["chair", 740, 190, true], ["vase", 920, 170, false]],
+	"bedroom": [["vase", 340, 150, false], ["lamp", 790, 150, false], ["chest", 950, 170, false]],
+	"study": [["chair", 400, 190, false], ["book", 640, 130, false], ["chest", 830, 160, false], ["lamp", 970, 170, false]],
+	"pantry": [["rice", 320, 150, false], ["rice", 440, 140, false], ["lamp", 1040, 150, false]],
+}
+## Phần đáy của hình trong ô 362 (tỉ lệ theo chiều cao), để đặt đồ chạm sàn.
+const FOOT := {"book": 0.77, "chair": 0.854, "chest": 0.76, "lamp": 0.89, "rice": 0.823, "tea": 0.84, "vase": 0.92}
+## Nhuộm nhẹ để các phòng dùng chung nền trống không giống hệt nhau.
+const TINTS := {
+	"tea": Color(0.93, 1.0, 0.9), "bedroom": Color(0.86, 0.9, 1.0), "study": Color(1.0, 0.93, 0.86), "pantry": Color(0.95, 0.9, 0.82),
+}
+## Cỡ ô vẽ đối thủ đứng ngoài hang (ô 480 của bảng khung, neo (240, 438)).
+const RIVAL_D := 300.0
+
+
+static func _decor(ci: CanvasItem, s: VillageSim) -> void:
+	var fl: float = s.cur()["floor"]
+	var base := fl - 16.0
+	if s.room == "bedroom":
+		# Chưa có giường: tạm trải một chiếc lá lớn làm chỗ nằm.
+		ico(ci, "leaf", Vector2(560, base - 40.0), 320.0)
+	for item in DECOR.get(s.room, []):
+		var name := String(item[0])
+		var d := float(item[2])
+		var top: float = base - d * float(FOOT[name])
+		var x := float(item[1])
+		ci.draw_texture_rect(tex("props/%s.png" % name), Rect2(x - d * 0.5, top, -d if bool(item[3]) else d, d), false)
+	if s.room == "pantry":
+		# Kho thức ăn bày đúng số đang có: mỗi 4 đơn vị một giỏ cỏ, một bình sương.
+		for i in mini(4, ceili(s.home.grass / 4.0)):
+			ico(ci, "basket", Vector2(570.0 + i * 62.0, base - 34.0 - (i % 2) * 6.0), 100.0)
+		for i in mini(4, ceili(s.home.dew / 4.0)):
+			ico(ci, "bottle", Vector2(830.0 + i * 46.0, base - 44.0), 90.0)
+
+
+static func _mark(ci: CanvasItem, font: Font, s: VillageSim, x: float, y: float) -> void:
+	var my := y + 5.0 * sin(s.now / 220.0)
+	_box(ci, Rect2(x - 18.0, my - 18.0, 36.0, 36.0), 18, Color("993d22"))
+	_text(ci, font, "!", Vector2(x, my), 25)
+
+
+## Chỗ tương tác: cỏ, sương trong hang; cửa hang; đối thủ và biển chỉ đường ngoài hang.
+static func _spots(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 	var fl: float = s.cur()["floor"]
 	for sp in s.spots():
 		var sx: float = sp["x"]
 		var id: String = sp["id"]
+		if id.begins_with("duel"):
+			_rival(ci, font, s, int(id.substr(4)), sx, fl)
+			continue
 		match id:
-			"duel":
-				var rt: Texture2D = tex_duel("r0.webp")
-				var rh := 180.0 * float(rt.get_height()) / float(rt.get_width())
-				ci.draw_texture_rect(rt, Rect2(sx - 90.0, fl + 6.0 - rh, 180.0, rh), false)
 			"grass":
 				ico(ci, "grass", Vector2(sx, fl - 36.0), 84.0)
 				if s.home.grass > 0:
@@ -169,9 +213,36 @@ static func _home_props(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 				ico(ci, "leaf", Vector2(sx, fl - 24.0), 108.0)
 				if s.home.dew > 0:
 					ico(ci, "bottle", Vector2(sx + 82.0, fl - 42.0), 92.0)
-		var my := fl - 150.0 + 5.0 * sin(s.now / 220.0)
-		_box(ci, Rect2(sx - 18.0, my - 18.0, 36.0, 36.0), 18, Color("993d22"))
-		_text(ci, font, "!", Vector2(sx, my), 25)
+			"adventure":
+				_pic(ci, "ui/map.png", Vector2(sx, fl - 62.0), 110.0)
+		if DOOR_TAGS.has(id):
+			# Cửa và biển chỉ đường có chữ để người chơi thấy lối đi.
+			_tag(ci, font, Lang.t(DOOR_TAGS[id]), Vector2(clampf(sx, 80.0, W - 90.0), fl - 150.0 + 4.0 * sin(s.now / 220.0)))
+		else:
+			_mark(ci, font, s, sx, fl - 150.0)
+
+
+const DOOR_TAGS := {"exit": "h_out", "cave": "h_cave", "adventure": "h_adventure"}
+
+
+static func _tag(ci: CanvasItem, font: Font, label: String, c: Vector2) -> void:
+	var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 34.0
+	_box(ci, Rect2(c.x - w * 0.5, c.y - 19.0, w, 38.0), 19, Color("993d22"))
+	_text(ci, font, label, c, 18)
+
+
+## Đối thủ đứng chờ ngoài hang: quay mặt về phía Dế Mèn, có biển tên; đã thắng thì kèm huy chương.
+static func _rival(ci: CanvasItem, font: Font, s: VillageSim, i: int, x: float, fl: float) -> void:
+	Art.ellipse(ci, Vector2(x, fl), 62.0, 9.0, Color(0.31, 0.14, 0.04, 0.33), 0.0, 24)
+	var f := 1 if sin(s.now / 260.0 + i) > 0.4 else 0
+	# Ảnh gốc quay mặt sang trái; bề rộng âm là lật ngang.
+	var w := -RIVAL_D if s.x > x else RIVAL_D
+	ci.draw_texture_rect_region(tex_duel("anim%d.webp" % i), Rect2(x - RIVAL_D * 0.5, fl - RIVAL_D * 438.0 / 480.0, w, RIVAL_D), Rect2(480.0 * f, 0, 480, 480))
+	var y := fl - 252.0
+	_box(ci, Rect2(x - 92.0, y - 19.0, 184.0, 38.0), 19, NAVY)
+	_text(ci, font, "%s · %s" % [Lang.t("duel_n%d" % i), Lang.tf("h_level", [DuelSim.LEVELS[i]])], Vector2(x, y), 18)
+	if s.beaten[i]:
+		ico(ci, "medal", Vector2(x + 92.0, y - 6.0), 46.0)
 
 
 ## Thanh tiến độ khi đang hái, và số "+n" bay lên sau khi nhận.
@@ -228,7 +299,13 @@ static func _hud(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hi
 	elif s.near_ladder():
 		hint = Lang.t("v_ladder")
 	elif spot != "" and s.home.busy == "":
-		hint = Lang.tf("v_take", [Lang.t({"grass": "h_grass", "dew": "h_dew", "exit": "h_out", "duel": "h_duel"}[spot])])
+		var what := ""
+		if spot.begins_with("duel"):
+			var i := int(spot.substr(4))
+			what = Lang.tf("h_duel", [Lang.t("duel_n%d" % i)])
+		else:
+			what = Lang.t({"grass": "h_grass", "dew": "h_dew", "exit": "h_out", "cave": "h_cave", "adventure": "h_adventure", "read": "h_read"}[spot])
+		hint = Lang.tf("v_take", [what])
 	elif s.item_visible() and s.near_item():
 		hint = Lang.tf("v_take", [Lang.t("item_%s" % r["item"])])
 	if hint != "" and s.climb == 0:

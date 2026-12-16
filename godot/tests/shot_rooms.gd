@@ -1,10 +1,10 @@
 extends SceneTree
-## Chụp Dế Mèn ở từng phòng để xem tỉ lệ nhân vật so với đồ đạc: home, music, workshop, meadow, cellar.
+## Chụp Dế Mèn ở từng phòng để xem tỉ lệ nhân vật so với đồ đạc.
 ##   godot --path godot --resolution 1280x720 -s tests/shot_rooms.gd -- <thư-mục-xuất>
 
 var main: Node
 var out_dir := "."
-var rooms := ["home", "music", "workshop", "meadow", "cellar"]
+var rooms := ["home", "music", "workshop", "tea", "bedroom", "study", "pantry", "cellar", "meadow", "banyan"]
 var i := 0
 var phase := 0
 var t := 0.0

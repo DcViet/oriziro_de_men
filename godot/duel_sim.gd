@@ -6,7 +6,7 @@ extends RefCounted
 ## `action_ms` và nhịp chiêu tính bằng mili giây.
 ##
 ## Khác kit: máu của Dế Mèn theo cấp ở hang (cấp 5 đúng bằng 120 của kit), thưởng do HomeSim nhận
-## (xem `earn`) và có nút "Về hang".
+## (xem `earn`) và có nút "Rời sân" để về chỗ vừa gặp đối thủ ngoài hang.
 
 const LEVELS := [3, 5, 7, 10]
 const VITAL := [85, 110, 135, 160]
@@ -91,9 +91,9 @@ static func difficulty_of(i: int, lv: int) -> String:
 	return "duel_vhard"
 
 
-## Vào võ đài: chọn sẵn đối thủ đầu tiên chưa thắng.
-func open_arena() -> void:
-	var first := won.find(false)
+## Vào võ đài với đối thủ vừa gặp; không chỉ định thì chọn đối thủ đầu tiên chưa thắng.
+func open_arena(rival: int = -1) -> void:
+	var first := won.find(false) if rival < 0 else rival
 	if first >= 0:
 		sel = first
 	_reset("ready")

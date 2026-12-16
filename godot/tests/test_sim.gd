@@ -382,8 +382,31 @@ func _test_village() -> void:
 	var v := VillageSim.new()
 	var cfg: Dictionary = v.cfg
 	_check(v.room == "home" and v.mode == "", "làng bắt đầu ở Hang của tôi")
-	_check(cfg["rooms"].size() == 5, "năm phòng (bốn của họa sĩ và phòng nhà)")
-	_check(cfg["rooms"]["music"]["left"] == "home" and cfg["rooms"]["meadow"]["right"] == "home", "phòng nhà nằm giữa đồi cỏ và phòng nhạc")
+	_check(cfg["rooms"].size() == 10, "mười phòng: tám trong hang, hai ngoài hang")
+	for id in cfg["rooms"]:
+		var rm: Dictionary = cfg["rooms"][id]
+		for side in ["left", "right"]:
+			_check(String(rm[side]) == "" or cfg["rooms"].has(rm[side]), "%s: lối %s dẫn tới phòng có thật" % [id, side])
+		_check(Lang.has_key("room_%s" % id), "%s có tên phòng" % id)
+	# Trong hang không có đối thủ; bốn đối thủ đều đứng ngoài hang.
+	var met := {}
+	for id in cfg["rooms"]:
+		for sp in (cfg["rooms"][id] as Dictionary).get("spots", []):
+			if String(sp["id"]).begins_with("duel"):
+				met[sp["id"]] = id
+	_check(met.size() == 4 and met.values().all(func(n: String) -> bool: return n in ["meadow", "banyan"]), "bốn đối thủ gặp ngoài hang (%s)" % str(met))
+	# Đi từ Hang của tôi sang phải qua hết các phòng trong hang tới phòng đọc, cuối là vách.
+	var path: Array[String] = ["home"]
+	while String(cfg["rooms"][path[-1]]["right"]) != "" and path.size() < 12:
+		path.append(String(cfg["rooms"][path[-1]]["right"]))
+	_check(path == ["home", "music", "workshop", "tea", "bedroom", "study"], "chuỗi phòng trong hang (%s)" % str(path))
+	v.enter("study", 1200.0)
+	_walk(v, 0.5, {"right": true})
+	_check(v.room == "study" and v.x <= 1242.0, "tới vách thì dừng")
+	v.enter("study", 640.0)
+	v.press("hand")
+	_check(v.mode == "badges", "phòng đọc: xem huy hiệu")
+	v.press("close")
 	v.enter("music")
 	# Mọi ảnh và hoạt ảnh trong manifest có file thật; sheet 960 x 640 chia 3 cột.
 	for id in v.anim:
@@ -543,7 +566,13 @@ func _test_home() -> void:
 	_check(v.msg == "h_full_grass" and v.home.busy == "", "kho đầy thì báo đầy")
 	v.x = ex
 	v.press("hand")
-	_check(v.events.has("exit"), "đứng ở lối ra bấm E thì ra ngoài")
+	_check(v.room == "meadow" and v.events.has("room"), "đứng ở cửa ra bấm E thì ra đồi cỏ")
+	v.x = v.spot_x("cave")
+	v.press("hand")
+	_check(v.room == "home", "đứng ở cửa hang bấm E thì vào lại hang")
+	v.enter("banyan", 1140.0)
+	v.press("hand")
+	_check(v.events.has("adventure"), "biển chỉ đường ở Gốc Đa: đi phiêu lưu")
 	v.press("badges")
 	_check(v.mode == "badges", "mở bảng huy hiệu")
 	v.press("close")
@@ -699,12 +728,12 @@ func _test_duel() -> void:
 	hm.reward_duel(3, 2, true)
 	_check(hm.grass == 3 and hm.dew == 2 and hm.xp == 52, "thưởng đấu vào kho: cỏ, sương và 52 XP lần đầu")
 
-	# Phòng nhà có chỗ thách đấu.
+	# Gặp đối thủ ngoài hang thì vào võ đài với đúng đối thủ đó.
 	var v := VillageSim.new()
-	var dx := 0.0
-	for sp in v.spots():
-		if String(sp["id"]) == "duel":
-			dx = float(sp["x"])
-	v.x = dx
+	v.enter("banyan", 830.0)
 	v.press("hand")
-	_check(v.events.has("duel"), "đứng ở chỗ thách đấu bấm E thì vào giao đấu")
+	_check(v.events.has("duel") and v.rival == 3, "đứng trước Xén tóc bấm E thì thách đấu")
+	var e := DuelSim.new()
+	e.won = [false, false, false, true]
+	e.open_arena(v.rival)
+	_check(e.sel == 3 and e.ehp == 160, "vào võ đài đúng đối thủ vừa gặp, kể cả đã thắng")

@@ -87,7 +87,15 @@ const TEXT := {
 	"h_dew": ["Hứng sương", "Catch dew"],
 	"h_out": ["Ra ngoài", "Go outside"],
 	"h_full_grass": ["Kho cỏ đã đầy.", "The grass store is full."],
-	"h_duel": ["Thách đấu", "Challenge"],
+	"h_duel": ["Thách đấu %s", "Challenge %s"],
+	"h_cave": ["Vào hang", "Enter the burrow"],
+	"h_adventure": ["Đi phiêu lưu", "Go adventuring"],
+	"h_read": ["Xem huy hiệu", "View badges"],
+	"room_banyan": ["Gốc Đa", "Banyan roots"],
+	"room_tea": ["Phòng trà", "Tea room"],
+	"room_bedroom": ["Phòng ngủ", "Bedroom"],
+	"room_study": ["Phòng đọc", "Study"],
+	"room_pantry": ["Kho thức ăn", "Pantry"],
 	"duel_arena": ["VÕ ĐÀI GỐC ĐA", "BANYAN ROOT ARENA"],
 	"duel_me": ["Dế Mèn", "Dế Mèn"],
 	"duel_n0": ["Dế đồng", "Field cricket"],
@@ -101,7 +109,7 @@ const TEXT := {
 	"duel_swap": ["Đổi đối thủ", "Change rival"],
 	"duel_fight": ["Giao đấu", "Fight"],
 	"duel_how": ["Cách chơi", "How to play"],
-	"duel_back": ["Về hang", "To burrow"],
+	"duel_back": ["Rời sân", "Leave"],
 	"duel_pick": ["Chọn đối thủ", "Choose a rival"],
 	"duel_return": ["Trở về", "Back"],
 	"duel_card": ["Cấp %d  ·  %d HP", "Lv %d  ·  %d HP"],
@@ -143,6 +151,10 @@ const TEXT := {
 	"item_chest": ["Rương bí mật", "Secret chest"],
 	"studio": ["Oriziro Studio  ·  orizirostudio.com", "Oriziro Studio  ·  orizirostudio.com"],
 }
+
+
+static func has_key(key: String) -> bool:
+	return TEXT.has(key)
 
 
 static func t(key: String) -> String:

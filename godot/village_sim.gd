@@ -11,13 +11,36 @@ extends RefCounted
 const MANIFEST := "res://art/village/manifest.json"
 const NEED := 3
 
-## Phòng nhà "Hang của tôi" do ta thêm (bộ asset đầu chưa có cảnh này): tạm dùng nền phòng nhạc.
-## spots: chỗ bấm E; x theo hệ 1280 x 720. grass/dew là nguồn cỏ và sương, exit là lối ra ngoài.
-const HOME_ROOM := {
-	"name": "Hang của tôi", "floor": 494, "pin": [135, 250], "item": "", "label": "", "x": 0,
-	"left": "meadow", "right": "music", "bg": "music",
-	"spots": [{"id": "duel", "x": 200}, {"id": "grass", "x": 600}, {"id": "dew", "x": 860}, {"id": "exit", "x": 1110}],
+## Các phòng ta thêm ngoài bốn phòng của bộ asset. Phòng chưa có tranh dùng nền trống tạm
+## ("plain", dựng từ nền phòng nhạc) và đồ mẫu, chờ họa sĩ vẽ.
+## spots: chỗ bấm bàn tay; x theo hệ 1280 x 720. grass/dew là nguồn cỏ và sương, exit ra khỏi hang,
+## cave vào hang, duelN đối thủ thứ N ngoài hang, adventure đi phiêu lưu, read xem huy hiệu.
+## left/right rỗng nghĩa là vách, đi tới đó thì dừng.
+const EXTRA_ROOMS := {
+	"home": {"name": "Hang của tôi", "floor": 494, "pin": [135, 250], "item": "", "label": "", "x": 0,
+		"left": "", "right": "music", "bg": "plain",
+		"spots": [{"id": "exit", "x": 150}, {"id": "grass", "x": 560}, {"id": "dew", "x": 880}]},
+	"tea": {"name": "Phòng trà", "floor": 494, "pin": [728, 292], "item": "", "label": "", "x": 0,
+		"left": "workshop", "right": "bedroom", "bg": "plain"},
+	"bedroom": {"name": "Phòng ngủ", "floor": 494, "pin": [1127, 405], "item": "", "label": "", "x": 0,
+		"left": "tea", "right": "study", "bg": "plain"},
+	"study": {"name": "Phòng đọc", "floor": 494, "pin": [1048, 554], "item": "", "label": "", "x": 0,
+		"left": "bedroom", "right": "", "bg": "plain", "spots": [{"id": "read", "x": 640}]},
+	"pantry": {"name": "Kho thức ăn", "floor": 494, "pin": [317, 584], "item": "", "label": "", "x": 0,
+		"left": "", "right": "cellar", "bg": "plain"},
+	"banyan": {"name": "Gốc Đa", "floor": 500, "pin": [1150, 170], "item": "", "label": "", "x": 0,
+		"left": "meadow", "right": "", "bg": "banyan",
+		"spots": [{"id": "duel2", "x": 420}, {"id": "duel3", "x": 830}, {"id": "adventure", "x": 1140}]},
 }
+## Đổi lối đi của bốn phòng gốc: đồi cỏ nằm ngoài hang, chỉ vào hang qua cửa hang.
+const LINKS := {
+	"music": {"left": "home"},
+	"workshop": {"right": "tea"},
+	"meadow": {"left": "", "right": "banyan", "spots": [{"id": "cave", "x": 120}, {"id": "duel0", "x": 430}, {"id": "duel1", "x": 1040}]},
+	"cellar": {"left": "pantry", "right": ""},
+}
+## Cửa hang: chỗ đứng sau khi đi qua.
+const DOORS := {"exit": ["meadow", 200.0], "cave": ["home", 220.0]}
 
 static var _cache: Dictionary = {}
 
@@ -33,6 +56,9 @@ var won := false
 ## Kho cỏ, sương và XP ở hang; số sao từng chương (để vẽ huy hiệu).
 var home := HomeSim.new()
 var stars: Array[int] = []
+## Đối thủ đã thắng (để gắn huy chương) và đối thủ vừa bị thách đấu.
+var beaten: Array[bool] = [false, false, false, false]
+var rival := 0
 ## "", "jump", "sit", "stand", "kick", "punch".
 var action := ""
 var age := 0.0
@@ -44,8 +70,8 @@ var now := 0.0
 var msg := ""
 var msg_args: Array = []
 var until := 0.0
-## Sự kiện của bước vừa chạy: pickup, win, swing, room, climb, click, exit và của kho hang
-## (start, grass, dew, full, level).
+## Sự kiện của bước vừa chạy: pickup, win, swing, room, climb, click, duel, adventure và của kho
+## hang (start, grass, dew, full, level).
 var events: Array[String] = []
 
 
@@ -61,9 +87,10 @@ func _init() -> void:
 	var d := data()
 	cfg = (d.get("map", {}) as Dictionary).duplicate(true)
 	anim = d.get("animations", {})
-	cfg["rooms"]["home"] = HOME_ROOM.duplicate(true)
-	cfg["rooms"]["music"]["left"] = "home"
-	cfg["rooms"]["meadow"]["right"] = "home"
+	for id in EXTRA_ROOMS:
+		cfg["rooms"][id] = (EXTRA_ROOMS[id] as Dictionary).duplicate(true)
+	for id in LINKS:
+		(cfg["rooms"][id] as Dictionary).merge((LINKS[id] as Dictionary).duplicate(true), true)
 	cfg["start"] = "home"
 	tell("v_start")
 	enter(String(cfg.get("start", "music")))
@@ -94,7 +121,7 @@ func enter(id: String, px: float = 350.0) -> void:
 	until = 0.0
 
 
-## Chỗ tương tác của phòng (chỉ phòng nhà có): [{id, x}].
+## Chỗ tương tác của phòng: [{id, x}].
 func spots() -> Array:
 	return cur().get("spots", [])
 
@@ -114,6 +141,32 @@ func spot_near() -> String:
 func _pull_home() -> void:
 	events.append_array(home.events)
 	home.events.clear()
+
+
+func spot_x(id: String) -> float:
+	for sp in spots():
+		if String(sp["id"]) == id:
+			return float(sp["x"])
+	return -10000.0
+
+
+func _use_spot(spot: String) -> void:
+	if DOORS.has(spot):
+		var door: Array = DOORS[spot]
+		enter(String(door[0]), float(door[1]))
+		events.append("room")
+	elif spot.begins_with("duel"):
+		rival = int(spot.substr(4))
+		events.append("duel")
+	elif spot == "adventure":
+		events.append("adventure")
+	elif spot == "read":
+		mode = "badges"
+		events.append("click")
+	else:
+		if not home.start(spot):
+			tell("h_full_" + spot)
+		_pull_home()
 
 
 func near_item() -> bool:
@@ -150,14 +203,9 @@ func use() -> void:
 		events.append("climb")
 		return
 	var spot := spot_near()
-	if spot != "":
-		if spot == "exit":
-			events.append("exit")
-		elif spot == "duel":
-			events.append("duel")
-		elif not home.start(spot):
-			tell("h_full_" + spot)
-		_pull_home()
+	# Đứng giữa vật phẩm và một chỗ tương tác thì chọn cái gần hơn.
+	if spot != "" and not (item_visible() and near_item() and absf(x - float(r["x"])) < absf(x - spot_x(spot))):
+		_use_spot(spot)
 		return
 	if not near_item():
 		tell("v_far")
@@ -278,8 +326,12 @@ func step(dt: float, held: Dictionary) -> void:
 		walk += ms
 		x += float(v) * float(cfg["speed"]) * dt
 		if x < 38.0 or x > 1242.0:
-			enter(String(cur()[dir]), 70.0 if v > 0 else 1210.0)
-			events.append("room")
+			if String(cur()[dir]) == "":
+				x = clampf(x, 38.0, 1242.0)
+				walk = 0.0
+			else:
+				enter(String(cur()[dir]), 70.0 if v > 0 else 1210.0)
+				events.append("room")
 	else:
 		walk = 0.0
 

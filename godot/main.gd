@@ -229,6 +229,7 @@ func _duel_press(index: int, pos: Vector2) -> void:
 func _update_village(delta: float) -> void:
 	_vheld = _village_held()
 	village.stars.assign(save.stars)
+	village.beaten.assign(save.duel_won)
 	village.step(minf(delta, 0.06), _vheld)
 	_village_events()
 
@@ -252,7 +253,7 @@ func _village_events() -> void:
 				sfx.play("win")
 			"full":
 				sfx.play("hit")
-			"exit":
+			"adventure":
 				sfx.play("click")
 				village.mode = ""
 				screen = Scr.MAP
@@ -261,7 +262,7 @@ func _village_events() -> void:
 				village.mode = ""
 				duel.won.assign(save.duel_won)
 				duel.level = village.home.level()
-				duel.open_arena()
+				duel.open_arena(village.rival)
 				_touches.clear()
 				screen = Scr.DUEL
 	# Lưu tiến độ khi có thay đổi (túi đồ, rương, kho cỏ, sương, XP).

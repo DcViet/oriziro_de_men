@@ -22,11 +22,12 @@ flowchart TD
     H -- "nút bản đồ" --> M["Bản đồ hang: chọn phòng [04]"]
     H -- "nút túi" --> BG["Túi đồ [05]"]
     H -- "nút tạm dừng" --> P["Tạm dừng [06]"]
-    H <-- "đi bộ giữa các phòng" --> R["Phòng nhạc [07], xưởng may,<br/>đồi cỏ, hầm đèn"]
-    H -- "đứng ở chỗ đối thủ, bấm bàn tay" --> D0["Võ đài Gốc Đa: sân, cách chơi"]
+    H <-- "đi bộ giữa các phòng" --> R["Phòng nhạc [07], xưởng may, phòng trà [18],<br/>phòng ngủ [19], phòng đọc [20], hầm đèn, kho [21]"]
+    H -- "cửa ra, bấm bàn tay" --> O["Ngoài hang: Đồi cỏ [16], Gốc Đa [17]"]
+    O -- "đứng trước đối thủ, bấm bàn tay" --> D0["Võ đài Gốc Đa: sân, cách chơi"]
     D0 <--> D1["Chọn đối thủ [08]"]
-    D0 --> D2["Trận đấu [09], tạm dừng"] --> D3["Kết quả đấu [10]"] --> H
-    H -- "đứng ở cửa ra, bấm bàn tay" --> C1["Bản đồ chương [11]"]
+    D0 --> D2["Trận đấu [09], tạm dừng"] --> D3["Kết quả đấu [10]"] --> O
+    O -- "biển Đi phiêu lưu" --> C1["Bản đồ chương [11]"]
     C1 --> C2["Giới thiệu chương [12]"] --> C3["Chạy [13]"]
     C3 -- "tạm dừng" --> C4["Tạm dừng chạy [14]"]
     C3 --> C5["Kết thúc chương [15]"] --> C1
@@ -79,6 +80,21 @@ Mỗi màn giao **một ảnh dựng thử 1280 × 720** (mockup, có chữ đ�
 
 14. **Bản đồ isometric** mặt đất (xem `GAME_DESIGN.md`) và các ô cảnh trên đó.
 15. Màn bộ sưu tập (huy hiệu, tranh, trang sách), màn giới thiệu nhân vật, màn credits.
+
+### Cảnh và đồ vật cần vẽ cho các phòng mới (đang dùng tạm, làm trước)
+
+Các ảnh [16]–[21] dùng **nền trống tạm** (ghép đối xứng từ tranh phòng nhạc) và đồ mẫu có sẵn. Cần họa sĩ vẽ, cùng khổ 1672 × 941 và cùng độ cao sàn như phòng nhạc:
+
+| Cảnh | Nội dung | Đồ vật rời cần thêm (PNG 362 × 362) |
+|---|---|---|
+| Hang của tôi | cửa ra ngoài rõ ở **bên trái**, chỗ hái cỏ và hứng sương | bàn để giỏ và bình |
+| Phòng trà | bàn tròn, ghế, ấm chén, tranh treo | bộ bàn trà, gối ngồi |
+| Phòng ngủ | giường lá, đèn đầu giường, rèm | **giường** (đang tạm dùng một chiếc lá), chăn, gối |
+| Phòng đọc | giá sách, bàn viết | **giá sách**, bàn, đèn bàn (sách mở dùng để xem huy hiệu) |
+| Kho thức ăn | kệ gỗ nhiều tầng | **kệ**, hũ, bao, giỏ rỗng, bình rỗng |
+| Gốc Đa (nhìn ngang) | bãi đất dưới gốc đa, cùng kiểu với Đồi cỏ | **biển chỉ đường** "phiêu lưu", cửa hang |
+
+Đối thủ ngoài hang hiện dùng khung thủ thế của bảng đấu; nếu có **hoạt ảnh đứng chờ** (vẫy tay, khoanh tay) thì đẹp hơn.
 
 ## 5. Bộ UI kit cần vẽ
 
