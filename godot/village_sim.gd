@@ -11,6 +11,14 @@ extends RefCounted
 const MANIFEST := "res://art/village/manifest.json"
 const NEED := 3
 
+## Phòng nhà "Hang của tôi" do ta thêm (bộ asset đầu chưa có cảnh này): tạm dùng nền phòng nhạc.
+## spots: chỗ bấm E; x theo hệ 1280 x 720. grass/dew là nguồn cỏ và sương, exit là lối ra ngoài.
+const HOME_ROOM := {
+	"name": "Hang của tôi", "floor": 494, "pin": [135, 250], "item": "", "label": "", "x": 0,
+	"left": "meadow", "right": "music", "bg": "music",
+	"spots": [{"id": "grass", "x": 600}, {"id": "dew", "x": 860}, {"id": "exit", "x": 1110}],
+}
+
 static var _cache: Dictionary = {}
 
 var cfg: Dictionary
@@ -18,10 +26,13 @@ var anim: Dictionary
 var room := ""
 var x := 354.0
 var dir := "right"
-## "" (đang đi), "map", "bag", "pause", "win".
+## "" (đang đi), "map", "bag", "badges", "pause", "win".
 var mode := ""
 var bag := {}
 var won := false
+## Kho cỏ, sương và XP ở hang; số sao từng chương (để vẽ huy hiệu).
+var home := HomeSim.new()
+var stars: Array[int] = []
 ## "", "jump", "sit", "stand", "kick", "punch".
 var action := ""
 var age := 0.0
@@ -33,7 +44,8 @@ var now := 0.0
 var msg := ""
 var msg_args: Array = []
 var until := 0.0
-## Sự kiện của bước vừa chạy: pickup, win, swing, room, climb, click.
+## Sự kiện của bước vừa chạy: pickup, win, swing, room, climb, click, exit và của kho hang
+## (start, grass, dew, full, level).
 var events: Array[String] = []
 
 
@@ -47,8 +59,12 @@ static func data() -> Dictionary:
 
 func _init() -> void:
 	var d := data()
-	cfg = d.get("map", {})
+	cfg = (d.get("map", {}) as Dictionary).duplicate(true)
 	anim = d.get("animations", {})
+	cfg["rooms"]["home"] = HOME_ROOM.duplicate(true)
+	cfg["rooms"]["music"]["left"] = "home"
+	cfg["rooms"]["meadow"]["right"] = "home"
+	cfg["start"] = "home"
 	tell("v_start")
 	enter(String(cfg.get("start", "music")))
 
@@ -78,7 +94,31 @@ func enter(id: String, px: float = 350.0) -> void:
 	until = 0.0
 
 
+## Chỗ tương tác của phòng (chỉ phòng nhà có): [{id, x}].
+func spots() -> Array:
+	return cur().get("spots", [])
+
+
+## Chỗ tương tác gần nhất trong tầm với, hoặc "".
+func spot_near() -> String:
+	var best := ""
+	var best_d := float(cfg["reach"]) + 0.001
+	for sp in spots():
+		var d := absf(x - float(sp["x"]))
+		if d < best_d:
+			best_d = d
+			best = String(sp["id"])
+	return best
+
+
+func _pull_home() -> void:
+	events.append_array(home.events)
+	home.events.clear()
+
+
 func near_item() -> bool:
+	if String(cur()["item"]) == "":
+		return false
 	return absf(x - float(cur()["x"])) <= float(cfg["reach"])
 
 
@@ -90,6 +130,8 @@ func near_ladder() -> bool:
 func item_visible() -> bool:
 	var r := cur()
 	var item: String = r["item"]
+	if item == "":
+		return false
 	if item == "chest":
 		return not won
 	return not bag.has(item)
@@ -106,6 +148,14 @@ func use() -> void:
 		climb = 1
 		age = 0.0
 		events.append("climb")
+		return
+	var spot := spot_near()
+	if spot != "":
+		if spot == "exit":
+			events.append("exit")
+		elif not home.start(spot):
+			tell("h_full_" + spot)
+		_pull_home()
 		return
 	if not near_item():
 		tell("v_far")
@@ -144,11 +194,11 @@ func press(k: String) -> void:
 		return
 	if climb != 0:
 		return
-	if k in ["map", "pause", "bag"]:
+	if k in ["map", "pause", "bag", "badges"]:
 		mode = k
 		events.append("click")
 		return
-	if action != "":
+	if action != "" or home.busy != "":
 		return
 	if k == "hand" or (k == "down" and near_ladder()):
 		use()
@@ -199,12 +249,17 @@ func step(dt: float, held: Dictionary) -> void:
 		return
 	now += ms
 	age += ms
+	home.step(dt)
+	_pull_home()
 	if climb != 0:
 		if age >= 750.0 and climb == 1:
 			room = String(cur()["ladder"])
 			climb = 2
 		if age >= 1500.0:
 			enter(room, float(cfg["ladderX"]))
+		return
+	if home.busy != "":
+		walk = 0.0
 		return
 	if action != "":
 		var duration := anim_len("%s_%s" % [action, dir])
@@ -230,6 +285,9 @@ func step(dt: float, held: Dictionary) -> void:
 ## Thông tin vẽ nhân vật: [id hoạt ảnh, chỉ số ô, độ cao chân y].
 func hero_pose() -> Array:
 	var y := float(cur()["floor"])
+	if home.busy != "":
+		var sid := "sit_%s" % dir
+		return [sid, frame(sid, home.t * 1000.0 * 0.78), y]
 	var id := "%s_%s" % [action if action != "" else ("walk" if walk > 0.0 else "sit"), dir]
 	var t_ms := age if action != "" else walk
 	if action == "jump":

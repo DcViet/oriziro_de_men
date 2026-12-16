@@ -1,5 +1,5 @@
 extends SceneTree
-## Chụp màn Hang của tôi và bảng huy hiệu.
+## Chụp Hang của tôi trong Làng Dế: đứng yên, đang hái cỏ, huy hiệu.
 ##   godot --path godot --resolution 1280x720 -s tests/shot_home.gd -- <thư-mục-xuất>
 
 var main: Node
@@ -22,18 +22,20 @@ func _shot(n: String) -> void:
 
 func _process(delta: float) -> bool:
 	t += delta
-	var h: HomeSim = main.home
+	var v: VillageSim = main.village
 	match step:
 		0:
 			if t > 0.6:
-				h.xp = 300
-				h.grass = 12
-				h.dew = 8
+				v.home.xp = 300
+				v.home.grass = 12
+				v.home.dew = 8
 				main.save.stars[0] = 3
 				main.save.stars[1] = 2
 				main.save.stars[2] = 1
-				_shot("h0_home")
-				main._home_action("grass")
+				v.x = 520.0
+				_shot("h0_idle")
+				v.x = 600.0
+				v.press("hand")
 				step = 1
 				t = 0.0
 		1:
@@ -43,8 +45,9 @@ func _process(delta: float) -> bool:
 				t = 0.0
 		2:
 			if t > 0.8:
+				v.x = 860.0
 				_shot("h2_after")
-				main._home_action("badges")
+				v.press("badges")
 				step = 3
 				t = 0.0
 		3:

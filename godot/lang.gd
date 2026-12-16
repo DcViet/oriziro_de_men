@@ -81,7 +81,7 @@ const TEXT := {
 	"v_again": ["Chơi lại", "Play again"],
 	"v_sound_on": ["Âm thanh: bật", "Sound: on"],
 	"v_sound_off": ["Âm thanh: tắt", "Sound: off"],
-	"h_title": ["Hang của tôi", "My burrow"],
+	"room_home": ["Hang của tôi", "My burrow"],
 	"h_level": ["Cấp %d", "Level %d"],
 	"h_grass": ["Hái cỏ", "Pick grass"],
 	"h_dew": ["Hứng sương", "Catch dew"],

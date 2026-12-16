@@ -380,8 +380,10 @@ func _walk(v: VillageSim, secs: float, held: Dictionary) -> void:
 func _test_village() -> void:
 	var v := VillageSim.new()
 	var cfg: Dictionary = v.cfg
-	_check(v.room == "music" and v.mode == "", "làng bắt đầu ở phòng nhạc")
-	_check(cfg["rooms"].size() == 4, "bốn phòng")
+	_check(v.room == "home" and v.mode == "", "làng bắt đầu ở Hang của tôi")
+	_check(cfg["rooms"].size() == 5, "năm phòng (bốn của họa sĩ và phòng nhà)")
+	_check(cfg["rooms"]["music"]["left"] == "home" and cfg["rooms"]["meadow"]["right"] == "home", "phòng nhà nằm giữa đồi cỏ và phòng nhạc")
+	v.enter("music")
 	# Mọi ảnh và hoạt ảnh trong manifest có file thật; sheet 960 x 640 chia 3 cột.
 	for id in v.anim:
 		var a: Dictionary = v.anim[id]
@@ -425,10 +427,11 @@ func _test_village() -> void:
 	_check(v.won and v.mode == "win" and v.events.has("win"), "đủ ba món thì mở rương, thắng")
 	_check(not v.item_visible(), "rương biến mất sau khi mở")
 	v.press("restart")
-	_check(not v.won and v.bag.is_empty() and v.room == "music", "chơi lại: xóa túi, về phòng nhạc")
+	_check(not v.won and v.bag.is_empty() and v.room == "home", "chơi lại: xóa túi, về hang")
 
 	# Thang: từ phòng nhạc leo xuống hầm đèn trong 1,5 giây.
 	v = VillageSim.new()
+	v.enter("music")
 	v.x = float(cfg["ladderX"])
 	v.press("hand")
 	_check(v.climb == 1, "đứng ở thang thì leo")
@@ -504,10 +507,45 @@ func _test_home() -> void:
 	h.reward_run(99, 0)
 	_check(h.dew == cap_before, "kho sương không vượt sức chứa (có %d, chứa %d)" % [h.dew, cap_before])
 
-	# Mở và đóng bảng huy hiệu; đang mở thì không bắt đầu việc.
-	h.open_badges()
-	_check(h.mode == "badges" and not h.start("grass"), "đang xem huy hiệu thì không hái cỏ")
-	h.close()
-	_check(h.mode == "", "đóng bảng huy hiệu")
+	# Phòng nhà trong làng: đi tới chỗ hái, bấm E, ngồi hái rồi nhận cỏ; kho đầy thì từ chối.
+	var v := VillageSim.new()
+	var gx := 0.0
+	var dx := 0.0
+	var ex := 0.0
+	for sp in v.spots():
+		match String(sp["id"]):
+			"grass":
+				gx = float(sp["x"])
+			"dew":
+				dx = float(sp["x"])
+			"exit":
+				ex = float(sp["x"])
+	v.x = 300.0
+	v.press("hand")
+	_check(v.msg == "v_far" and v.home.busy == "", "xa chỗ hái thì không hái được")
+	v.x = gx
+	v.press("hand")
+	_check(v.home.busy == "grass" and v.events.has("start"), "đứng ở bụi cỏ bấm E thì bắt đầu hái")
+	_check(v.hero_pose()[0] == "sit_right", "đang hái thì ngồi")
+	var x_before := v.x
+	_walk(v, 0.5, {"right": true})
+	_check(absf(v.x - x_before) < 0.01, "đang hái thì không đi được")
+	_walk(v, 0.8, {})
+	_check(v.home.grass == 2 and v.home.busy == "" and v.home.xp == 2, "hái xong được 2 cỏ (cỏ %d)" % v.home.grass)
+	v.x = dx
+	v.press("hand")
+	_walk(v, 2.2, {})
+	_check(v.home.dew == 1, "hứng sương được 1 sương (sương %d)" % v.home.dew)
+	v.home.grass = v.home.cap()
+	v.x = gx
+	v.press("hand")
+	_check(v.msg == "h_full_grass" and v.home.busy == "", "kho đầy thì báo đầy")
+	v.x = ex
+	v.press("hand")
+	_check(v.events.has("exit"), "đứng ở lối ra bấm E thì ra ngoài")
+	v.press("badges")
+	_check(v.mode == "badges", "mở bảng huy hiệu")
+	v.press("close")
+	_check(v.mode == "", "đóng bảng huy hiệu")
 	for n in ["grass", "drop", "basket", "medal", "leaf", "bottle"]:
 		_check(ResourceLoader.exists("res://art/ui/%s.png" % n), "có icon %s" % n)
