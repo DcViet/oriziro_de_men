@@ -1,232 +1,472 @@
 class_name DuelView
-## Vẽ màn Dế Mèn giao đấu theo bản mẫu của họa sĩ (hệ 1280 x 720): chọn đối thủ, trận đấu với thanh
-## máu, năng lượng, ba chiêu, và bảng kết quả. Đối thủ là bảng 4 x 3 ô 480 (art/duel/anim0..3).
+## Vẽ Võ đài Gốc Đa (hệ 1280 x 720), chuyển từ mã vẽ trong kit của họa sĩ (arena.js, skills.js):
+## thanh máu hai bên, đồng hồ, cần điều khiển, nút đánh, đỡ, ba chiêu và các bảng chọn đối thủ,
+## cách chơi, tạm dừng, kết quả.
+##
+## `hits` nhận {id, rect} cho nút chữ và {id, circle, r} cho nút tròn và cần điều khiển.
 
 const W := 1280.0
 const H := 720.0
-const INK := Color("222339")
-const CREAM := Color("fff1ca")
-const GOLDTXT := Color("ebba63")
-const RED := Color("9a3a24")
-const NAVY := Color("202335f5")
-const CELL := 480.0
-const RIVAL_D := 394.0
-const HERO_W := 316.0
+const GOLD := Color("ecc173")
+const IVORY := Color("fff4ce")
+const NAVY := Color("10282f")
+const MINT := Color("4aebca")
+const RED := Color("ff7359")
+const STICK := Vector2(149, 566)
+## Vùng chạm cần điều khiển, và quãng kéo tối thiểu để đi hết tốc độ.
+const STICK_GRAB := 126.0
+const STICK_REACH := 62.0
+## Nút: tâm x, y, bán kính, tên, phím.
+const CONTROLS := [
+	[959, 613, 48, "s0", "Q"],
+	[1024, 502, 48, "s1", "E"],
+	[1143, 422, 52, "s2", "R"],
+	[1157, 592, 76, "punch", "J"],
+	[819, 633, 40, "guard", "K"],
+]
+const ICONS := {"s0": "skill0.png", "s1": "skill1.png", "s2": "skill2.png", "punch": "punch.png"}
+
+static var _bold: FontVariation
+## Phép biến đổi của màn (co vào giữa cửa sổ), để vẽ nhân vật theo tọa độ riêng rồi trả lại.
+static var _screen := Transform2D.IDENTITY
 
 
-static func _c(cx: float, cy: float, w: float, h: float) -> Rect2:
-	return Rect2(cx - w * 0.5, cy - h * 0.5, w, h)
+static func _font(base: Font) -> Font:
+	if _bold == null:
+		_bold = FontVariation.new()
+		_bold.base_font = base
+		_bold.variation_embolden = 0.55
+	return _bold
 
 
-static func _t(ci: CanvasItem, font: Font, s: String, x: float, y: float, size: int, col: Color = CREAM) -> void:
-	VillageView._text(ci, font, s, Vector2(x, y), size, col)
+static func _set_local(ci: CanvasItem, local: Transform2D) -> void:
+	ci.draw_set_transform_matrix(_screen * local)
 
 
-static func _bar(ci: CanvasItem, cx: float, cy: float, w: float, frac: float, col: Color) -> void:
+# ---------------------------------------------------------------- hình cơ bản
+
+static func _rect(ci: CanvasItem, x: float, y: float, w: float, h: float, r: int = 12, fill: Color = NAVY, line: Color = GOLD, lw: int = 2) -> void:
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("542e22")
-	sb.border_color = VillageView.GOLD
-	sb.set_border_width_all(3)
-	sb.set_corner_radius_all(10)
-	ci.draw_style_box(sb, _c(cx, cy, w, 20.0))
-	if frac > 0.0:
-		var f := StyleBoxFlat.new()
-		f.bg_color = col
-		f.set_corner_radius_all(7)
-		ci.draw_style_box(f, Rect2(cx - w * 0.5 + 3.0, cy - 7.5, maxf(14.0, (w - 6.0) * clampf(frac, 0.0, 1.0)), 15.0))
+	sb.bg_color = fill
+	sb.set_corner_radius_all(r)
+	if line.a > 0.0 and lw > 0:
+		sb.border_color = line
+		sb.set_border_width_all(lw)
+	ci.draw_style_box(sb, Rect2(x - w * 0.5, y - h * 0.5, w, h))
 
 
-static func _button(ci: CanvasItem, font: Font, hits: Array, id: String, label: String, cx: float, cy: float, w: float, fill: Color = NAVY) -> void:
-	VillageView._box(ci, _c(cx, cy, w, 74.0), 35, fill)
-	_t(ci, font, label, cx, cy, 26)
-	hits.append({"rect": _c(cx, cy, w, 78.0), "id": id})
+static func _oval(x: float, y: float, rx: float, ry: float, n: int = 48) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in n:
+		var a := TAU * float(i) / float(n)
+		pts.append(Vector2(x + cos(a) * rx, y + sin(a) * ry))
+	return pts
 
 
-static func _circle(ci: CanvasItem, hits: Array, held: Dictionary, id: String, cx: float, cy: float, w: float) -> void:
-	VillageView._button(ci, hits, held, id, Vector2(cx, cy), w)
+static func _ellipse(ci: CanvasItem, x: float, y: float, rx: float, ry: float, fill: Color, line: Color = Color.TRANSPARENT, lw: float = 2.0) -> void:
+	var pts := _oval(x, y, rx, ry)
+	if fill.a > 0.0:
+		ci.draw_colored_polygon(pts, fill)
+	if line.a > 0.0:
+		pts.append(pts[0])
+		ci.draw_polyline(pts, line, lw, true)
 
 
-static func _rival(ci: CanvasItem, i: int, f: int, x: float, y: float, d: float) -> void:
-	var tx := VillageView.tex_duel("anim%d.webp" % i)
-	ci.draw_texture_rect_region(tx, Rect2(x - d * 0.5, y - d * 438.0 / 480.0, d, d), Rect2(CELL * float(f % 4), CELL * float(f / 4), CELL, CELL))
+## align: -1 canh trái, 0 giữa, 1 canh phải.
+static func _text(ci: CanvasItem, font: Font, s: String, x: float, y: float, size: int = 21, col: Color = IVORY, align: int = 0) -> void:
+	var f := _font(font)
+	var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var left := x - w * 0.5
+	if align < 0:
+		left = x
+	elif align > 0:
+		left = x - w
+	var base := y + (f.get_ascent(size) - f.get_descent(size)) * 0.5
+	ci.draw_string(f, Vector2(left, base), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
 
 
-static func _hero(ci: CanvasItem, sheet: String, f: int, x: float, y: float, w: float, lift: float = 0.0) -> void:
-	VillageView.hero_at(ci, sheet, f, x, y - lift, true, y, w)
+static func _img(ci: CanvasItem, name: String, x: float, y: float, d: float) -> void:
+	ci.draw_texture_rect(VillageView.tex_duel(name), Rect2(x - d * 0.5, y - d * 0.5, d, d), false)
 
 
-## Vẽ theo trang hiện tại; `hits` nhận {rect, id}.
-static func draw(ci: CanvasItem, font: Font, d: DuelSim, held: Dictionary, hits: Array) -> void:
-	ci.draw_texture_rect(VillageView.tex("bg/meadow.webp"), Rect2(0, 0, W, H), false)
-	match d.page:
-		"pick":
-			_pick(ci, font, d, hits)
-		"fight":
-			_fight(ci, font, d, held, hits)
-		"result":
-			_result(ci, font, d, hits)
-	if d.t < d.msg_until:
-		VillageView._box(ci, _c(640, 155, 680, 55), 27, NAVY)
-		_t(ci, font, Lang.t(d.msg), 640, 155, 23)
+static func _btn(ci: CanvasItem, font: Font, hits: Array, id: String, label: String, x: float, y: float, w: float, hot: bool = false) -> void:
+	_rect(ci, x, y + 5.0, w, 56.0, 26, Color("382512"), Color("5d4127"))
+	_rect(ci, x, y, w, 56.0, 26, Color("bb471c") if hot else NAVY, GOLD, 3)
+	_text(ci, font, label, x, y, 22)
+	hits.append({"id": id, "rect": Rect2(x - w * 0.5, y - 33.0, w, 68.0)})
 
 
-static func _pick(ci: CanvasItem, font: Font, d: DuelSim, hits: Array) -> void:
-	ci.draw_rect(Rect2(0, 0, W, H), Color(0.106, 0.07, 0.12, 0.54))
-	_t(ci, font, Lang.t("duel_title"), 640, 54, 40)
-	_t(ci, font, Lang.tf("duel_you", [d.level, d.my_power()]), 640, 110, 26)
-	for i in 4:
-		var x := 187.0 + float(i) * 302.0
-		var a := d.sel == i
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color("ffedc5") if a else Color("eddbb8")
-		sb.border_color = Color("ffad29") if a else Color("a78152")
-		sb.set_border_width_all(3)
-		sb.set_corner_radius_all(24)
-		ci.draw_style_box(sb, _c(x, 338, 276, 386))
-		_t(ci, font, Lang.t("duel_n%d" % i), x, 182, 29, INK)
-		var pt := VillageView.tex_duel("r%d.webp" % i)
-		ci.draw_texture_rect(pt, _c(x, 297, 188, 188.0 * float(pt.get_height()) / float(pt.get_width())), false)
-		_t(ci, font, Lang.tf("duel_card", [DuelSim.LEVELS[i], DuelSim.POWER[i]]), x, 412, 21, INK)
-		var ratio := float(DuelSim.POWER[i]) / float(d.my_power())
-		var dk := "duel_vhard" if ratio > 1.55 else ("duel_hard" if ratio > 1.15 else ("duel_easy" if ratio < 0.9 else "duel_fair"))
-		var col := RED if ratio > 1.15 else (Color("496332") if ratio < 0.9 else Color("305768"))
-		var chip := StyleBoxFlat.new()
-		chip.bg_color = col
-		chip.set_corner_radius_all(20)
-		ci.draw_style_box(chip, _c(x, 461, 214, 42))
-		_t(ci, font, Lang.t(dk), x, 462, 22)
-		if d.won[i]:
-			VillageView.ico(ci, "medal", Vector2(x + 100.0, 231.0), 52.0)
-		hits.append({"rect": _c(x, 338, 276, 386), "id": "r%d" % i})
-	var diff: int = int(DuelSim.POWER[d.sel]) - d.my_power()
-	_t(ci, font, Lang.tf("duel_hint_hard", [diff]) if diff > 0 else Lang.t("duel_hint_lose"), 640, 568, 24, Color("ffdea1"))
-	_button(ci, font, hits, "home", Lang.t("duel_back"), 156, 650, 234)
-	VillageView._box(ci, _c(1114, 58, 230, 61), 30, NAVY)
-	_t(ci, font, Lang.t("duel_practice"), 1114, 58, 24)
-	hits.append({"rect": _c(1114, 58, 230, 65), "id": "practice"})
-	VillageView.ico(ci, "grass", Vector2(373, 648), 60.0)
-	_t(ci, font, "+%d" % DuelSim.LOOT[d.sel][0], 442, 650, 26)
-	VillageView.ico(ci, "drop", Vector2(527, 648), 56.0)
-	_t(ci, font, "+%d" % DuelSim.LOOT[d.sel][1], 591, 650, 26)
-	VillageView.ico(ci, "medal", Vector2(687, 648), 56.0)
-	_t(ci, font, Lang.t("duel_have") if d.won[d.sel] else Lang.t("duel_first"), 792, 650, 22)
-	_button(ci, font, hits, "fight", Lang.t("duel_fight"), 1070, 650, 325, RED)
+## Thanh ngang; x là mép trái, y là giữa thanh.
+static func _bar(ci: CanvasItem, x: float, y: float, w: float, h: float, v: float, col: Color) -> void:
+	_rect(ci, x + w * 0.5, y, w, h, 5, Color("07181e"), Color.TRANSPARENT)
+	var k := clampf(v, 0.0, 1.0)
+	if k > 0.0:
+		_rect(ci, x + w * k * 0.5, y, w * k, h, 4, col, Color.TRANSPARENT)
+		_rect(ci, x + w * k * 0.5, y - h * 0.26, w * k, h * 0.25, 3, Color(1, 1, 1, 0.27), Color.TRANSPARENT)
 
 
-static func _fight(ci: CanvasItem, font: Font, d: DuelSim, held: Dictionary, hits: Array) -> void:
-	if d.sp == 2:
-		ci.draw_rect(Rect2(0, 0, W, H), Color(0.106, 0.07, 0.12, 0.35 * sin(PI * d.age / 1680.0)))
-	for i in 2:
-		var x := 988.0 if i == 1 else 292.0
-		VillageView._box(ci, _c(x, 64, 503, 94), 22, NAVY)
-		if i == 1:
-			_t(ci, font, "%s  ·  %d %s" % [Lang.t("duel_n%d" % d.sel), DuelSim.POWER[d.sel], Lang.t("duel_pow")], x, 47, 25)
-			_bar(ci, x, 83, 430, float(d.ehp) / float(DuelSim.POWER[d.sel]), Color("e77445"))
+## Vẽ một vùng của ảnh vào hình tròn (ảnh đại diện). `src` của ảnh được trải lên `dest`.
+static func _disc(ci: CanvasItem, tx: Texture2D, src: Rect2, dest: Rect2, c: Vector2, r: float) -> void:
+	var pts := _oval(c.x, c.y, r, r)
+	var uvs := PackedVector2Array()
+	for p in pts:
+		uvs.append((src.position + (p - dest.position) / dest.size * src.size) / tx.get_size())
+	ci.draw_colored_polygon(pts, Color.WHITE, uvs, tx)
+
+
+static func _petal(ci: CanvasItem, x: float, y: float, a: float, r: float, col: Color) -> void:
+	if r < 1.5:
+		return
+	var at := Transform2D(a, Vector2(r, r), 0.0, Vector2(x, y))
+	var pts := PackedVector2Array()
+	for i in 13:
+		pts.append(at * _quad(Vector2(-1, 0), Vector2(0, -0.96), Vector2(1, 0), float(i) / 12.0))
+	for i in range(1, 12):
+		pts.append(at * _quad(Vector2(1, 0), Vector2(0.05, 0.72), Vector2(-1, 0), float(i) / 12.0))
+	ci.draw_colored_polygon(pts, col)
+	ci.draw_line(at * Vector2(-0.86, 0), at * Vector2(0.63, -0.06), Color(Color("fff2a1"), col.a), maxf(1.0, r * 0.075), true)
+
+
+static func _quad(a: Vector2, b: Vector2, c: Vector2, u: float) -> Vector2:
+	return a.lerp(b, u).lerp(b.lerp(c, u), u)
+
+
+# ---------------------------------------------------------------- khung màn hình
+
+## `xform` là phép biến đổi bên gọi đang dùng cho hệ 1280 x 720.
+static func draw(ci: CanvasItem, font: Font, d: DuelSim, held: Dictionary, hits: Array, xform: Transform2D) -> void:
+	_screen = xform
+	_set_local(ci, Transform2D.IDENTITY)
+	ci.draw_texture_rect(VillageView.tex_duel("arena.webp"), Rect2(0, 0, W, H), false)
+	var dark := Color("001e27bb")
+	var clear := Color(dark, 0.0)
+	ci.draw_polygon(PackedVector2Array([Vector2(0, 530), Vector2(W, 530), Vector2(W, H), Vector2(0, H)]),
+		PackedColorArray([clear, clear, dark, dark]))
+	if not d.zone.is_empty():
+		var z: Vector2 = d.zone["pos"]
+		var zr: float = d.zone["r"]
+		_ellipse(ci, z.x, z.y, zr, zr / 1.45, Color("fc341941"), Color("ef3c12"), 4.0)
+	if d.action >= 0:
+		var reach: float = DuelSim.SKILLS[d.action]["range"]
+		_ellipse(ci, d.pos.x, d.pos.y, reach, reach / 1.45, Color("2beed014"), Color("21887388"))
+	if d.pos.y <= d.foe.y:
+		_hero(ci, d)
+		_foe(ci, d)
+	else:
+		_foe(ci, d)
+		_hero(ci, d)
+	for f in d.fx:
+		var age: float = d.t - float(f["t"])
+		var at: Vector2 = f["pos"]
+		if age < 0.15:
+			_burst(ci, at, 56.0, Color("fffbab"))
+		var col := GOLD if bool(f["foe"]) else RED
+		_rect(ci, at.x, at.y - 55.0 - age * 72.0, 64.0, 34.0, 14, NAVY, col)
+		_text(ci, font, "-%d" % int(f["n"]), at.x, at.y - 55.0 - age * 72.0, 23, col)
+	_top(ci, font, d, false)
+	_top(ci, font, d, true)
+	_rect(ci, 640, 46, 150, 69, 24, NAVY)
+	var secs := ceili(d.clock)
+	_text(ci, font, "%02d:%02d" % [secs / 60, secs % 60], 640, 47, 34)
+	if d.page == "fight":
+		_controls(ci, font, d, held, hits)
+		_fight_extras(ci, font, d, hits)
+	elif d.page == "ready":
+		_controls(ci, font, d, held, hits)
+		_ready(ci, font, hits)
+	else:
+		_panel(ci, font, d, hits)
+
+
+static func _fight_extras(ci: CanvasItem, font: Font, d: DuelSim, hits: Array) -> void:
+	_ellipse(ci, 640, 118, 26, 26, NAVY, GOLD)
+	for x in [634.0, 646.0]:
+		_rect(ci, x, 118, 6, 20, 2, IVORY, Color.TRANSPARENT)
+	hits.append({"id": "pause", "circle": Vector2(640, 118), "r": 36.0})
+	if not d.zone.is_empty() and float(d.zone["age"]) < DuelSim.WARN:
+		var y := maxf(160.0, d.foe.y - 271.0)
+		_rect(ci, d.foe.x, y, 183, 40, 15, Color("8f281c"))
+		_text(ci, font, Lang.t("duel_mv%d" % d.sel), d.foe.x, y, 18)
+	if d.msg_until > d.t:
+		var s := Lang.t(d.msg)
+		var w := maxf(316.0, _font(font).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 40.0)
+		_rect(ci, 640, 527, w, 42)
+		_text(ci, font, s, 640, 527, 19)
+
+
+static func _ready(ci: CanvasItem, font: Font, hits: Array) -> void:
+	_rect(ci, 640, 142, 349, 54, 26, NAVY)
+	_text(ci, font, Lang.t("duel_arena"), 640, 143, 25, GOLD)
+	_btn(ci, font, hits, "pick", Lang.t("duel_swap"), 435, 633, 193)
+	_btn(ci, font, hits, "start", Lang.t("duel_fight"), 650, 633, 194, true)
+	_btn(ci, font, hits, "help", Lang.t("duel_how"), 546, 555, 188)
+	_btn(ci, font, hits, "home", Lang.t("duel_back"), 124, 160, 172)
+
+
+## Thanh trạng thái một bên: tên, máu, nộ (hoặc nhịp ra đòn), ảnh đại diện và cấp.
+static func _top(ci: CanvasItem, font: Font, d: DuelSim, right: bool) -> void:
+	var x := 752.0 if right else 109.0
+	var col := RED if right else MINT
+	var hx := 1199.0 if right else 81.0
+	var life := d.ehp if right else d.hp
+	var full := d.ehp_max if right else d.hp_max
+	_rect(ci, x + 210.0, 60, 440, 76, 18, Color("0b252cee"))
+	_text(ci, font, Lang.t("duel_n%d" % d.sel) if right else Lang.t("duel_me"), 1144.0 if right else 136.0, 39, 23, IVORY, 1 if right else -1)
+	_text(ci, font, "%d / %d" % [life, full], 771.0 if right else 509.0, 39, 17, IVORY, -1 if right else 1)
+	_bar(ci, x + 18.0, 65, 384, 16, float(life) / float(full), col)
+	var second := clampf(1.0 - d.delay / 2.0, 0.0, 1.0) if right else float(d.charge) / 100.0
+	_bar(ci, x + 18.0, 85, 384, 6, second, Color("fca559") if right else Color("ffc338"))
+	_ellipse(ci, hx, 58, 49, 49, NAVY, GOLD, 3.0)
+	_ellipse(ci, hx, 58, 43, 43, Color("87342a") if right else Color("236b6b"), col)
+	if right:
+		_disc(ci, VillageView.tex_duel("r%d.webp" % d.sel), Rect2(90, 30, 274, 274), Rect2(hx - 51.0, 7, 102, 102), Vector2(hx, 58), 42.0)
+	else:
+		_disc(ci, VillageView.tex("hero/punch_right.webp"), Rect2(120, 18, 116, 116), Rect2(hx - 46.0, 12, 92, 92), Vector2(hx, 58), 42.0)
+	_ellipse(ci, hx, 99, 16, 16, NAVY, GOLD)
+	_text(ci, font, str(DuelSim.LEVELS[d.sel] if right else d.level), hx, 99, 16)
+
+
+static func _controls(ci: CanvasItem, font: Font, d: DuelSim, held: Dictionary, hits: Array) -> void:
+	# Cần điều khiển.
+	_ellipse(ci, STICK.x, STICK.y, 100, 100, Color("0b2d32a8"), Color("ffe3a4cc"), 3.0)
+	_ellipse(ci, STICK.x, STICK.y, 77, 77, Color("ffffff0d"), Color("fff4db78"))
+	for a in 4:
+		var rot := Transform2D(float(a) * PI * 0.5, STICK)
+		ci.draw_colored_polygon(PackedVector2Array([rot * Vector2(0, -93), rot * Vector2(-8, -82), rot * Vector2(8, -82)]), IVORY)
+	var joy: Vector2 = held.get("joy", Vector2.ZERO)
+	var knob := STICK + joy * 59.0
+	_ellipse(ci, knob.x, knob.y, 41, 41, NAVY, GOLD, 3.0)
+	_ellipse(ci, knob.x, knob.y, 34, 34, Color("24625f"), MINT)
+	_petal(ci, knob.x, knob.y, -0.76, 24.0, Color("d7e88b"))
+	hits.append({"id": "joy", "circle": STICK, "r": STICK_GRAB})
+	# Nút đánh, đỡ và ba chiêu.
+	for i in CONTROLS.size():
+		var b: Array = CONTROLS[i]
+		var x := float(b[0])
+		var y := float(b[1])
+		var r := float(b[2])
+		var id := String(b[3])
+		_ellipse(ci, x, y, r, r, Color("142528"), GOLD, 3.0)
+		if id != "guard":
+			_img(ci, ICONS[id], x, y, r * (2.25 if id == "punch" else 2.13))
 		else:
-			_t(ci, font, "%s  ·  %d %s" % [Lang.t("duel_me"), d.my_power(), Lang.t("duel_pow")], x, 47, 25)
-			_bar(ci, x, 83, 430, float(d.hp) / float(d.my_power()), Color("94bb4b"))
-	VillageView._box(ci, _c(640, 64, 142, 85), 30, NAVY)
-	_t(ci, font, Lang.t("duel_trial") if d.practice else str(ceili(d.secs)), 640, 64, 28)
-	var rp := d.rival_pose()
-	_rival(ci, d.sel, int(rp[0]), d.enemy + float(rp[1]), DuelSim.FLOOR_Y + float(rp[2]), RIVAL_D)
-	if d.sp >= 0:
-		var sk := d.skill_pose()
-		_fx(ci, d)
-		_hero(ci, String(sk[0]), int(sk[1]), d.player, DuelSim.FLOOR_Y, HERO_W, float(sk[2]))
-		VillageView._box(ci, _c(640, 149, 320, 51), 25, RED if d.sp == 2 else NAVY)
-		_t(ci, font, Lang.t("duel_sk%d" % d.sp), 640, 149, 26)
+			var shield := PackedVector2Array()
+			for p in [Vector2(0, -23), Vector2(20, -15), Vector2(17, 8), Vector2(0, 25), Vector2(-17, 8), Vector2(-20, -15), Vector2(0, -23)]:
+				shield.append(Vector2(x, y) + p)
+			ci.draw_polyline(shield, IVORY, 4.0, true)
+			_petal(ci, x, y, -1.25, 14.0, MINT)
+			_bar(ci, x - 29.0, y + 51.0, 58, 6, d.energy / 100.0, MINT)
+		var locked := (i == 2 and d.charge < 100) or (i < 3 and d.cd[i] > 0.0)
+		if locked:
+			_ellipse(ci, x, y, r - 2.0, r - 2.0, Color("071422b8"))
+			_text(ci, font, "%d%%" % d.charge if i == 2 else "%.1f" % d.cd[i], x, y, 24)
+		elif i == 2:
+			_ellipse(ci, x, y, r + 4.0, r + 4.0, Color.TRANSPARENT, Color("ffda46"), 5.0)
+		if bool(held.get(id, false)):
+			_ellipse(ci, x, y, r, r, Color(1, 1, 1, 0.16), Color.WHITE, 3.0)
+		_ellipse(ci, x + r * 0.67, y + r * 0.72, 15, 15, NAVY, GOLD)
+		_text(ci, font, String(b[4]), x + r * 0.67, y + r * 0.72, 16)
+		hits.append({"id": id, "circle": Vector2(x, y), "r": r + 8.0})
+
+
+# ---------------------------------------------------------------- hai đấu thủ
+
+static func _foe(ci: CanvasItem, d: DuelSim) -> void:
+	var u := d.foe
+	_ellipse(ci, u.x, u.y, 79, 23, Color("31192244"), RED, 3.0)
+	var f := d.foe_frame()
+	_set_local(ci, Transform2D(0.0, Vector2(-1.0 if d.flipped() else 1.0, 1.0), 0.0, u))
+	ci.draw_texture_rect_region(VillageView.tex_duel("anim%d.webp" % d.sel), Rect2(-145, -265, 290, 290), Rect2(480.0 * float(f % 4), 480.0 * float(f / 4), 480, 480))
+	_set_local(ci, Transform2D.IDENTITY)
+	if d.shield > 0.0:
+		_ellipse(ci, u.x, u.y - 100.0, 91, 111, Color("5addff35"), Color("c3ffff"), 4.0)
+
+
+static func _hero(ci: CanvasItem, d: DuelSim) -> void:
+	var u := d.pos
+	_ellipse(ci, u.x, u.y, 79, 23, Color("31192244"), MINT, 3.0)
+	var base := Transform2D(0.0, Vector2(-1.0 if d.flipped() else 1.0, 1.0), 0.0, u)
+	if d.action >= 0 and d.action < 3:
+		_set_local(ci, base * Transform2D(0.0, Vector2(0.74, 0.74), 0.0, Vector2.ZERO))
+		_skill(ci, d)
 	else:
-		var hp_ := d.hero_pose(held)
-		_hero(ci, String(hp_[0]), int(hp_[1]), d.player, DuelSim.FLOOR_Y, HERO_W)
-	if not d.practice and d.next - d.t < DuelSim.WARN and d.ehp > 0:
-		var wy := 164.0 if d.sp < 0 else 214.0
-		VillageView._box(ci, _c(d.enemy, wy, 165, 47), 23, RED)
-		_t(ci, font, Lang.t("duel_soon"), d.enemy, wy + 1.0, 21)
-	if d.guarding(held):
-		VillageView._box(ci, _c(d.player, 213, 135, 43), 21, Color("265c66"))
-		_t(ci, font, Lang.t("duel_guarding"), d.player, 214, 19)
-	if d.practice:
-		VillageView._box(ci, _c(156, 149, 232, 51), 25, NAVY)
-		_t(ci, font, Lang.t("duel_enter"), 156, 149, 23)
-		hits.append({"rect": _c(156, 149, 236, 66), "id": "leave"})
-		VillageView._box(ci, _c(1110, 153, 229, 61), 30, NAVY)
-		_t(ci, font, Lang.t("duel_swap"), 1110, 153, 24)
-		hits.append({"rect": _c(1110, 153, 233, 65), "id": "swap"})
-	else:
-		_bar(ci, 191, 137, 220, float(d.energy) / 100.0, Color("ffb039"))
-		_t(ci, font, "%d%%" % d.energy, 343, 138, 20, INK)
-	_circle(ci, hits, held, "left", 79, 630, 145)
-	_circle(ci, hits, held, "right", 216, 630, 145)
-	for i in 3:
-		var x := 373.0 + float(i) * 151.0
-		var ready := d.energy >= 100 if i == 2 else d.cd[i] <= 0.0
-		var ic := VillageView.tex_duel("skill%d.png" % i)
-		ci.draw_texture_rect(ic, _c(x, 604, 117, 117), false, Color(1, 1, 1, 1.0 if ready else 0.55))
-		if not ready:
-			VillageView._box(ci, _c(x, 604, 93, 44), 22, NAVY)
-			_t(ci, font, "%d%%" % d.energy if i == 2 else "%ds" % ceili(d.cd[i]), x, 604, 22)
-		VillageView._box(ci, _c(x, 681, 146, 39), 19, NAVY)
-		_t(ci, font, "%s · %s" % [DuelSim.SKILLS[i]["key"], Lang.t("duel_sk%d" % i)], x, 682, 16)
-		hits.append({"rect": _c(x, 617, 141, 170), "id": "s%d" % i})
-	VillageView._box(ci, _c(862, 632, 165, 74), 35, Color("2b5160") if not held.get("guard", false) else Color("3d7a8c"))
-	_t(ci, font, Lang.t("duel_guard"), 862, 632, 26)
-	hits.append({"rect": _c(862, 632, 165, 78), "id": "guard"})
-	_circle(ci, hits, held, "punch", 1027, 631, 144)
-	_circle(ci, hits, held, "kick", 1180, 631, 154)
+		_set_local(ci, base)
+		var p := d.hero_pose()
+		var f := int(p[1])
+		ci.draw_texture_rect_region(VillageView.tex("hero/%s.webp" % p[0]), Rect2(-115, -221.0 + 2.0 * sin(d.t * 4.0), 230, 230), Rect2(320.0 * float(f % 3), 320.0 * float(f / 3), 320, 320))
+	_set_local(ci, Transform2D.IDENTITY)
+	if d.guard:
+		_ellipse(ci, u.x, u.y - 100.0, 91, 111, Color("5addff35"), Color("c3ffff"), 4.0)
 
 
-## Hiệu ứng chiêu đơn giản: vệt sáng quanh Dế Mèn và tia nổ ở các mốc trúng đòn.
-static func _fx(ci: CanvasItem, d: DuelSim) -> void:
-	var a: Dictionary = DuelSim.SKILLS[d.sp]
-	var u := clampf(d.age / float(a["total"]), 0.0, 1.0)
-	var tint: Color = [Color("69c73d"), Color("55e4ff"), Color("ff9124")][d.sp]
-	var glow := sin(PI * u)
-	ci.draw_circle(Vector2(d.player + 40.0, DuelSim.FLOOR_Y - 150.0), 110.0 * (0.6 + 0.4 * glow), Color(tint.r, tint.g, tint.b, 0.18 * glow))
-	var hits_: Array = a["hits"]
-	for i in hits_.size():
-		var k := (d.age - float(hits_[i])) / 210.0
-		if k < 0.0 or k >= 1.0:
-			continue
-		var c := Vector2(d.player + 138.0, DuelSim.FLOOR_Y - 239.0 + (60.0 if d.sp == 2 else 0.0))
-		var r := (105.0 if d.sp == 2 and i == 2 else 76.0) * (1.0 + k * 0.54)
-		_burst(ci, c, r, Color(tint.r, tint.g, tint.b, 1.0 - k))
-		_burst(ci, c, r * 0.76, Color(1.0, 0.99, 0.89, 1.0 - k))
-
+# ---------------------------------------------------------------- hiệu ứng chiêu
 
 static func _burst(ci: CanvasItem, c: Vector2, r: float, col: Color, n: int = 12) -> void:
+	if r < 1.5:
+		return
 	var pts := PackedVector2Array()
 	for i in n * 2:
-		var ang := float(i) * PI / float(n)
+		var a := float(i) * PI / float(n)
 		var dist := r * (0.26 if i % 2 == 1 else 1.0 - 0.37 * absf(sin(float(i) * 135.0)))
-		pts.append(c + Vector2(cos(ang), sin(ang)) * dist)
+		pts.append(c + Vector2(cos(a), sin(a)) * dist)
 	ci.draw_colored_polygon(pts, col)
 
 
+## Dải lụa thon hai đầu chạy theo đường cong fn(0..1).
+static func _ribbon(ci: CanvasItem, fn: Callable, w: float, col: Color, n: int = 32) -> void:
+	if w < 0.8:
+		return
+	var up := PackedVector2Array()
+	var down := PackedVector2Array()
+	for i in n + 1:
+		var f := float(i) / float(n)
+		var a: Vector2 = fn.call(f)
+		var b: Vector2 = fn.call(f + 0.002)
+		var side := (b - a).orthogonal().normalized() * w * pow(maxf(0.0, sin(f * PI)), 0.8)
+		up.append(a - side)
+		down.append(a + side)
+	for i in n:
+		var quad := PackedVector2Array([up[i], up[i + 1], down[i + 1], down[i]])
+		if not Geometry2D.triangulate_polygon(quad).is_empty():
+			ci.draw_colored_polygon(quad, col)
+
+
+## Chiêu Q, E, R: dáng Dế Mèn cùng gió lá, sóng nước, bão lá vàng (theo skills.js của kit).
+## Vẽ trong tọa độ riêng của Dế Mèn (gốc ở chân, quay mặt sang phải).
+static func _skill(ci: CanvasItem, d: DuelSim) -> void:
+	var id := d.action
+	var sk: Dictionary = DuelSim.SKILLS[id]
+	var u := clampf(d.action_ms / float(sk["total"]), 0.0, 0.99999)
+	var pose := d.skill_pose()
+	var f := int(pose[1])
+	var lift := float(pose[2])
+	var s := sin(PI * u)
+	if id == 0:
+		var a := maxf(0.0, sin(PI * (u - 0.15) / 0.72))
+		for i in 6:
+			var gust := func(q: float) -> Vector2:
+				return Vector2(-188.0 + q * 292.0, -34.0 - i * 32.0 + 17.0 * sin(4.0 * q + u * 8.0 + i * 0.45) - 32.0 * q)
+			_ribbon(ci, gust, a * (6.0 if i % 2 == 1 else 11.0), Color("ffffc5") if i % 2 == 1 else Color("379858"))
+		for i in 13:
+			var b := fmod(u * 1.5 + i * 0.618, 1.0)
+			_petal(ci, 52.0 - b * 230.0, -23.0 - i * 16.0 + 19.0 * sin(i + u * 8.0), i + u * 9.0, a * 13.0, Color("adce33") if i % 2 == 1 else Color("529a4c"))
+	if id == 2:
+		var a := maxf(0.0, sin(PI * (u - 0.08) / 0.9))
+		for i in 6:
+			ci.draw_circle(Vector2(32, -149), 176.0 * (1.0 - i / 6.0), Color(1.0, 0.75, 0.15, 0.075 * a))
+		for l in 4:
+			var twist := func(q: float) -> Vector2:
+				var z := q * 4.8 + u * 19.0 + l * 1.7
+				return Vector2(30.0 + (120.0 + l * 15.0) * a * cos(z), -24.0 - l * 68.0 - q * 82.0 + 29.0 * sin(z))
+			_ribbon(ci, twist, a * 12.0, Color("ff9c16") if l % 2 == 1 else Color("fff4a1"), 44)
+	ci.draw_texture_rect_region(VillageView.tex("hero/%s.webp" % pose[0]), Rect2(-158, -303.66 - lift, 316, 316), Rect2(320.0 * float(f % 3), 320.0 * float(f / 3), 320, 320))
+	if id == 1 and u > 0.20 and u < 0.87:
+		var a := (u - 0.2) / 0.67
+		var amp := sin(a * PI)
+		var widths := [26.0, 13.0, 9.0, 5.0]
+		var waves := [Color("127587"), Color("5de6de"), Color("fcffec"), Color("0fa7bd")]
+		for i in 4:
+			var wave := func(q: float) -> Vector2:
+				var z := 2.05 - a * 2.45 - q * (1.3 + amp) + i * 0.12
+				return Vector2(59.0 + (142.0 - i * 11.0) * cos(z), -184.0 + (181.0 - i * 9.0) * sin(z))
+			_ribbon(ci, wave, amp * float(widths[i]), waves[i])
+		for i in 19:
+			var z := 2.3 - a * 3.0 - i * 0.105
+			var drop := Vector2(61.0 + (148.0 + i % 4 * 14) * cos(z), -185.0 + (177.0 + i % 3 * 14) * sin(z))
+			if amp > 0.05:
+				ci.draw_circle(drop, amp * (3 + i % 5), Color("47cbdc") if i % 2 == 1 else Color("ffffdc"))
+	if id == 2:
+		var leaves := [Color("f68926"), Color("f2bf24"), Color("fff093")]
+		for i in 32:
+			var z := i * 2.4 + u * 17.0
+			var r := (123.0 + i % 6 * 14) * s
+			_petal(ci, 33.0 + cos(z) * r, -34.0 - fmod(i * 51.0 + u * 423.0, 320.0) + 28.0 * sin(z), z * 1.6, (6 + i % 8) * s, leaves[i % 3])
+		for i in 3:
+			var ring := func(q: float) -> Vector2:
+				var z := q * 3.3 + u * 15.0 + i * 2.1
+				return Vector2(44.0 + (110.0 + i * 20.0) * s * cos(z), -22.0 - i * 39.0 - q * 75.0 + 18.0 * sin(z))
+			_ribbon(ci, ring, s * 7.0, Color("ff9821") if i == 1 else Color("fff498"))
+	var tints := [Color("69c73d"), Color("55e4ff"), Color("ff9124")]
+	var marks: Array = sk["hits"]
+	for i in marks.size():
+		var k := (d.action_ms - float(marks[i])) / 210.0
+		if k < 0.0 or k >= 1.0:
+			continue
+		var big := id == 2 and i == 2
+		var at := Vector2(119.0 if big else (145.0 if id == 1 else 138.0), -53.0 if big else (-202.0 if id == 0 else -239.0))
+		var r := (105.0 if big else 76.0) * (1.0 + k * 0.54)
+		var fade := 1.0 - k
+		var tint: Color = tints[id]
+		_burst(ci, at, r, Color(tint, fade))
+		_burst(ci, at, r * 0.76, Color(Color("fffde2"), fade), 8)
+		for j in 10:
+			var z := j * TAU / 10.0
+			_burst(ci, at + Vector2(cos(z) * r * 0.99, sin(z) * r * 0.86), 9.0, Color(Color("fffaba"), fade), 4)
+
+
+# ---------------------------------------------------------------- bảng
+
+static func _panel(ci: CanvasItem, font: Font, d: DuelSim, hits: Array) -> void:
+	ci.draw_rect(Rect2(0, 0, W, H), Color("09162485"))
+	_rect(ci, 640, 360, 924, 517, 34, Color("0e2830f8"), GOLD, 3)
+	var title := "duel_how"
+	match d.page:
+		"pick":
+			title = "duel_pick"
+		"pause":
+			title = "duel_pause"
+		"result":
+			title = d.result_key()
+	_text(ci, font, Lang.t(title), 640, 165, 39, GOLD)
+	match d.page:
+		"pick":
+			_pick(ci, font, d, hits)
+		"result":
+			_result(ci, font, d, hits)
+		_:
+			for i in 5:
+				_text(ci, font, Lang.t("duel_h%d" % i), 640, 244.0 + i * 54.0, 21, GOLD if i == 2 else IVORY)
+			_btn(ci, font, hits, "ready", Lang.t("duel_to_ring"), 483, 550, 214)
+			if d.page == "pause":
+				_btn(ci, font, hits, "resume", Lang.t("duel_resume"), 787, 550, 214, true)
+			else:
+				_btn(ci, font, hits, "start", Lang.t("duel_fight"), 787, 550, 214, true)
+
+
+static func _pick(ci: CanvasItem, font: Font, d: DuelSim, hits: Array) -> void:
+	for i in 4:
+		var x := 325.0 + i * 210.0
+		var on := d.sel == i
+		_rect(ci, x, 372, 194, 296, 21, Color("226459") if on else Color("163842"), GOLD if on else Color("447070"))
+		_img(ci, "r%d.webp" % i, x, 320, 162)
+		_text(ci, font, Lang.t("duel_n%d" % i), x, 424, 24)
+		_text(ci, font, Lang.tf("duel_card", [DuelSim.LEVELS[i], DuelSim.VITAL[i]]), x, 461, 17, GOLD)
+		var dk := DuelSim.difficulty_of(i, d.level)
+		_text(ci, font, Lang.t(dk), x, 491, 18, MINT if dk in ["duel_easy", "duel_fair"] else RED)
+		if d.won[i]:
+			VillageView.ico(ci, "medal", Vector2(x + 68.0, 254.0), 44.0)
+		hits.append({"id": "r%d" % i, "rect": Rect2(x - 97.0, 224, 194, 296)})
+	_btn(ci, font, hits, "ready", Lang.t("duel_return"), 640, 566, 192)
+
+
 static func _result(ci: CanvasItem, font: Font, d: DuelSim, hits: Array) -> void:
-	ci.draw_rect(Rect2(0, 0, W, H), Color(0.106, 0.07, 0.12, 0.63))
-	VillageView._box(ci, _c(640, 355, 806, 550), 36, NAVY)
-	_t(ci, font, Lang.t("duel_r_" + d.summary), 640, 160, 43)
-	var win := d.summary == "win"
-	if not win:
-		_rival(ci, d.sel, DuelSim.clip_frame("victory", d.t * 1000.0), 640, 380, 221)
-	else:
-		if bool(d.earn[2]):
-			VillageView.ico(ci, "medal", Vector2(640, 294), 163.0)
-		else:
-			var pt := VillageView.tex_duel("r%d.webp" % d.sel)
-			ci.draw_texture_rect(pt, _c(640, 294, 163, 163.0 * float(pt.get_height()) / float(pt.get_width())), false)
-	for k in 2:
-		var bx := 538.0 + 204.0 * float(k)
-		VillageView._box(ci, _c(bx, 425, 134, 62), 31, NAVY)
-		VillageView.ico(ci, "grass" if k == 0 else "drop", Vector2(bx - 34.0, 425), 48.0)
-		_t(ci, font, "+%d" % int(d.earn[k]), bx + 21.0, 425, 26)
-	var line := Lang.t("duel_r_stock")
-	if win and bool(d.earn[2]):
-		line = Lang.tf("duel_r_badge", [Lang.t("duel_n%d" % d.sel)])
-	elif d.summary == "lose":
-		line = Lang.t("duel_r_none")
-	elif d.summary == "time":
-		line = Lang.t("duel_r_timeout")
-	_t(ci, font, line, 640, 501, 23)
-	_button(ci, font, hits, "home", Lang.t("duel_back"), 468, 567, 265)
-	_button(ci, font, hits, "pick", Lang.t("duel_retry"), 811, 567, 265, RED)
+	var rival := Lang.t("duel_n%d" % d.sel)
+	var line := Lang.t("duel_no_reward")
+	if d.won_fight:
+		line = Lang.tf("duel_r_badge" if bool(d.earn[2]) else "duel_won_line", [rival])
+	_text(ci, font, line, 640, 248, 23)
+	var icons := ["i0.webp", "i1.webp", "i3.webp"]
+	var labels := ["duel_grass", "duel_dew", "duel_badges"]
+	var counts := ["%d/%d" % [d.stock["grass"], d.stock["cap"]], "%d/%d" % [d.stock["dew"], d.stock["cap"]], "%d/4" % d.won.count(true)]
+	var gains := [int(d.stock["got_grass"]), int(d.stock["got_dew"]), 1 if bool(d.earn[2]) else 0]
+	for i in 3:
+		var x := 440.0 + i * 200.0
+		_img(ci, icons[i], x, 342, 106)
+		_text(ci, font, Lang.t(labels[i]), x, 423, 20)
+		var s: String = counts[i]
+		if d.won_fight and gains[i] > 0:
+			s += "  +%d" % gains[i]
+		_text(ci, font, s, x, 459, 26, GOLD)
+	_btn(ci, font, hits, "pick", Lang.t("duel_swap"), 373, 556, 226)
+	_btn(ci, font, hits, "start", Lang.t("duel_again"), 640, 556, 226, true)
+	_btn(ci, font, hits, "home", Lang.t("duel_back"), 907, 556, 226)

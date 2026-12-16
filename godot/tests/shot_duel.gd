@@ -1,10 +1,13 @@
 extends SceneTree
-## Chụp màn giao đấu: chọn đối thủ, đang đấu, chiêu cuối, kết quả.
-##   godot --path godot --resolution 1280x720 -s tests/shot_duel.gd -- <thư-mục-xuất>
+## Chụp các màn của võ đài: sân, chọn đối thủ, đang đấu, ba chiêu, tạm dừng, kết quả.
+##   godot --path godot --resolution 1280x720 -s tests/shot_duel.gd -- <thư-mục-xuất> --nosave
+
+const STILL := {"ready": 0.4, "pick": 0.3, "tele": 0.3, "wind": 0.42, "wave": 0.5, "storm": 0.95, "pause": 0.3, "result": 0.4}
 
 var main: Node
 var out_dir := "."
-var step := 0
+var names := STILL.keys()
+var at := -1
 var t := 0.0
 
 
@@ -20,52 +23,63 @@ func _shot(n: String) -> void:
 	root.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out_dir, n])
 
 
+func _fight(gap: float) -> void:
+	var d: DuelSim = main.duel
+	d.sel = 2
+	d.press("start")
+	d.foe = d.pos + Vector2(gap, 0)
+	d.delay = 99.0
+
+
+func _set_up(n: String) -> void:
+	var d: DuelSim = main.duel
+	match n:
+		"ready":
+			main.save.persist = false
+			main.village.home.xp = 320
+			d.level = main.village.home.level()
+			main.screen = main.Scr.DUEL
+			d.open_arena()
+		"pick":
+			d.won[0] = true
+			d.sel = 2
+			d.press("pick")
+		"tele":
+			_fight(130.0)
+			d.delay = 0.0
+		"wind":
+			_fight(330.0)
+			d.press("s0")
+		"wave":
+			_fight(200.0)
+			d.press("s1")
+		"storm":
+			_fight(200.0)
+			d.charge = 100
+			d.press("s2")
+		"pause":
+			_fight(250.0)
+			d.press("pause")
+		"result":
+			_fight(150.0)
+			d.ehp = 1
+			d.press("punch")
+
+
 func _process(delta: float) -> bool:
 	t += delta
-	var d: DuelSim = main.duel
-	match step:
-		0:
-			if t > 0.5:
-				main.village.home.xp = 300
-				main.screen = main.Scr.DUEL
-				d.open_pick()
-				d.won[0] = true
-				d.sel = 2
-				step = 1
-				t = 0.0
-		1:
-			if t > 0.3:
-				_shot("d0_pick")
-				d.press("fight")
-				d.next = t + 0.5 + d.t
-				step = 2
-				t = 0.0
-		2:
-			if t > 0.4:
-				_shot("d1_telegraph")
-				step = 3
-				t = 0.0
-		3:
-			if t > 0.9:
-				d.energy = 100
-				d.player = d.enemy - 220.0
-				d.press("s2")
-				step = 4
-				t = 0.0
-		4:
-			if t > 0.75:
-				_shot("d2_storm")
-				step = 5
-				t = 0.0
-		5:
-			if t > 1.6:
-				d.ehp = 1
-				d.player = d.enemy - 160.0
-				d.press("punch")
-				step = 6
-				t = 0.0
-		6:
-			if t > 1.2:
-				_shot("d3_result")
-				quit()
+	if at < 0:
+		if t > 0.5:
+			at = 0
+			t = 0.0
+			_set_up(names[0])
+		return false
+	if t > float(STILL[names[at]]):
+		_shot(names[at])
+		at += 1
+		t = 0.0
+		if at >= names.size():
+			quit()
+			return false
+		_set_up(names[at])
 	return false

@@ -1,0 +1,126 @@
+{
+  "screen": [
+    1280,
+    720
+  ],
+  "joystick": [
+    149,
+    566,
+    100
+  ],
+  "controls": [
+    [
+      959,
+      613,
+      48,
+      "skill0",
+      "Q"
+    ],
+    [
+      1024,
+      502,
+      48,
+      "skill1",
+      "E"
+    ],
+    [
+      1143,
+      422,
+      52,
+      "skill2",
+      "R"
+    ],
+    [
+      1157,
+      592,
+      76,
+      "punch",
+      "J"
+    ],
+    [
+      819,
+      633,
+      40,
+      "guard",
+      "K"
+    ]
+  ],
+  "skills": [
+    {
+      "key": "Q",
+      "id": "wind",
+      "name": "Lướt Gió",
+      "cd": 3,
+      "total": 720,
+      "reach": 215,
+      "hits": [
+        360
+      ],
+      "damage": [
+        0.22
+      ],
+      "frames": 12,
+      "poses": "p0 p1 j0 w0 w2 p2 p3 p3 p3 p4 p5 p0"
+    },
+    {
+      "key": "W",
+      "id": "wave",
+      "name": "Cước Sóng",
+      "cd": 5,
+      "total": 960,
+      "reach": 297,
+      "hits": [
+        480
+      ],
+      "damage": [
+        0.29
+      ],
+      "frames": 16,
+      "poses": "p0 s2 j0 j1 j2 k1 k2 k3 k3 k3 k4 j3 j4 j5 s2 p0"
+    },
+    {
+      "key": "R",
+      "id": "storm",
+      "name": "Bão Lá Vàng",
+      "cd": 0,
+      "total": 1680,
+      "reach": 345,
+      "hits": [
+        600,
+        900,
+        1260
+      ],
+      "damage": [
+        0.12,
+        0.14,
+        0.26
+      ],
+      "frames": 28,
+      "poses": "p0 p1 s2 j0 s4 j0 j1 j2 p1 p2 p3 p4 k1 k2 k3 k3 k4 j3 j2 j4 j4 j5 j5 j5 s3 s2 p5 p0"
+    }
+  ],
+  "foes": [
+    "Dế đồng",
+    "Dế chũi",
+    "Bọ ngựa",
+    "Xén tóc"
+  ],
+  "levels": [
+    3,
+    5,
+    7,
+    10
+  ],
+  "vital": [
+    85,
+    110,
+    135,
+    160
+  ],
+  "moves": [
+    "Phi cước",
+    "Song chưởng",
+    "Quét lá",
+    "Quyền xung kích"
+  ]
+}

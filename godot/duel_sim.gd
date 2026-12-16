@@ -1,336 +1,369 @@
 class_name DuelSim
 extends RefCounted
-## Dế Mèn giao đấu 1 chọi 1: chọn một trong bốn đối thủ, đứng đối mặt, đấm, đá, đỡ đòn, dùng ba
-## chiêu (Q, W, R) rồi nhận thưởng. Luật và số liệu theo bản mẫu của họa sĩ (De_Men_Doi_Thu/game):
-## đối thủ báo đòn trước 0,48 giây, đỡ đòn chỉ còn 2,5% sát thương. Thuần mô phỏng, không đụng đồ
-## họa, nên kiểm thử được. Tọa độ theo hệ 1280 x 720; thời gian tính bằng giây trừ `age` (mili giây).
+## Võ đài Gốc Đa: Dế Mèn đấu 1 chọi 1, đi tự do trên sân, đánh, đỡ, dùng ba chiêu và né vùng đỏ.
+## Luật và số liệu chuyển từ kit của họa sĩ (De_Men_1v1_Kit: arena.js, skills.js). Thuần mô phỏng,
+## không đụng đồ họa, nên kiểm thử được. Tọa độ theo hệ 1280 x 720; thời gian tính bằng giây, riêng
+## `action_ms` và nhịp chiêu tính bằng mili giây.
 ##
-## Khác bản mẫu: không có thang no, khát; sức mạnh của Dế Mèn tính từ cấp ở hang, và thưởng (cỏ,
-## sương, XP) do HomeSim nhận (xem `earn`).
+## Khác kit: máu của Dế Mèn theo cấp ở hang (cấp 5 đúng bằng 120 của kit), thưởng do HomeSim nhận
+## (xem `earn`) và có nút "Về hang".
 
-const POWER := [72, 100, 137, 182]
 const LEVELS := [3, 5, 7, 10]
-## Thưởng khi thắng: [cỏ, sương].
-const LOOT := [[3, 2], [5, 3], [7, 5], [10, 8]]
-const TIME := 30.0
-const WARN := 0.48
-const PUNCH_T := 0.46
-const FLOOR_Y := 490.0
-## Ba chiêu. poses: "p" đấm, "k" đá, "j" nhảy, "s" ngồi, "w" đi, kèm số khung trong bảng 3 x 2.
+const VITAL := [85, 110, 135, 160]
+const TIME := 60.0
+const START_HERO := Vector2(437, 439)
+const START_FOE := Vector2(843, 439)
+## Thời gian vùng đỏ báo trước khi đòn của đối thủ giáng xuống.
+const WARN := 0.68
+## Ba chiêu rồi tới đòn thường (chỉ số 3). poses: "p" đấm, "k" đá, "j" nhảy, "s" ngồi, "w" đi.
 const SKILLS := [
-	{"key": "Q", "id": "wind", "cd": 3.0, "total": 720.0, "reach": 215.0, "hits": [360.0], "damage": [0.22], "dist": 265.0, "ramp": 235.0,
+	{"key": "Q", "id": "wind", "cd": 3.0, "total": 720.0, "range": 185.0, "hits": [360.0], "damage": [0.22], "frames": 12,
 		"poses": "p0 p1 j0 w0 w2 p2 p3 p3 p3 p4 p5 p0"},
-	{"key": "W", "id": "wave", "cd": 5.0, "total": 960.0, "reach": 297.0, "hits": [480.0], "damage": [0.29], "dist": 100.0, "ramp": 350.0,
+	{"key": "E", "id": "wave", "cd": 5.0, "total": 960.0, "range": 269.0, "hits": [480.0], "damage": [0.29], "frames": 16,
 		"poses": "p0 s2 j0 j1 j2 k1 k2 k3 k3 k3 k4 j3 j4 j5 s2 p0"},
-	{"key": "R", "id": "storm", "cd": 0.0, "total": 1680.0, "reach": 345.0, "hits": [600.0, 900.0, 1260.0], "damage": [0.12, 0.14, 0.26], "dist": 185.0, "ramp": 440.0,
+	{"key": "R", "id": "storm", "cd": 0.0, "total": 1680.0, "range": 315.0, "hits": [600.0, 900.0, 1260.0], "damage": [0.12, 0.14, 0.26], "frames": 28,
 		"poses": "p0 p1 s2 j0 s4 j0 j1 j2 p1 p2 p3 p4 k1 k2 k3 k3 k4 j3 j2 j4 j4 j5 j5 j5 s3 s2 p5 p0"},
+	{"key": "J", "id": "punch", "cd": 0.43, "total": 420.0, "range": 171.0, "hits": [208.0], "damage": [0.11], "frames": 0, "poses": ""},
 ]
-## Hoạt ảnh của đối thủ: khung, thời lượng (ms), lặp.
-const CLIPS := {
-	"idle": {"frames": [0, 1], "ms": [620, 390]},
-	"walk": {"frames": [2, 3, 1, 0], "ms": [130, 105, 90, 90]},
-	"victory": {"frames": [0, 4, 11, 0, 11], "ms": [110, 175, 520, 145, 620]},
-}
 
-## "pick" chọn đối thủ, "fight" đang đấu, "result" kết quả.
-var page := "pick"
-var sel := 1
-var practice := false
+## "ready" đứng ở sân, "pick" chọn đối thủ, "help" cách chơi, "fight" đang đấu, "pause", "result".
+var page := "ready"
+var sel := 0
 var level := 1
 ## Đã thắng đối thủ nào (huy hiệu). Do bên ngoài nạp từ file lưu.
 var won: Array[bool] = [false, false, false, false]
+
 var t := 0.0
-var player := 375.0
-var enemy := 900.0
+var clock := TIME
+var pos := START_HERO
+var foe := START_FOE
 var hp := 1
+var hp_max := 1
 var ehp := 1
-var energy := 0
-var cd: Array[float] = [0.0, 0.0, 0.0]
-## Chiêu đang tung (-1: không), thời gian đã tung (ms), chỗ đứng lúc bắt đầu.
-var sp := -1
-var age := 0.0
-var origin := 0.0
-var atk := ""
-var strike := 0.0
-var hit := 0.0
-var recoil := 0.0
-var delay := 0.0
-var next := 0.0
-var secs := TIME
-var moving := 0
-## "win", "lose" hoặc "time".
-var summary := ""
-## Thưởng của trận vừa xong: [cỏ, sương, thắng lần đầu].
-var earn: Array = [0, 0, false]
+var ehp_max := 1
+## Nộ (0..100) cho chiêu cuối và thể lực (0..100) để đỡ đòn.
+var charge := 0
+var energy := 100.0
+var cd: Array[float] = [0.0, 0.0, 0.0, 0.0]
+## Đòn đang ra: chỉ số trong SKILLS, -1 là không.
+var action := -1
+var action_ms := 0.0
+var combo := 0
+var guard := false
+var walking := false
+var foe_walking := false
+var hurt_until := 0.0
+var foe_hurt_until := 0.0
+## Vùng đỏ của đối thủ: {pos, r, age, done}; rỗng là chưa ra đòn.
+var zone := {}
+var delay := 1.0
+var shield := 0.0
+## Chữ sát thương đang bay: {pos, t, n, foe}.
+var fx: Array[Dictionary] = []
+var won_fight := false
 var msg := ""
 var msg_until := 0.0
-## pick, fight, result, home, win, lose, hit, swing, special, level (cho âm thanh và hiệu ứng).
+## Thưởng của trận vừa xong: [cỏ, sương, thắng lần đầu].
+var earn: Array = [0, 0, false]
+## Kho sau khi nhận thưởng: cỏ, sương, sức chứa, phần thực nhận (do bên ngoài điền).
+var stock := {"grass": 0, "dew": 0, "cap": 0, "got_grass": 0, "got_dew": 0}
+## click, fight, swing, hit, hurt, win, lose, home (cho âm thanh và chuyển màn).
 var events: Array[String] = []
 
 
-func my_power() -> int:
-	return 30 + 24 * level
+static func hp_of(lv: int) -> int:
+	return 70 + 10 * lv
 
 
-func open_pick() -> void:
-	page = "pick"
-	practice = false
+## Thưởng khi thắng đối thủ i: [cỏ, sương].
+static func loot(i: int) -> Array:
+	return [3 + i * 2, 2 + i * 2]
 
 
-func tell(key: String) -> void:
+static func difficulty_of(i: int, lv: int) -> String:
+	var diff: int = int(LEVELS[i]) - lv
+	if diff < 0:
+		return "duel_easy"
+	if diff <= 1:
+		return "duel_fair"
+	if diff <= 3:
+		return "duel_hard"
+	return "duel_vhard"
+
+
+## Vào võ đài: chọn sẵn đối thủ đầu tiên chưa thắng.
+func open_arena() -> void:
+	var first := won.find(false)
+	if first >= 0:
+		sel = first
+	_reset("ready")
+
+
+func _reset(p: String) -> void:
+	page = p
+	t = 0.0
+	clock = TIME
+	pos = START_HERO
+	foe = START_FOE
+	hp_max = hp_of(level)
+	hp = hp_max
+	ehp_max = VITAL[sel]
+	ehp = ehp_max
+	charge = 0
+	energy = 100.0
+	cd = [0.0, 0.0, 0.0, 0.0]
+	action = -1
+	action_ms = 0.0
+	combo = 0
+	guard = false
+	walking = false
+	foe_walking = false
+	hurt_until = 0.0
+	foe_hurt_until = 0.0
+	zone = {}
+	delay = 1.0
+	shield = 0.0
+	fx.clear()
+	won_fight = false
+	msg_until = 0.0
+
+
+func dist() -> float:
+	return Vector2(foe.x - pos.x, (foe.y - pos.y) * 1.45).length()
+
+
+func tell(key: String, secs: float = 1.0) -> void:
 	msg = key
-	msg_until = t + 2.0
+	msg_until = t + secs
 
 
+## Nút bấm: ready, pick, help, start, pause, resume, home, r0..r3, s0..s2, punch.
 func press(k: String) -> void:
-	if k.begins_with("r") and k.length() == 2 and k[1] >= "0" and k[1] <= "3" and page == "pick":
-		sel = int(k[1])
-		events.append("click")
-		return
 	match k:
-		"home":
-			events.append("home")
-		"pick", "leave":
-			practice = false
-			page = "pick"
+		"r0", "r1", "r2", "r3":
+			if page == "pick":
+				sel = int(k[1])
+				_reset("ready")
+				events.append("click")
+		"ready", "pick", "help":
+			_reset(k)
 			events.append("click")
-		"swap":
-			if practice and page == "fight":
-				sel = (sel + 1) % 4
-				ehp = POWER[sel]
-				sp = -1
-				recoil = 0.0
-				player = 440.0
-				enemy = 780.0
-		"fight":
-			_begin(false)
-		"practice":
-			_begin(true)
-		"s0", "s1", "s2":
+		"start":
+			_reset("fight")
+			events.append("fight")
+		"pause":
 			if page == "fight":
-				special(int(k[1]))
-		"punch", "kick":
-			if page == "fight" and sp < 0 and delay <= 0.0 and strike <= 0.0 and not _guarding_key:
-				atk = k
-				strike = PUNCH_T
-				events.append("swing")
+				page = "pause"
+				events.append("click")
+		"resume":
+			if page == "pause":
+				page = "fight"
+				events.append("click")
+		"home":
+			page = "ready"
+			events.append("home")
+		"s0", "s1", "s2":
+			cast(int(k[1]))
+		"punch":
+			cast(3)
 
 
-## Nút Đỡ đòn đang giữ (do bên ngoài đặt trước khi gọi press/step).
-var _guarding_key := false
-
-
-func _begin(is_practice: bool) -> void:
-	practice = is_practice
-	page = "fight"
-	energy = 100 if practice else 0
-	sp = -1
-	delay = 0.0
-	recoil = 0.0
-	cd = [0.0, 0.0, 0.0]
-	player = 375.0
-	enemy = 900.0
-	hp = my_power()
-	ehp = POWER[sel]
-	next = t + 2.0
-	secs = TIME
-	strike = 0.0
-	hit = 0.0
-	moving = 0
-	if practice:
-		player = 440.0
-		enemy = 780.0
-	events.append("fight")
-
-
-func special(i: int) -> void:
-	if sp >= 0 or strike > 0.0 or cd[i] > 0.0 or delay > 0.0:
+func cast(i: int) -> void:
+	if page != "fight" or action >= 0 or guard or cd[i] > 0.0:
 		return
-	if i == 2 and energy < 100:
+	if i == 2 and charge < 100:
 		tell("duel_need_energy")
 		return
-	sp = i
-	age = 0.0
-	origin = player
-	cd[i] = 0.0 if practice else float(SKILLS[i]["cd"])
-	if i == 2 and not practice:
-		energy = 0
-	events.append("special")
+	if i == 2:
+		charge = 0
+	action = i
+	action_ms = 0.0
+	cd[i] = float(SKILLS[i]["cd"])
+	if i == 3:
+		combo += 1
+	events.append("swing")
 
 
-func connect_hit(dmg: float, e: int) -> void:
-	ehp = maxi(0, ehp - int(round(float(my_power()) * dmg)))
-	energy = mini(100, energy + e)
-	recoil = 0.18
-	events.append("hit")
-	if ehp == 0:
-		if practice:
-			ehp = POWER[sel]
-		else:
-			delay = 0.6
+func _hit(on_foe: bool, amount: float) -> void:
+	var k := 1.0
+	if on_foe and shield > 0.0:
+		k = 0.33
+	elif not on_foe and guard:
+		k = 0.22
+	var n := ceili(amount * k - 0.0001)
+	if on_foe:
+		ehp = maxi(0, ehp - n)
+		foe_hurt_until = t + 0.145
+		if action != 2:
+			charge = mini(100, charge + 25)
+		events.append("hit")
+	else:
+		hp = maxi(0, hp - n)
+		hurt_until = t + 0.145
+		events.append("hurt")
+	var at := foe if on_foe else pos
+	fx.append({"pos": at + Vector2(0, -125), "t": t, "n": n, "foe": on_foe})
 
 
-func guarding(held: Dictionary) -> bool:
-	return bool(held.get("guard", false)) and sp < 0 and strike <= 0.0
-
-
-func finish(win: bool) -> void:
-	var first := win and not won[sel]
-	summary = "win" if win else ("lose" if hp <= 0 else "time")
-	earn = [LOOT[sel][0], LOOT[sel][1], first] if win else [0, 0, false]
+func _finish() -> void:
+	won_fight = ehp <= 0
+	var first := won_fight and not won[sel]
+	earn = [loot(sel)[0], loot(sel)[1], first] if won_fight else [0, 0, false]
 	if first:
 		won[sel] = true
 	page = "result"
-	events.append("win" if win else "lose")
+	zone = {}
+	action = -1
+	guard = false
+	fx.clear()
+	events.append("win" if won_fight else "lose")
 
 
-func _clamp(v: float, lo: float, hi: float) -> float:
-	return maxf(lo, minf(v, hi))
+func result_key() -> String:
+	if won_fight:
+		return "duel_r_win"
+	return "duel_r_time" if clock <= 0.0 else "duel_r_lose"
 
 
-## Một bước mô phỏng. held: left, right, guard.
+func _limit(p: Vector2) -> Vector2:
+	var y := clampf(p.y, 370.0, 534.0)
+	var margin := 185.0 + maxf(0.0, y - 380.0) * 1.04
+	return Vector2(clampf(p.x, margin, minf(1000.0, 1280.0 - margin)), y)
+
+
+## Một bước mô phỏng. held: dir (Vector2 từ cần hoặc phím), punch, guard.
 func step(dt: float, held: Dictionary) -> void:
 	events.clear()
-	t += dt
-	_guarding_key = bool(held.get("guard", false))
+	if page == "ready":
+		t += dt
 	if page != "fight":
 		return
-	if not practice and ehp > 0 and delay <= 0.0:
-		secs -= dt
-		if secs <= 0.0:
-			finish(false)
-			return
-	recoil = maxf(0.0, recoil - dt)
-	if delay > 0.0:
-		delay -= dt
-		if delay <= 0.0 and sp < 0:
-			finish(true)
-			return
-	if ehp == 0 and sp < 0 and delay <= 0.0:
-		finish(true)
-		return
-	for i in 3:
+	clock = maxf(0.0, clock - dt)
+	t += dt
+	for i in 4:
 		cd[i] = maxf(0.0, cd[i] - dt)
-	if sp >= 0:
-		var a: Dictionary = SKILLS[sp]
-		var old := age
-		age += dt * 1000.0
-		var u := _clamp((age - 100.0) / float(a["ramp"]), 0.0, 1.0)
-		player = minf(enemy - 147.0, origin + float(a["dist"]) * u * u * (3.0 - 2.0 * u))
-		var hits: Array = a["hits"]
-		for i in hits.size():
-			var at: float = hits[i]
-			if old < at and age >= at and ehp > 0 and enemy - player <= float(a["reach"]):
-				connect_hit(float((a["damage"] as Array)[i]), 0 if sp == 2 else 30)
-		if age >= float(a["total"]):
-			if ehp == 0:
-				finish(true)
-				return
-			sp = -1
-			if practice:
-				player = 440.0
-				enemy = 780.0
-				ehp = POWER[sel]
-	moving = 0 if sp >= 0 else int(held.get("right", false)) - int(held.get("left", false))
-	player = _clamp(player + float(moving) * dt * 360.0, 112.0, enemy - 138.0)
-	if not practice:
-		var pull := -1.0 if enemy - player > 174.0 else 0.0
-		enemy = _clamp(enemy + pull * dt * (105.0 + float(POWER[sel]) * 0.55), player + 138.0, 1150.0)
-	if strike > 0.23 and strike - dt <= 0.23 and enemy - player <= (246.0 if atk == "kick" else 206.0):
-		connect_hit(0.14 if atk == "kick" else 0.16, 25)
-		enemy = minf(1115.0, enemy + 19.0)
-	strike -= dt
-	hit -= dt
-	if not practice and ehp > 0 and t >= next:
-		var shielded := sp == 2 or (sp == 1 and age > 270.0 and age < 680.0)
-		if not shielded and enemy - player < 265.0:
-			hit = 0.22
-			var k := 0.025 if guarding(held) else 0.21
-			hp = maxi(0, hp - int(round(float(POWER[sel]) * k)))
-			events.append("hurt")
-		next = t + 1.75 - float(POWER[sel]) * 0.003
-		if hp == 0:
-			finish(false)
+	while not fx.is_empty() and t - float(fx[0]["t"]) >= 0.6:
+		fx.pop_front()
+	var hold_guard: bool = held.get("guard", false)
+	guard = hold_guard and energy > 0.0 and action < 0
+	energy = clampf(energy + dt * (-32.0 if guard else (0.0 if hold_guard else 22.0)), 0.0, 100.0)
+	if held.get("punch", false):
+		cast(3)
+	_move_hero(dt, held.get("dir", Vector2.ZERO))
+	if action >= 0:
+		_step_action(dt)
+	if ehp <= 0:
+		_finish()
+		return
+	_step_foe(dt)
+	if hp <= 0 or clock <= 0.0:
+		_finish()
+
+
+func _move_hero(dt: float, dir: Vector2) -> void:
+	walking = action < 0 and dir != Vector2.ZERO
+	if not walking:
+		return
+	var d := dir / maxf(1.0, dir.length())
+	pos = _limit(pos + d * dt * (Vector2(125, 93) if guard else Vector2(329, 245)))
+
+
+func _step_action(dt: float) -> void:
+	var a: Dictionary = SKILLS[action]
+	var last := action_ms
+	action_ms += dt * 1000.0
+	# Lướt Gió: lao tới trước khi trúng.
+	if action == 0 and action_ms <= 360.0 and dist() > 128.0:
+		pos = _limit(pos + (foe - pos) * minf(1.0, dt * 825.0 / dist()))
+	var hits: Array = a["hits"]
+	for j in hits.size():
+		var at: float = hits[j]
+		if last < at and action_ms >= at and dist() <= float(a["range"]):
+			_hit(true, 100.0 * float((a["damage"] as Array)[j]))
+	if action_ms >= float(a["total"]):
+		action = -1
+
+
+func _step_foe(dt: float) -> void:
+	delay -= dt
+	shield = maxf(0.0, shield - dt)
+	foe_walking = false
+	if not zone.is_empty():
+		zone["age"] = float(zone["age"]) + dt
+		if float(zone["age"]) >= WARN and not bool(zone["done"]):
+			zone["done"] = true
+			var c: Vector2 = zone["pos"]
+			if Vector2(pos.x - c.x, (pos.y - c.y) * 1.45).length() <= float(zone["r"]):
+				_hit(false, 14.0 + float(sel) * 5.0)
+		if float(zone["age"]) >= 1.0:
+			zone = {}
+			delay = 1.5 - float(sel) * 0.18
+			shield = 0.36
+	elif dist() > 142.0:
+		foe_walking = true
+		foe = _limit(foe + (pos - foe) * (dt * (133.0 + float(sel) * 23.0) / dist()))
+	elif delay <= 0.0:
+		zone = {"pos": pos, "r": 99.0 + float(sel) * 8.0, "age": 0.0, "done": false}
+	# Hai bên không đứng chồng lên nhau.
+	var d := dist()
+	if d < 96.0:
+		var dd := d if d > 0.0 else 1.0
+		var gap := foe.x - pos.x
+		foe.x += (gap if gap != 0.0 else 1.0) / dd * (96.0 - dd) * 0.5
+		gap = pos.x - foe.x
+		pos.x += (gap if gap != 0.0 else -1.0) / dd * (96.0 - dd) * 0.5
+		foe = _limit(foe)
+		pos = _limit(pos)
 
 
 # ---------------------------------------------------------------- tạo dáng để vẽ
 
-## Khung hình của một đoạn hoạt ảnh của đối thủ sau `ms` mili giây.
-static func clip_frame(key: String, ms: float) -> int:
-	var c: Dictionary = CLIPS[key]
-	var arr: Array = c["ms"]
-	var total := 0.0
-	for m in arr:
-		total += float(m)
-	var at := fposmod(ms, total)
-	var n := 0
-	while n < arr.size() - 1 and at >= float(arr[n]):
-		at -= float(arr[n])
-		n += 1
-	return int((c["frames"] as Array)[n])
+## Cả hai quay mặt vào nhau: đúng khi Dế Mèn đứng bên phải đối thủ.
+func flipped() -> bool:
+	return pos.x > foe.x
 
 
-## Khung của đối thủ: [khung, dịch ngang, dịch dọc] để vẽ ở (enemy, FLOOR_Y).
-func rival_pose() -> Array:
-	var warn := next - t
-	var f := 0
-	if ehp == 0:
-		f = 10
-	elif recoil > 0.0:
-		f = 9
-	elif practice:
-		f = clip_frame("idle", t * 1000.0)
-	elif hit > 0.0:
-		f = 6 if hit > 0.09 else 7
-	elif warn < WARN:
-		f = 4 if warn > 0.17 else 5
-	elif enemy - player > 174.0:
-		f = clip_frame("walk", t * 1000.0)
-	else:
-		f = clip_frame("idle", t * 1000.0)
-	var dx := 0.0
-	match f:
-		6:
-			dx = -51.0
-		7:
-			dx = -24.0
-		5:
-			dx = -15.0
-	return [f, dx + recoil * 115.0, -recoil * 95.0]
+## Khung trong bảng 4 x 3 của đối thủ.
+func foe_frame() -> int:
+	if won_fight and page == "result":
+		return 10
+	if foe_hurt_until > t:
+		return 9
+	if shield > 0.0:
+		return 8
+	if not zone.is_empty():
+		var age: float = zone["age"]
+		if age < 0.38:
+			return 4
+		if age < WARN:
+			return 5
+		return 6 if age < 0.82 else 7
+	if foe_walking:
+		return [2, 3, 1, 0][int(floor(t * 9.0)) % 4]
+	return 1 if sin(t * 4.0) > 0.4 else 0
 
 
-## Dáng của Dế Mèn khi không tung chiêu: [bảng ("punch_right", ...), khung].
-func hero_pose(held: Dictionary) -> Array:
-	if strike > 0.0:
-		return ["%s_right" % atk, mini(5, int(floor((PUNCH_T - strike) * 13.0)))]
-	if guarding(held):
+## Dáng của Dế Mèn khi không tung chiêu: [bảng, khung].
+func hero_pose() -> Array:
+	if guard:
 		return ["sit_right", 4]
-	if moving != 0:
-		return ["walk_right", int(floor(t * 10.0)) % 6]
+	if action == 3:
+		return ["kick_right" if combo % 2 == 0 else "punch_right", mini(5, int(floor(action_ms / 70.0)))]
+	if walking:
+		return ["walk_right", int(floor(t * 12.0)) % 6]
 	return ["punch_right", 0]
 
 
-## Dáng của Dế Mèn khi đang tung chiêu: [bảng, khung, độ nhảy lên (px)].
+## Dáng của Dế Mèn khi đang tung chiêu 0..2: [bảng, khung, độ nhảy lên (px của kit)].
 func skill_pose() -> Array:
-	var d: Dictionary = SKILLS[sp]
-	var u := _clamp(age / float(d["total"]), 0.0, 0.99999)
+	var d: Dictionary = SKILLS[action]
+	var u := clampf(action_ms / float(d["total"]), 0.0, 0.99999)
 	var poses := String(d["poses"]).split(" ")
-	var tok: String = poses[mini(int(floor(u * float(poses.size()))), poses.size() - 1)]
+	var tok: String = poses[mini(int(floor(u * float(d["frames"]))), poses.size() - 1)]
 	var sheet: String = {"p": "punch", "k": "kick", "j": "jump", "s": "sit", "w": "walk"}[tok[0]]
 	var lift := 0.0
-	if sp == 1:
+	if action == 1:
 		lift = maxf(0.0, 1.0 - pow((u - 0.506) / 0.30, 2.0)) * 95.0
-	elif sp == 2:
+	elif action == 2:
 		lift = maxf(0.0, 1.0 - pow((u - 0.477) / 0.253, 2.0)) * 104.0
 	return ["%s_right" % sheet, int(tok.substr(1)), lift]
-
-
-func difficulty() -> String:
-	var r := float(POWER[sel]) / float(my_power())
-	if r > 1.55:
-		return "duel_vhard"
-	if r > 1.15:
-		return "duel_hard"
-	if r < 0.9:
-		return "duel_easy"
-	return "duel_fair"

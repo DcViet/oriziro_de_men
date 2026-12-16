@@ -73,18 +73,21 @@ func _process(delta: float) -> bool:
 		7:
 			_shot("07_phong_nhac")
 			main.duel.won.assign([true, false, false, false])
-			d.open_pick()
 			main.screen = main.Scr.DUEL
+			d.level = v.home.level()
+			d.open_arena()
+			d.press("pick")
 			_go(8)
 		8:
 			_shot("08_dau_chon_doi_thu")
-			d.press("fight")
-			d.next = d.t + 0.4
-			_go(9, 1.0)
+			d.press("r1")
+			d.press("start")
+			d.foe = d.pos + Vector2(130, 0)
+			d.delay = 0.0
+			_go(9, 0.3)
 		9:
 			_shot("09_dau_tran")
 			d.ehp = 1
-			d.player = d.enemy - 160.0
 			d.press("punch")
 			_go(10, 1.2)
 		10:

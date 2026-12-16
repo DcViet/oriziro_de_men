@@ -553,111 +553,147 @@ func _test_home() -> void:
 
 
 func _test_duel() -> void:
-	for n in ["anim0", "anim1", "anim2", "anim3", "r0", "r1", "r2", "r3"]:
-		_check(ResourceLoader.exists("res://art/duel/%s.webp" % n), "có ảnh đối thủ %s" % n)
-	for n in ["skill0", "skill1", "skill2"]:
-		_check(ResourceLoader.exists("res://art/duel/%s.png" % n), "có icon chiêu %s" % n)
-	_check(DuelSim.clip_frame("idle", 0.0) == 0 and DuelSim.clip_frame("idle", 700.0) == 1 and DuelSim.clip_frame("idle", 1010.0) == 0, "hoạt ảnh thủ thế lặp 0, 1")
-	_check(DuelSim.clip_frame("walk", 0.0) == 2 and DuelSim.clip_frame("walk", 140.0) == 3, "hoạt ảnh đi")
+	for n in ["arena", "anim0", "anim1", "anim2", "anim3", "r0", "r1", "r2", "r3", "i0", "i1", "i3"]:
+		_check(ResourceLoader.exists("res://art/duel/%s.webp" % n), "có ảnh võ đài %s" % n)
+	for n in ["skill0", "skill1", "skill2", "punch"]:
+		_check(ResourceLoader.exists("res://art/duel/%s.png" % n), "có icon nút %s" % n)
 
+	var idle := {"dir": Vector2.ZERO, "punch": false, "guard": false}
 	var d := DuelSim.new()
 	d.level = 5
-	_check(d.my_power() == 150, "sức mạnh cấp 5 là 150")
+	d.open_arena()
+	_check(d.page == "ready" and d.sel == 0, "vào võ đài, chọn sẵn đối thủ chưa thắng")
+	d.press("pick")
 	d.press("r2")
-	_check(d.sel == 2 and d.page == "pick", "chọn đối thủ thứ ba")
-	d.press("fight")
-	_check(d.page == "fight" and d.hp == 150 and d.ehp == 137 and d.secs == 30.0, "vào trận: máu, giờ")
-	var held := {"left": false, "right": false, "guard": false}
-	# Đối thủ tiến lại gần, tới giờ thì đánh trúng khi không đỡ.
+	_check(d.sel == 2 and d.page == "ready" and d.ehp == 135, "chọn Bọ ngựa 135 máu")
+	d.won = [true, true, false, false]
+	d.open_arena()
+	_check(d.sel == 2, "bỏ qua đối thủ đã thắng")
+	d.press("start")
+	_check(d.page == "fight" and d.hp == 120 and d.clock == 60.0 and d.charge == 0, "cấp 5 vào trận: 120 máu, 60 giây, nộ 0")
+	_check(DuelSim.hp_of(1) == 80 and DuelSim.hp_of(10) == 170, "máu Dế Mèn theo cấp")
+	_check(DuelSim.difficulty_of(0, 5) == "duel_easy" and DuelSim.difficulty_of(1, 5) == "duel_fair" and DuelSim.difficulty_of(2, 5) == "duel_hard" and DuelSim.difficulty_of(3, 5) == "duel_vhard", "độ khó ở cấp 5 đúng như kit")
+
+	# Đứng yên: đối thủ tiến lại, hiện vùng đỏ rồi đánh trúng.
 	var el := 0.0
-	var hp0 := d.hp
-	while el < 6.0 and d.hp == hp0 and d.page == "fight":
-		d.step(DT, held)
+	while el < 8.0 and d.zone.is_empty():
+		d.step(DT, idle)
 		el += DT
-	_check(d.hp < hp0, "đứng yên thì bị đánh trúng (máu %d)" % d.hp)
-	_check(hp0 - d.hp == int(round(137 * 0.21)), "sát thương 21 phần trăm sức mạnh đối thủ (%d)" % (hp0 - d.hp))
-	# Đỡ đòn chỉ còn 2,5 phần trăm.
+	_check(not d.zone.is_empty() and d.hp == 120, "đối thủ báo đòn bằng vùng đỏ trước khi đánh")
+	while el < 8.0 and d.hp == 120:
+		d.step(DT, idle)
+		el += DT
+	_check(120 - d.hp == 24, "đứng trong vùng đỏ mất 24 máu (%d)" % (120 - d.hp))
+
+	# Chạy ra khỏi vùng đỏ thì không mất máu.
 	d = DuelSim.new()
 	d.level = 5
-	d.sel = 1
-	d.press("fight")
-	held["guard"] = true
+	d.sel = 0
+	d.press("start")
 	el = 0.0
-	hp0 = d.hp
-	while el < 6.0 and d.hp == hp0:
-		d.step(DT, held)
+	while el < 8.0 and d.zone.is_empty():
+		d.step(DT, idle)
 		el += DT
-	_check(hp0 - d.hp == int(round(100 * 0.025)), "đỡ đòn: mất %d máu" % (hp0 - d.hp))
-	held["guard"] = false
-	# Đấm trúng khi sát nhau thì tích năng lượng.
+	while el < 10.0 and not d.zone.is_empty():
+		d.step(DT, {"dir": Vector2(-1, 0), "punch": false, "guard": false})
+		el += DT
+	_check(d.hp == 120, "né vùng đỏ thì không mất máu (%d)" % d.hp)
+
+	# Đỡ đòn: còn 22 phần trăm sát thương, tốn thể lực.
 	d = DuelSim.new()
 	d.level = 5
-	d.press("fight")
-	d.next = 99.0
-	d.player = 500.0
-	d.enemy = 640.0
-	d.step(DT, held)
-	d.press("punch")
-	_check(d.strike > 0.0, "bắt đầu đấm")
+	d.sel = 0
+	d.press("start")
+	d.foe = d.pos + Vector2(130, 0)
+	d.delay = 0.0
 	el = 0.0
-	while el < 0.5:
-		d.step(DT, held)
+	while el < 2.0 and d.hp == 120:
+		d.step(DT, {"dir": Vector2.ZERO, "punch": false, "guard": true})
 		el += DT
-	_check(d.ehp < DuelSim.POWER[d.sel], "đấm trúng: máu đối thủ giảm còn %d" % d.ehp)
-	_check(d.energy == 25, "đấm trúng tích 25 năng lượng")
-	# Bão Lá Vàng cần đủ 100 năng lượng ngoài chế độ tập.
-	var f := DuelSim.new()
-	f.level = 5
-	f.press("fight")
-	f.press("s2")
-	_check(f.sp == -1 and f.msg == "duel_need_energy", "chưa đủ năng lượng thì không tung chiêu cuối")
-	f.energy = 100
-	f.player = f.enemy - 200.0
-	f.press("s2")
-	_check(f.sp == 2 and f.energy == 0, "đủ năng lượng tung chiêu cuối")
-	var before := f.ehp
+	_check(120 - d.hp == 4 and d.energy < 100.0, "đỡ đòn chỉ mất 4 máu, tốn thể lực")
+
+	# Giữ nút đấm: đấm liên tiếp, trúng thì tích nộ.
+	d = DuelSim.new()
+	d.level = 5
+	d.press("start")
+	d.foe = d.pos + Vector2(150, 0)
+	d.delay = 99.0
+	var punch := {"dir": Vector2.ZERO, "punch": true, "guard": false}
 	el = 0.0
-	while f.sp == 2 and el < 3.0 and f.page == "fight":
-		f.step(DT, held)
+	while el < 1.0:
+		d.step(DT, punch)
 		el += DT
-	_check(f.ehp < before, "chiêu cuối gây sát thương (%d -> %d)" % [before, f.ehp])
-	# Hạ gục đối thủ thì thắng, nhận thưởng, huy hiệu lần đầu.
+	_check(d.combo >= 2 and d.ehp == 85 - 11 * 2 and d.charge == 50, "giữ J đấm liên tiếp (%d đòn, máu %d, nộ %d)" % [d.combo, d.ehp, d.charge])
+
+	# Đi trên sân: cần điều khiển, không ra khỏi võ đài.
+	d = DuelSim.new()
+	d.level = 5
+	d.press("start")
+	d.delay = 99.0
+	el = 0.0
+	while el < 2.0:
+		d.step(DT, {"dir": Vector2(-1, -1), "punch": false, "guard": false})
+		el += DT
+	_check(is_equal_approx(d.pos.y, 370.0) and d.pos.x >= 185.0 and d.pos.x < 260.0, "đi được lên xuống, dừng ở mép sân (%s)" % d.pos)
+
+	# Bão Lá Vàng cần đủ 100 nộ; Lướt Gió lao tới và có hồi chiêu.
+	d = DuelSim.new()
+	d.level = 5
+	d.press("start")
+	d.delay = 99.0
+	d.press("s2")
+	_check(d.action == -1 and d.msg == "duel_need_energy", "chưa đủ nộ thì không tung chiêu cuối")
+	d.charge = 100
+	d.foe = d.pos + Vector2(200, 0)
+	d.press("s2")
+	_check(d.action == 2 and d.charge == 0, "đủ nộ tung chiêu cuối")
+	el = 0.0
+	while d.action == 2 and el < 3.0:
+		d.step(DT, idle)
+		el += DT
+	_check(d.ehp < 85, "chiêu cuối gây sát thương (%d)" % d.ehp)
+	d.foe = d.pos + Vector2(320, 0)
+	var x0 := d.pos.x
+	d.ehp = 85
+	d.press("s0")
+	el = 0.0
+	while el < 0.45:
+		d.step(DT, idle)
+		el += DT
+	_check(d.pos.x > x0 + 60.0 and d.ehp == 63 and d.cd[0] > 2.0, "Lướt Gió lao tới, trúng 22, hồi 3 giây (máu %d)" % d.ehp)
+
+	# Tạm dừng thì đồng hồ đứng.
+	d.press("pause")
+	var c0 := d.clock
+	d.step(0.5, idle)
+	_check(d.page == "pause" and d.clock == c0, "tạm dừng thì đồng hồ đứng")
+	d.press("resume")
+	_check(d.page == "fight", "tiếp tục trận")
+
+	# Hạ gục thì thắng, thưởng theo đối thủ, huy hiệu lần đầu.
 	var w := DuelSim.new()
-	w.level = 10
-	w.sel = 0
-	w.press("fight")
-	w.ehp = 1
-	w.player = w.enemy - 160.0
-	w.step(DT, held)
-	w.press("punch")
-	el = 0.0
-	while w.page == "fight" and el < 3.0:
-		w.step(DT, held)
-		el += DT
-	_check(w.page == "result" and w.summary == "win", "hạ gục đối thủ thì thắng (%s)" % w.summary)
-	_check(w.earn[0] == 3 and w.earn[1] == 2 and w.earn[2] == true and w.won[0], "thưởng cỏ, sương và huy hiệu lần đầu")
-	w.press("pick")
-	w.press("fight")
-	w.ehp = 1
-	w.player = w.enemy - 160.0
-	w.step(DT, held)
-	w.press("punch")
-	el = 0.0
-	while w.page == "fight" and el < 3.0:
-		w.step(DT, held)
-		el += DT
-	_check(w.earn[2] == false, "thắng lần hai không có thưởng lần đầu")
-	# Hết giờ thì thua, không thưởng.
+	w.level = 5
+	for round_i in 2:
+		w.sel = 1
+		w.press("start")
+		w.foe = w.pos + Vector2(150, 0)
+		w.ehp = 1
+		w.press("punch")
+		el = 0.0
+		while w.page == "fight" and el < 2.0:
+			w.step(DT, idle)
+			el += DT
+		_check(w.page == "result" and w.won_fight and w.result_key() == "duel_r_win", "hạ gục đối thủ thì thắng (lượt %d)" % round_i)
+		_check(w.earn[0] == 5 and w.earn[1] == 4 and w.earn[2] == (round_i == 0) and w.won[1], "thưởng cỏ, sương, huy hiệu chỉ lần đầu (lượt %d)" % round_i)
+
+	# Hết giờ thì không có thưởng.
 	var o := DuelSim.new()
-	o.level = 10
-	o.sel = 0
-	o.press("fight")
-	o.player = 112.0
-	o.enemy = 1100.0
-	o.secs = 0.05
-	o.next = 99.0
-	o.step(0.1, held)
-	_check(o.page == "result" and o.summary == "time" and o.earn[0] == 0, "hết giờ không có thưởng")
+	o.level = 5
+	o.press("start")
+	o.clock = 0.05
+	o.step(0.1, idle)
+	_check(o.page == "result" and o.result_key() == "duel_r_time" and o.earn[0] == 0, "hết giờ không có thưởng")
+
 	# Thưởng vào kho hang.
 	var hm := HomeSim.new()
 	hm.reward_duel(3, 2, true)

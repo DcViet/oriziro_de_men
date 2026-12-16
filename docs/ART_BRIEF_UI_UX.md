@@ -23,8 +23,9 @@ flowchart TD
     H -- "nút túi" --> BG["Túi đồ [05]"]
     H -- "nút tạm dừng" --> P["Tạm dừng [06]"]
     H <-- "đi bộ giữa các phòng" --> R["Phòng nhạc [07], xưởng may,<br/>đồi cỏ, hầm đèn"]
-    H -- "đứng ở chỗ đối thủ, bấm bàn tay" --> D1["Giao đấu: chọn đối thủ [08]"]
-    D1 --> D2["Trận đấu [09]"] --> D3["Kết quả đấu [10]"] --> H
+    H -- "đứng ở chỗ đối thủ, bấm bàn tay" --> D0["Võ đài Gốc Đa: sân, cách chơi"]
+    D0 <--> D1["Chọn đối thủ [08]"]
+    D0 --> D2["Trận đấu [09], tạm dừng"] --> D3["Kết quả đấu [10]"] --> H
     H -- "đứng ở cửa ra, bấm bàn tay" --> C1["Bản đồ chương [11]"]
     C1 --> C2["Giới thiệu chương [12]"] --> C3["Chạy [13]"]
     C3 -- "tạm dừng" --> C4["Tạm dừng chạy [14]"]
@@ -36,12 +37,14 @@ Chữ trong ngoặc vuông là số ảnh trong `docs/reference/screens/`. Mục
 
 ## 3. Hiện trạng: cái nào đã đúng phong cách, cái nào còn tạm
 
-Phong cách đã chốt qua bộ **Làng Dế** và **Hang của tôi**: tranh gouache ấm, **khung viên thuốc xanh đêm `#202335` viền vàng `#e7b762`**, nút tròn viền vàng có vòng nguyệt quế, chữ kem `#fff1ca`. Mọi thứ mới nên **cùng họ** với bộ này.
+**Chuẩn tham chiếu cho UX/UI mới: kit Võ đài Gốc Đa** của họa sĩ (ảnh mẫu ở [`docs/reference/arena/`](reference/arena/), đã đưa vào game). Các màn còn lại nên theo cùng cách làm: nền tranh riêng cho từng cảnh; thanh trạng thái nền xanh đậm `#10282f` viền vàng `#ecc173` ở hai góc trên; cần điều khiển tròn bên trái, cụm nút hành động bên phải (nút chính to nhất); nút chữ dạng viên thuốc có bóng, **một nút chính màu cam đỏ `#bb471c`** mỗi màn; bảng nổi một khung lớn, tiêu đề vàng; cảnh báo bằng vùng đỏ và nhãn chữ.
+
+Phong cách nền của bộ **Làng Dế** và **Hang của tôi**: tranh gouache ấm, **khung viên thuốc xanh đêm `#202335` viền vàng `#e7b762`**, nút tròn viền vàng có vòng nguyệt quế, chữ kem `#fff1ca`. Mọi thứ mới nên **cùng họ** với bộ này.
 
 | # | Màn hình | Tình trạng | Việc cần |
 |---|---|---|---|
 | 01–07 | Hang của tôi, hái cỏ, huy hiệu, bản đồ hang, túi, tạm dừng, các phòng | Nền và nút của họa sĩ; **khung, thanh, chữ vẽ bằng code**; nền "Hang của tôi" đang mượn **cảnh phòng nhạc** | Cảnh "Hang của tôi" riêng (có cửa tròn nhìn ra đồi); khung, thanh kho, bảng huy hiệu vẽ tay (xem mục 5) |
-| 08–10 | Chọn đối thủ, trận đấu, kết quả | Nhân vật và nút của họa sĩ; khung, thanh máu, bảng kết quả bằng code; hiệu ứng chiêu là vệt sáng vẽ bằng code | Bộ khung đấu, thanh, hiệu ứng chiêu, màn "VS" mở trận |
+| 08–10 | Võ đài: chọn đối thủ, trận đấu, kết quả | **Đã theo kit của họa sĩ** (nền sân, nhân vật, nút, bố cục HUD). Khung, thanh, cần điều khiển và hiệu ứng chiêu vẽ bằng code theo mã mẫu của kit | Phông tiêu đề (kit dùng Georgia, không nhúng được vào game); màn "VS" mở trận nếu muốn |
 | 11 | **Bản đồ chương** | **Hình tạm hoàn toàn** (vẽ bằng code, **khác hẳn phong cách** của bộ họa sĩ) | Vẽ lại; về sau thay bằng bản đồ isometric |
 | 12 | Giới thiệu chương | Tạm (hộp màu be, chữ code) | Thiết kế lại theo bộ khung mới |
 | 13 | **Chạy** (HUD, nền) | Tạm: nền 3 lớp vẽ bằng code, thanh Chị Cốc, thanh tiến độ, đếm sương, nút Đánh | Nền 5 chương, HUD, nút Đánh theo bộ mới |
