@@ -6,7 +6,7 @@ Bản đồ là mặt cắt ngang một khu đất: đồi cỏ phía trên, m�
 
 Godot 4.7, GDScript, renderer GL Compatibility. Dế Mèn dùng sprite vẽ tay của họa sĩ (`godot/art/demen`); Chị Cốc, vật cản là **hình tạm** (PNG dựng từ `tools/art`), bản đồ vẽ bằng code để game chạy được; asset chuyên nghiệp do họa sĩ giao sẽ thay vào không cần sửa code, xem `docs/ART_SPEC.md`. Âm thanh tổng hợp lúc khởi động.
 
-> **Hướng phát triển mới:** phiêu lưu khám phá, đấu tay đôi 1v1 làm game nhỏ, nhiệm vụ cho XP quy về vùng và huy hiệu. Xem [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md). Phần chạy hiện có sẽ thành cảnh chạy trốn trong cốt truyện.
+> **Hướng phát triển mới:** phiêu lưu khám phá, đấu tay đôi 1v1 làm game nhỏ, nhiệm vụ cho XP quy về vùng và huy hiệu. Xem [docs/GAME_DESIGN.md`, `docs/ART_BRIEF_UI_UX.md](docs/GAME_DESIGN.md). Phần chạy hiện có sẽ thành cảnh chạy trốn trong cốt truyện.
 
 ## Chạy
 
