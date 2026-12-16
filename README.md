@@ -23,6 +23,8 @@ godot --path godot
 
 **Hang của tôi (phòng đầu tiên của Làng Dế, đi bộ):** Dế Mèn đi trái phải, nhảy, đứng ở bụi cỏ hoặc lá đọng sương rồi bấm E hoặc nút bàn tay (hoặc chạm dòng gợi ý) để ngồi hái; hái xong vào kho (kho chứa 10 + cấp) và được XP lên cấp. Đứng ở cửa phải bấm E để Ra ngoài, tới các chương chạy; huy hiệu theo sao từng chương xem ở nút huy chương (H). Sương nhặt khi chạy được cộng vào kho. Giao diện lấy mẫu của họa sĩ (docs/reference/home_ui_mockup.png) làm tham khảo; phông nền hiện là cảnh phòng nhạc tạm.
 
+**Giao đấu 1 chọi 1:** đứng ở chỗ có hình đối thủ bên trái Hang của tôi rồi bấm E (hoặc nút bàn tay) để vào. Chọn một trong bốn đối thủ (Dế đồng, Dế chũi, Bọ ngựa, Xén tóc), đấm (J), đá (K), đỡ đòn (giữ Space), ba chiêu Q, W, R (R cần đủ 100% năng lượng, tích bằng cách đánh trúng). Đối thủ báo đòn trước nửa giây. Thắng nhận cỏ, sương, XP; thắng lần đầu được huy hiệu và thêm 40 XP. Sức mạnh Dế Mèn = 30 + 24 × cấp. Luật theo bản mẫu của họa sĩ (De_Men_Doi_Thu).
+
 **Làng Dế (hang dế, đi bộ):** ← → (hoặc A D) đi, Space/↑ nhảy, giữ ↓ ngồi (↓ ở chân thang thì leo), E nhặt hoặc leo thang, M bản đồ, B túi đồ, J đấm, K đá (chỉ trình diễn), Esc tạm nghỉ. Trên điện thoại dùng các nút vẽ sẵn trên màn hình. Nhặt sáo (phòng nhạc), cuộn chỉ (xưởng may), giọt sương (đồi cỏ), rồi xuống hầm đèn mở rương. Nút "Ra ngoài phiêu lưu" trên bản đồ làng dẫn tới các chương chạy.
 | Chọn chương trên bản đồ | Phím 1 đến 5 | Chạm vào nút số |
 
@@ -34,7 +36,7 @@ Bản debug có phím tắt: F1 đến F5 vào thẳng từng chương, F9 mở 
 godot --headless --path godot -s tests/test_sim.gd
 ```
 
-408 ca (cùng tests/touch_village.gd cho cảm ứng: giữ, trượt giữa các mũi tên, hai ngón): vật lý nhảy, đấm đá, Làng Dế (đi bộ, nhặt, leo thang, mở rương), từng loại vật cản, luật đuổi bắt và thắng thua, bản dịch, font đủ ký tự tiếng Việt, lưu game. Có một bot chơi thử mỗi chương với nhiều seed để chắc chắn mọi chương vượt được gần như không vấp.
+476 ca (cùng tests/touch_village.gd cho cảm ứng: giữ, trượt giữa các mũi tên, hai ngón): vật lý nhảy, đấm đá, Làng Dế (đi bộ, nhặt, leo thang, mở rương), từng loại vật cản, luật đuổi bắt và thắng thua, bản dịch, font đủ ký tự tiếng Việt, lưu game. Có một bot chơi thử mỗi chương với nhiều seed để chắc chắn mọi chương vượt được gần như không vấp.
 
 ## Cấu trúc
 

@@ -110,6 +110,13 @@ func step(dt: float) -> void:
 			_finish()
 
 
+## Thưởng sau một trận đấu thắng: cỏ, sương vào kho (vừa chứa) và XP; thắng lần đầu thêm 40 XP.
+func reward_duel(grass_n: int, dew_n: int, first: bool) -> void:
+	grass = mini(grass + grass_n, maxi(grass, cap()))
+	dew = mini(dew + dew_n, maxi(dew, cap()))
+	_gain_xp(12 + (40 if first else 0))
+
+
 ## Thưởng sau một lượt chạy: sương nhặt được vào kho (vừa chứa), XP theo sương và số sao.
 func reward_run(dew_picked: int, star_count: int) -> void:
 	dew = mini(dew + dew_picked, maxi(dew, cap()))

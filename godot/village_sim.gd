@@ -16,7 +16,7 @@ const NEED := 3
 const HOME_ROOM := {
 	"name": "Hang của tôi", "floor": 494, "pin": [135, 250], "item": "", "label": "", "x": 0,
 	"left": "meadow", "right": "music", "bg": "music",
-	"spots": [{"id": "grass", "x": 600}, {"id": "dew", "x": 860}, {"id": "exit", "x": 1110}],
+	"spots": [{"id": "duel", "x": 200}, {"id": "grass", "x": 600}, {"id": "dew", "x": 860}, {"id": "exit", "x": 1110}],
 }
 
 static var _cache: Dictionary = {}
@@ -153,6 +153,8 @@ func use() -> void:
 	if spot != "":
 		if spot == "exit":
 			events.append("exit")
+		elif spot == "duel":
+			events.append("duel")
 		elif not home.start(spot):
 			tell("h_full_" + spot)
 		_pull_home()

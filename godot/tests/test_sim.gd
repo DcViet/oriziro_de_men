@@ -22,6 +22,7 @@ func _init() -> void:
 	_test_demen_frames()
 	_test_village()
 	_test_home()
+	_test_duel()
 	print("Kiểm thử: %d ca, %d sai" % [_checks, _fails])
 	quit(1 if _fails > 0 else 0)
 
@@ -520,7 +521,7 @@ func _test_home() -> void:
 				dx = float(sp["x"])
 			"exit":
 				ex = float(sp["x"])
-	v.x = 300.0
+	v.x = 400.0
 	v.press("hand")
 	_check(v.msg == "v_far" and v.home.busy == "", "xa chỗ hái thì không hái được")
 	v.x = gx
@@ -549,3 +550,125 @@ func _test_home() -> void:
 	_check(v.mode == "", "đóng bảng huy hiệu")
 	for n in ["grass", "drop", "basket", "medal", "leaf", "bottle"]:
 		_check(ResourceLoader.exists("res://art/ui/%s.png" % n), "có icon %s" % n)
+
+
+func _test_duel() -> void:
+	for n in ["anim0", "anim1", "anim2", "anim3", "r0", "r1", "r2", "r3"]:
+		_check(ResourceLoader.exists("res://art/duel/%s.webp" % n), "có ảnh đối thủ %s" % n)
+	for n in ["skill0", "skill1", "skill2"]:
+		_check(ResourceLoader.exists("res://art/duel/%s.png" % n), "có icon chiêu %s" % n)
+	_check(DuelSim.clip_frame("idle", 0.0) == 0 and DuelSim.clip_frame("idle", 700.0) == 1 and DuelSim.clip_frame("idle", 1010.0) == 0, "hoạt ảnh thủ thế lặp 0, 1")
+	_check(DuelSim.clip_frame("walk", 0.0) == 2 and DuelSim.clip_frame("walk", 140.0) == 3, "hoạt ảnh đi")
+
+	var d := DuelSim.new()
+	d.level = 5
+	_check(d.my_power() == 150, "sức mạnh cấp 5 là 150")
+	d.press("r2")
+	_check(d.sel == 2 and d.page == "pick", "chọn đối thủ thứ ba")
+	d.press("fight")
+	_check(d.page == "fight" and d.hp == 150 and d.ehp == 137 and d.secs == 30.0, "vào trận: máu, giờ")
+	var held := {"left": false, "right": false, "guard": false}
+	# Đối thủ tiến lại gần, tới giờ thì đánh trúng khi không đỡ.
+	var el := 0.0
+	var hp0 := d.hp
+	while el < 6.0 and d.hp == hp0 and d.page == "fight":
+		d.step(DT, held)
+		el += DT
+	_check(d.hp < hp0, "đứng yên thì bị đánh trúng (máu %d)" % d.hp)
+	_check(hp0 - d.hp == int(round(137 * 0.21)), "sát thương 21 phần trăm sức mạnh đối thủ (%d)" % (hp0 - d.hp))
+	# Đỡ đòn chỉ còn 2,5 phần trăm.
+	d = DuelSim.new()
+	d.level = 5
+	d.sel = 1
+	d.press("fight")
+	held["guard"] = true
+	el = 0.0
+	hp0 = d.hp
+	while el < 6.0 and d.hp == hp0:
+		d.step(DT, held)
+		el += DT
+	_check(hp0 - d.hp == int(round(100 * 0.025)), "đỡ đòn: mất %d máu" % (hp0 - d.hp))
+	held["guard"] = false
+	# Đấm trúng khi sát nhau thì tích năng lượng.
+	d = DuelSim.new()
+	d.level = 5
+	d.press("fight")
+	d.next = 99.0
+	d.player = 500.0
+	d.enemy = 640.0
+	d.step(DT, held)
+	d.press("punch")
+	_check(d.strike > 0.0, "bắt đầu đấm")
+	el = 0.0
+	while el < 0.5:
+		d.step(DT, held)
+		el += DT
+	_check(d.ehp < DuelSim.POWER[d.sel], "đấm trúng: máu đối thủ giảm còn %d" % d.ehp)
+	_check(d.energy == 25, "đấm trúng tích 25 năng lượng")
+	# Bão Lá Vàng cần đủ 100 năng lượng ngoài chế độ tập.
+	var f := DuelSim.new()
+	f.level = 5
+	f.press("fight")
+	f.press("s2")
+	_check(f.sp == -1 and f.msg == "duel_need_energy", "chưa đủ năng lượng thì không tung chiêu cuối")
+	f.energy = 100
+	f.player = f.enemy - 200.0
+	f.press("s2")
+	_check(f.sp == 2 and f.energy == 0, "đủ năng lượng tung chiêu cuối")
+	var before := f.ehp
+	el = 0.0
+	while f.sp == 2 and el < 3.0 and f.page == "fight":
+		f.step(DT, held)
+		el += DT
+	_check(f.ehp < before, "chiêu cuối gây sát thương (%d -> %d)" % [before, f.ehp])
+	# Hạ gục đối thủ thì thắng, nhận thưởng, huy hiệu lần đầu.
+	var w := DuelSim.new()
+	w.level = 10
+	w.sel = 0
+	w.press("fight")
+	w.ehp = 1
+	w.player = w.enemy - 160.0
+	w.step(DT, held)
+	w.press("punch")
+	el = 0.0
+	while w.page == "fight" and el < 3.0:
+		w.step(DT, held)
+		el += DT
+	_check(w.page == "result" and w.summary == "win", "hạ gục đối thủ thì thắng (%s)" % w.summary)
+	_check(w.earn[0] == 3 and w.earn[1] == 2 and w.earn[2] == true and w.won[0], "thưởng cỏ, sương và huy hiệu lần đầu")
+	w.press("pick")
+	w.press("fight")
+	w.ehp = 1
+	w.player = w.enemy - 160.0
+	w.step(DT, held)
+	w.press("punch")
+	el = 0.0
+	while w.page == "fight" and el < 3.0:
+		w.step(DT, held)
+		el += DT
+	_check(w.earn[2] == false, "thắng lần hai không có thưởng lần đầu")
+	# Hết giờ thì thua, không thưởng.
+	var o := DuelSim.new()
+	o.level = 10
+	o.sel = 0
+	o.press("fight")
+	o.player = 112.0
+	o.enemy = 1100.0
+	o.secs = 0.05
+	o.next = 99.0
+	o.step(0.1, held)
+	_check(o.page == "result" and o.summary == "time" and o.earn[0] == 0, "hết giờ không có thưởng")
+	# Thưởng vào kho hang.
+	var hm := HomeSim.new()
+	hm.reward_duel(3, 2, true)
+	_check(hm.grass == 3 and hm.dew == 2 and hm.xp == 52, "thưởng đấu vào kho: cỏ, sương và 52 XP lần đầu")
+
+	# Phòng nhà có chỗ thách đấu.
+	var v := VillageSim.new()
+	var dx := 0.0
+	for sp in v.spots():
+		if String(sp["id"]) == "duel":
+			dx = float(sp["x"])
+	v.x = dx
+	v.press("hand")
+	_check(v.events.has("duel"), "đứng ở chỗ thách đấu bấm E thì vào giao đấu")

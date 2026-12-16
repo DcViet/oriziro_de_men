@@ -15,6 +15,14 @@ const GOLD := Color("e7b762")
 
 static var _tex := {}
 static var _icons := {}
+static var _duel := {}
+
+
+## Ảnh của màn giao đấu (art/duel).
+static func tex_duel(name: String) -> Texture2D:
+	if not _duel.has(name):
+		_duel[name] = load("res://art/duel/%s" % name) as Texture2D
+	return _duel[name]
 const NAVY := Color("202335f5")
 
 
@@ -149,6 +157,10 @@ static func _home_props(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 		var sx: float = sp["x"]
 		var id: String = sp["id"]
 		match id:
+			"duel":
+				var rt: Texture2D = tex_duel("r0.webp")
+				var rh := 180.0 * float(rt.get_height()) / float(rt.get_width())
+				ci.draw_texture_rect(rt, Rect2(sx - 90.0, fl + 6.0 - rh, 180.0, rh), false)
 			"grass":
 				ico(ci, "grass", Vector2(sx, fl - 36.0), 84.0)
 				if s.home.grass > 0:
@@ -216,7 +228,7 @@ static func _hud(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hi
 	elif s.near_ladder():
 		hint = Lang.t("v_ladder")
 	elif spot != "" and s.home.busy == "":
-		hint = Lang.tf("v_take", [Lang.t({"grass": "h_grass", "dew": "h_dew", "exit": "h_out"}[spot])])
+		hint = Lang.tf("v_take", [Lang.t({"grass": "h_grass", "dew": "h_dew", "exit": "h_out", "duel": "h_duel"}[spot])])
 	elif s.item_visible() and s.near_item():
 		hint = Lang.tf("v_take", [Lang.t("item_%s" % r["item"])])
 	if hint != "" and s.climb == 0:

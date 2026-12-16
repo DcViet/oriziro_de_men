@@ -3,7 +3,7 @@ extends Node2D
 ## kết quả. Luật chơi nằm trong sim.gd; vẽ nhân vật, nền và bản đồ ở art.gd và
 ## map_art.gd. File này lo đầu vào (chạm, phím), giao diện và hiệu ứng.
 
-enum Scr { MAP, INTRO, PLAY, PAUSE, END, VILLAGE }
+enum Scr { MAP, INTRO, PLAY, PAUSE, END, VILLAGE, DUEL }
 
 const FIXED_DT := 1.0 / 120.0
 const END_DELAY := 1.0
@@ -46,6 +46,10 @@ var _styles := {}
 ## Làng Dế (hang dế): mô phỏng, vùng chạm theo hệ 1280 x 720 và các nút đang giữ.
 var village: VillageSim
 var _vhits: Array = []
+## Màn Dế Mèn giao đấu 1 chọi 1; vùng chạm theo hệ 1280 x 720 như Làng Dế.
+var duel: DuelSim
+var _dhits: Array = []
+var _dheld := {}
 ## Vùng chạm của nút mũi tên rộng thêm bấy nhiêu khi ngón tay đang trượt (hệ 1280 x 720).
 const DRAG_SLACK := 22.0
 var _vheld := {}
@@ -71,6 +75,8 @@ func _ready() -> void:
 		elif a == "--screen=play":
 			_start_run()
 	village = VillageSim.new()
+	duel = DuelSim.new()
+	duel.won.assign(save.duel_won)
 	village.home.grass = save.grass
 	village.home.dew = save.dew
 	village.home.xp = save.xp
@@ -110,6 +116,8 @@ func _process(delta: float) -> void:
 			_update_travel(delta)
 		Scr.VILLAGE:
 			_update_village(delta)
+		Scr.DUEL:
+			_update_duel(delta)
 		Scr.PLAY:
 			_update_play(delta)
 	queue_redraw()
@@ -123,6 +131,60 @@ func _village_held() -> Dictionary:
 		"down": _has_role("down") or Input.is_physical_key_pressed(KEY_DOWN) or Input.is_physical_key_pressed(KEY_S),
 	}
 	return h
+
+
+func _update_duel(delta: float) -> void:
+	_dheld = {
+		"left": _has_role("left") or Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_A),
+		"right": _has_role("right") or Input.is_physical_key_pressed(KEY_RIGHT) or Input.is_physical_key_pressed(KEY_D),
+		"guard": _has_role("guard") or Input.is_physical_key_pressed(KEY_SPACE),
+	}
+	duel.level = village.home.level()
+	duel.step(minf(delta, 0.06), _dheld)
+	_duel_events()
+
+
+func _duel_events() -> void:
+	for e in duel.events:
+		match e:
+			"click", "fight", "special":
+				sfx.play("click" if e != "special" else "swing")
+			"swing":
+				sfx.play("swing")
+			"hit", "hurt":
+				sfx.play("hit")
+			"win":
+				sfx.play("win")
+				var hm := village.home
+				hm.reward_duel(int(duel.earn[0]), int(duel.earn[1]), bool(duel.earn[2]))
+				hm.events.clear()
+				save.grass = hm.grass
+				save.dew = hm.dew
+				save.xp = hm.xp
+				save.duel_won.assign(duel.won)
+				save.save()
+			"lose":
+				sfx.play("lost")
+			"home":
+				sfx.play("click")
+				village.mode = ""
+				screen = Scr.VILLAGE
+	duel.events.clear()
+
+
+## Chạm ở màn giao đấu: đổi sang hệ 1280 x 720 rồi tìm nút.
+func _duel_press(index: int, pos: Vector2) -> void:
+	var f := VillageView.fit(Vector2(W, H))
+	var p := (pos - (f[1] as Vector2)) / float(f[0])
+	for i in range(_dhits.size() - 1, -1, -1):
+		if (_dhits[i]["rect"] as Rect2).has_point(p):
+			var id: String = _dhits[i]["id"]
+			if id in ["left", "right", "guard"]:
+				_touches[index] = id
+			duel._guarding_key = _has_role("guard")
+			duel.press(id)
+			_duel_events()
+			return
 
 
 func _update_village(delta: float) -> void:
@@ -155,6 +217,12 @@ func _village_events() -> void:
 				sfx.play("click")
 				village.mode = ""
 				screen = Scr.MAP
+			"duel":
+				sfx.play("click")
+				village.mode = ""
+				duel.won.assign(save.duel_won)
+				duel.open_pick()
+				screen = Scr.DUEL
 	# Lưu tiến độ khi có thay đổi (túi đồ, rương, kho cỏ, sương, XP).
 	var hm := village.home
 	if hm.grass != save.grass or hm.dew != save.dew or hm.xp != save.xp:
@@ -199,13 +267,14 @@ func _village_press(index: int, pos: Vector2) -> void:
 
 ## Ngón tay trượt trên cụm mũi tên: đổi sang nút đang chạm, trượt ra ngoài thì thả.
 func _village_drag(index: int, pos: Vector2) -> void:
-	if screen != Scr.VILLAGE or village.mode != "" or not _touches.has(index):
+	var on_duel := screen == Scr.DUEL
+	if (screen != Scr.VILLAGE and not on_duel) or (screen == Scr.VILLAGE and village.mode != "") or not _touches.has(index):
 		return
 	var f := VillageView.fit(Vector2(W, H))
 	var p := (pos - (f[1] as Vector2)) / float(f[0])
 	var role := ""
-	for h in _vhits:
-		if String(h["id"]) in ["left", "right", "down"] and (h["rect"] as Rect2).grow(DRAG_SLACK).has_point(p):
+	for h in (_dhits if on_duel else _vhits):
+		if String(h["id"]) in (["left", "right"] if on_duel else ["left", "right", "down"]) and (h["rect"] as Rect2).grow(DRAG_SLACK).has_point(p):
 			role = String(h["id"])
 			break
 	if role == "":
@@ -392,6 +461,27 @@ func _on_key(code: Key) -> void:
 				_start_run()
 			elif code == KEY_ESCAPE:
 				screen = Scr.MAP
+		Scr.DUEL:
+			var dk := ""
+			match code:
+				KEY_J, KEY_X:
+					dk = "punch"
+				KEY_K, KEY_Z:
+					dk = "kick"
+				KEY_Q, KEY_1:
+					dk = "s0"
+				KEY_W, KEY_2:
+					dk = "s1"
+				KEY_R, KEY_3:
+					dk = "s2"
+				KEY_ENTER:
+					dk = "fight" if duel.page == "pick" else ""
+				KEY_ESCAPE:
+					dk = "home" if duel.page != "fight" else "pick"
+			if dk != "":
+				duel._guarding_key = Input.is_physical_key_pressed(KEY_SPACE)
+				duel.press(dk)
+				_duel_events()
 		Scr.VILLAGE:
 			var k := ""
 			match code:
@@ -440,6 +530,8 @@ func _on_press(index: int, pos: Vector2) -> void:
 					_jump_flag = true
 		Scr.VILLAGE:
 			_village_press(index, pos)
+		Scr.DUEL:
+			_duel_press(index, pos)
 		Scr.INTRO:
 			_start_run()
 		Scr.MAP:
@@ -509,6 +601,13 @@ func _draw() -> void:
 			draw_set_transform(f[1], 0.0, Vector2(f[0], f[0]))
 			_vhits.clear()
 			VillageView.draw(self, font, village, _vheld, _vhits, save.sound)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		Scr.DUEL:
+			var df := VillageView.fit(Vector2(W, H))
+			draw_rect(Rect2(0, 0, W, H), Color.BLACK)
+			draw_set_transform(df[1], 0.0, Vector2(df[0], df[0]))
+			_dhits.clear()
+			DuelView.draw(self, font, duel, _dheld, _dhits)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		Scr.MAP:
 			_draw_map()

@@ -25,6 +25,8 @@ Nhân vật dựa theo truyện của Tô Hoài, vẽ mới hoàn toàn: **Dế 
 
 **Icon giao diện** (tờ 3 × 2): cỏ, giọt nước, giỏ cỏ, huy chương, lá đọng sương, bình nước; cắt bằng `tools/art/import_icons.mjs` vào `godot/art/ui`. **Mẫu giao diện** "Hang của tôi": `docs/reference/home_ui_mockup.png`. Còn thiếu: cảnh phòng "Hang của tôi" không kèm giao diện (cửa tròn nhìn ra đồi, bàn tròn), và hình ô "Ra ngoài" dạng tròn.
 
+**Bốn đối thủ giao đấu** (`De_Men_Doi_Thu`): mỗi đối thủ một bảng 4 × 3 ô 480, neo (240, 438), 12 khung: 0-1 thủ thế, 2-3 đi, 4-7 ra đòn (chạm ở 480 ms, khung 6), 8 đỡ, 9 trúng đòn, 10 bại, 11 ăn mừng. Game dùng bản hướng trái (`anim0..3.webp`) cùng ảnh chân dung `r0..r3` và icon chiêu `skill0..2` ở `godot/art/duel`. Hiệu ứng chiêu của Dế Mèn hiện chỉ là vệt sáng và tia nổ vẽ bằng code, chưa có ảnh riêng.
+
 ## Sprite chạy còn thiếu (thư mục `godot/art/`)
 
 Chiều rộng là kích thước khi vẽ trong game (màn hình thiết kế 960 × 540). Neo tính theo tỉ lệ (rộng, cao) của ảnh, gốc ở góc trên-trái.
