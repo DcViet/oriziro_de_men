@@ -11,6 +11,10 @@ var sound := true
 ## Tiến độ Làng Dế: vật phẩm đã nhặt (khóa từ manifest) và đã mở rương chưa.
 var village_bag: Array[String] = []
 var village_won := false
+## Kho ở hang: cỏ, sương và kinh nghiệm (XP).
+var grass := 0
+var dew := 0
+var xp := 0
 ## Tắt khi kiểm thử để không ghi đè dữ liệu thật.
 var persist := true
 
@@ -63,6 +67,9 @@ func load_file() -> void:
 			if typeof(k) == TYPE_STRING and not village_bag.has(String(k)):
 				village_bag.append(String(k))
 	village_won = bool(d.get("village_won", false))
+	grass = maxi(0, int(d.get("grass", 0)))
+	dew = maxi(0, int(d.get("dew", 0)))
+	xp = maxi(0, int(d.get("xp", 0)))
 
 
 func save() -> void:
@@ -78,4 +85,7 @@ func save() -> void:
 		"sound": sound,
 		"village_bag": village_bag,
 		"village_won": village_won,
+		"grass": grass,
+		"dew": dew,
+		"xp": xp,
 	}))

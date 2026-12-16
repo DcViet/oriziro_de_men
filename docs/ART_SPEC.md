@@ -23,6 +23,8 @@ Nhân vật dựa theo truyện của Tô Hoài, vẽ mới hoàn toàn: **Dế 
 
 **Làng Dế** (`Lang_De_Game_Kit`, bộ dựng màn 01): tranh hang dế cắt ngang 1637 × 961, 4 cảnh phòng WebP 1672 × 941 (nhạc, xưởng may, đồi cỏ, hầm đèn), 17 sheet Dế Mèn 960 × 640 (3 cột × 2 hàng, ô 320), vật phẩm và nút giao diện PNG 362 × 362, `manifest.json` và `map.json` (hệ 1280 × 720). Nhập ở `godot/art/village`; xem `village_sim.gd`.
 
+**Icon giao diện** (tờ 3 × 2): cỏ, giọt nước, giỏ cỏ, huy chương, lá đọng sương, bình nước; cắt bằng `tools/art/import_icons.mjs` vào `godot/art/ui`. **Mẫu giao diện** "Hang của tôi": `docs/reference/home_ui_mockup.png`. Còn thiếu: cảnh phòng "Hang của tôi" không kèm giao diện (cửa tròn nhìn ra đồi, bàn tròn), và hình ô "Ra ngoài" dạng tròn.
+
 ## Sprite chạy còn thiếu (thư mục `godot/art/`)
 
 Chiều rộng là kích thước khi vẽ trong game (màn hình thiết kế 960 × 540). Neo tính theo tỉ lệ (rộng, cao) của ảnh, gốc ở góc trên-trái.

@@ -21,7 +21,9 @@ godot --path godot
 | Đánh: đá vỡ đá và gai, đấm vỡ chuồn chuồn và mạng nhện | J, K, X, Z | Nút Đánh ở góc dưới bên phải |
 | Tạm dừng | Esc, P | Nút tạm dừng |
 
-**Làng Dế (màn mở đầu, hang dế):** ← → (hoặc A D) đi, Space/↑ nhảy, giữ ↓ ngồi (↓ ở chân thang thì leo), E nhặt hoặc leo thang, M bản đồ, B túi đồ, J đấm, K đá (chỉ trình diễn), Esc tạm nghỉ. Trên điện thoại dùng các nút vẽ sẵn trên màn hình. Nhặt sáo (phòng nhạc), cuộn chỉ (xưởng may), giọt sương (đồi cỏ), rồi xuống hầm đèn mở rương. Nút "Ra ngoài phiêu lưu" trên bản đồ làng dẫn tới các chương chạy.
+**Hang của tôi (màn mở đầu):** Hái cỏ (G), Hứng sương (H) để đầy kho và lấy XP lên cấp (kho chứa 10 + cấp), huy hiệu (B) theo sao từng chương, Ra ngoài (Space hoặc Enter) tới các chương chạy; nút bản đồ nhỏ dẫn sang Làng Dế. Sương nhặt khi chạy được cộng vào kho. Giao diện theo mẫu của họa sĩ ở docs/reference/home_ui_mockup.png; phông nền hiện là cảnh phòng nhạc tạm.
+
+**Làng Dế (hang dế, đi bộ):** ← → (hoặc A D) đi, Space/↑ nhảy, giữ ↓ ngồi (↓ ở chân thang thì leo), E nhặt hoặc leo thang, M bản đồ, B túi đồ, J đấm, K đá (chỉ trình diễn), Esc tạm nghỉ. Trên điện thoại dùng các nút vẽ sẵn trên màn hình. Nhặt sáo (phòng nhạc), cuộn chỉ (xưởng may), giọt sương (đồi cỏ), rồi xuống hầm đèn mở rương. Nút "Ra ngoài phiêu lưu" trên bản đồ làng dẫn tới các chương chạy.
 | Chọn chương trên bản đồ | Phím 1 đến 5 | Chạm vào nút số |
 
 Bản debug có phím tắt: F1 đến F5 vào thẳng từng chương, F9 mở khóa tất cả (không lưu).
@@ -32,7 +34,7 @@ Bản debug có phím tắt: F1 đến F5 vào thẳng từng chương, F9 mở 
 godot --headless --path godot -s tests/test_sim.gd
 ```
 
-366 ca: vật lý nhảy, đấm đá, Làng Dế (đi bộ, nhặt, leo thang, mở rương), từng loại vật cản, luật đuổi bắt và thắng thua, bản dịch, font đủ ký tự tiếng Việt, lưu game. Có một bot chơi thử mỗi chương với nhiều seed để chắc chắn mọi chương vượt được gần như không vấp.
+399 ca: vật lý nhảy, đấm đá, Làng Dế (đi bộ, nhặt, leo thang, mở rương), từng loại vật cản, luật đuổi bắt và thắng thua, bản dịch, font đủ ký tự tiếng Việt, lưu game. Có một bot chơi thử mỗi chương với nhiều seed để chắc chắn mọi chương vượt được gần như không vấp.
 
 ## Cấu trúc
 

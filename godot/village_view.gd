@@ -89,13 +89,15 @@ static func draw(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hi
 
 static func _hero(ci: CanvasItem, s: VillageSim) -> void:
 	var pose := s.hero_pose()
-	var id: String = pose[0]
-	var i: int = pose[1]
-	var y: float = pose[2]
-	if s.climb == 0:
-		Art.ellipse(ci, Vector2(s.x, float(s.cur()["floor"])), 55.0, 8.0, Color(0.31, 0.14, 0.04, 0.33), 0.0, 24)
+	hero_at(ci, pose[0], pose[1], s.x, pose[2], s.climb == 0, float(s.cur()["floor"]))
+
+
+## Vẽ Dế Mèn ô `i` của hoạt ảnh `id`, chân ở (x, y); bóng đổ trên sàn `floor_y` nếu shadow.
+static func hero_at(ci: CanvasItem, id: String, i: int, x: float, y: float, shadow: bool, floor_y: float, w: float = HERO_W) -> void:
+	if shadow:
+		Art.ellipse(ci, Vector2(x, floor_y), 55.0 * w / HERO_W, 8.0 * w / HERO_W, Color(0.31, 0.14, 0.04, 0.33), 0.0, 24)
 	var piv: float = float(VillageSim.data()["hero"]["pivot"][1])
-	var dest := Rect2(s.x - HERO_W * 0.5, y - HERO_W * piv, HERO_W, HERO_W)
+	var dest := Rect2(x - w * 0.5, y - w * piv, w, w)
 	ci.draw_texture_rect_region(tex("hero/%s.webp" % id), dest, Rect2((i % 3) * CELL, (i / 3) * CELL, CELL, CELL))
 
 
@@ -156,6 +158,11 @@ static func _modal(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, 
 				_box(ci, bx, 26, Color("212237"))
 				_text(ci, font, Lang.CODES[Lang.current].to_upper() if k == 0 else Lang.t("v_sound_on" if sound_on else "v_sound_off"), bx.get_center(), 23)
 				hits.append({"rect": bx, "id": "lang" if k == 0 else "sound"})
+		if s.mode == "pause":
+			var hb := Rect2(488, 330, 304, 60)
+			_box(ci, hb, 30, Color("212237"))
+			_text(ci, font, Lang.t("h_home"), hb.get_center(), 26)
+			hits.append({"rect": hb, "id": "home"})
 		if s.mode == "bag":
 			var j := 0
 			for id in s.rooms():
@@ -170,7 +177,8 @@ static func _modal(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, 
 			_text(ci, font, Lang.t("v_bag_done" if s.collected() >= VillageSim.NEED else "v_bag_todo"), Vector2(640, 508), 25)
 		else:
 			var big := s.mode == "win"
-			_pic(ci, "props/lamp.png" if big else "props/clover.png", Vector2(640, 332 if s.mode == "win" else 366), 162.0 if big else 112.0)
+			if s.mode != "pause":
+				_pic(ci, "props/lamp.png" if big else "props/clover.png", Vector2(640, 332), 162.0)
 			var b := Rect2(488, 447, 304, 72)
 			_box(ci, b, 30, Color("8e3d24"))
 			_text(ci, font, Lang.t("v_again" if s.mode == "win" else "resume"), b.get_center(), 30)

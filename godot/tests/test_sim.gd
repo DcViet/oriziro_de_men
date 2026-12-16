@@ -21,6 +21,7 @@ func _init() -> void:
 	_test_sprites()
 	_test_demen_frames()
 	_test_village()
+	_test_home()
 	print("Kiểm thử: %d ca, %d sai" % [_checks, _fails])
 	quit(1 if _fails > 0 else 0)
 
@@ -449,3 +450,64 @@ func _test_village() -> void:
 	var s := SaveData.new()
 	s.persist = false
 	_check(s.village_bag.is_empty() and not s.village_won, "save mới chưa có tiến độ làng")
+
+
+func _test_home() -> void:
+	# Cấp theo XP: 0, 30, 90, 180, 300 là các mốc cấp 1 đến 5.
+	_check(Progress.level_of(0) == 1 and Progress.level_of(29) == 1 and Progress.level_of(30) == 2, "cấp 2 ở 30 XP")
+	_check(Progress.level_of(300) == 5 and Progress.level_of(449) == 5 and Progress.level_of(450) == 6, "cấp 5 ở 300 XP, cấp 6 ở 450")
+	_check(Progress.capacity(5) == 15, "cấp 5 chứa 15")
+	_check(absf(Progress.fraction(135) - 0.5) < 0.001, "135 XP là nửa đường từ cấp 3 (90) tới cấp 4 (180)")
+
+	var h := HomeSim.new()
+	_check(h.level() == 1 and h.cap() == 11, "mới vào: cấp 1, kho chứa 11")
+	_check(h.start("grass") and h.busy == "grass", "bắt đầu hái cỏ")
+	_check(not h.start("dew"), "đang bận thì không làm việc khác")
+	var el := 0.0
+	while el < 1.1:
+		h.step(DT)
+		el += DT
+	_check(h.grass == 2 and h.busy == "" and h.xp == 2 and h.events.size() >= 0, "hái xong được 2 cỏ, 2 XP (cỏ %d, XP %d)" % [h.grass, h.xp])
+	_check(h.start("dew"), "hứng sương")
+	el = 0.0
+	var got := false
+	while el < 2.2:
+		h.step(DT)
+		got = got or h.events.has("dew")
+		el += DT
+	_check(got and h.dew == 1 and h.xp == 5, "hứng xong được 1 sương, thêm 3 XP (sương %d, XP %d)" % [h.dew, h.xp])
+
+	# Kho đầy thì không làm tiếp, kèm thông báo.
+	h.grass = h.cap()
+	_check(not h.start("grass") and h.events.has("full") and h.msg == "h_full_grass", "kho cỏ đầy thì từ chối")
+	# Gần đầy: chỉ nhận phần còn chứa được.
+	h.grass = h.cap() - 1
+	h.start("grass")
+	el = 0.0
+	while el < 1.1:
+		h.step(DT)
+		el += DT
+	_check(h.grass == h.cap(), "chỉ lấy phần còn chỗ chứa")
+
+	# Lên cấp phát sự kiện level; thưởng sau lượt chạy cộng sương và XP.
+	h = HomeSim.new()
+	h.xp = 29
+	h.reward_run(0, 0)
+	h.step(DT)
+	h.reward_run(0, 1)
+	_check(h.level() == 2 and h.xp == 39, "thưởng chạy: 1 sao = 10 XP, qua mốc 30 là cấp 2")
+	h.dew = 0
+	h.reward_run(5, 0)
+	_check(h.dew == 5, "sương nhặt khi chạy vào kho")
+	h.dew = 0
+	var cap_before := h.cap()
+	h.reward_run(99, 0)
+	_check(h.dew == cap_before, "kho sương không vượt sức chứa (có %d, chứa %d)" % [h.dew, cap_before])
+
+	# Mở và đóng bảng huy hiệu; đang mở thì không bắt đầu việc.
+	h.open_badges()
+	_check(h.mode == "badges" and not h.start("grass"), "đang xem huy hiệu thì không hái cỏ")
+	h.close()
+	_check(h.mode == "", "đóng bảng huy hiệu")
+	for n in ["grass", "drop", "basket", "medal", "leaf", "bottle"]:
+		_check(ResourceLoader.exists("res://art/ui/%s.png" % n), "có icon %s" % n)

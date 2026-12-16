@@ -172,8 +172,14 @@ func anim_len(id: String) -> float:
 
 ## Ô hình của hoạt ảnh `id` tại thời điểm `ms`.
 func frame(id: String, ms: float) -> int:
-	var a: Dictionary = anim[id]
-	var total := anim_len(id)
+	return frame_in(anim[id], ms)
+
+
+## Như frame nhưng nhận thẳng bản mô tả hoạt ảnh {count, ms, loop}.
+static func frame_in(a: Dictionary, ms: float) -> int:
+	var total := 0.0
+	for v in (a["ms"] as Array):
+		total += float(v)
 	if a["loop"]:
 		ms = fposmod(ms, total)
 	var counts: int = a["count"]
