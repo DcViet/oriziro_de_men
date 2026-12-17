@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c264cjrnhlpg"
-path="res://.godot/imported/track.webp-ffbc3cf04b1d2c3ce52fe89a4443a88b.ctex"
+uid="uid://b4fr86e4d2o58"
+path="res://.godot/imported/tealFlag.webp-acc7e24c0320dfb1f7878db349a7e057.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/chase/track.webp"
-dest_files=["res://.godot/imported/track.webp-ffbc3cf04b1d2c3ce52fe89a4443a88b.ctex"]
+source_file="res://art/chase/tealFlag.webp"
+dest_files=["res://.godot/imported/tealFlag.webp-acc7e24c0320dfb1f7878db349a7e057.ctex"]
 
 [params]
 

@@ -2,9 +2,11 @@ class_name ChaseSim
 extends RefCounted
 ## Đoạn đuổi bắt sau Chợ Lá: chạy trên đường Gốc Đa né quả gai và ong, vấp 3 lần thì Lão Chả gắp
 ## thả xuống Hang Rễ Đa và phải leo 12 bậc; thoát được thì mở chương II. Luật và số liệu chuyển từ
-## kit của họa sĩ (Men_Gio_V2_Kit: flight.js). Thuần mô phỏng. Hệ 1280 x 720; độ cao tính hướng lên.
+## kit của họa sĩ (Goc_Da_Parallax_Kit: flight.js). Thuần mô phỏng. Hệ 1280 x 720; độ cao tính
+## hướng lên.
 ##
-## Khác kit: thắng lần đầu được XP (bên ngoài trao), leo tập thì không; có nút "Về Gốc Đa".
+## Khác kit: thắng lần đầu được XP (bên ngoài trao), lượt "xem cảnh gắp" thì không; có nút "Về Gốc
+## Đa".
 
 ## '1' là ong bay cao (phải cúi), '0' là quả gai (phải nhảy).
 const PATTERN := "0100110101100101"
@@ -26,7 +28,11 @@ const HALF_STEP := 104.0
 const CLIMB_JUMP := 895.0
 const CLIMB_GRAVITY := 1850.0
 const CLIMB_SPEED := 392.0
-const SNATCH_TIME := 1.7
+## Cảnh gắp dài bấy nhiêu giây; tới GRAB_AT thì mỏ kẹp được khăn.
+const SNATCH_TIME := 3.34
+const GRAB_AT := 0.53
+## Độ cao lúc Lão Chả nhả khăn trên miệng hang.
+const DROP_HEIGHT := 252.0
 const SUNRISE_TIME := 1.6
 const TICK := 1.0 / 120.0
 
@@ -50,11 +56,11 @@ var ground := true
 var face := 1
 var duck := false
 var moving := false
-## Đang leo tập từ màn mở đầu: tới đỉnh không tính thưởng.
+## Vào từ nút "xem cảnh gắp" ở màn mở đầu: tới đỉnh không tính thưởng.
 var practice := false
 ## Vừa vượt qua lần đầu (bên ngoài điền) để màn chương ghi XP thưởng.
 var first_win := false
-## click, jump, land, stumble, snatch, fall, checkpoint, respawn, won, leave.
+## click, jump, land, stumble, snatch, grab, fall, checkpoint, respawn, won, leave.
 var events: Array[String] = []
 
 
@@ -105,7 +111,7 @@ func playing() -> bool:
 	return mode == "run" or mode == "climb"
 
 
-## Nút và phím: run, practice (ở màn mở đầu), jump, pause, resume, again, leave.
+## Nút và phím: run, watch (ở màn mở đầu), jump, pause, resume, again, leave.
 func press(k: String) -> void:
 	match k:
 		"run":
@@ -113,13 +119,14 @@ func press(k: String) -> void:
 				_reset()
 				_change("run")
 				events.append("click")
-		"practice":
+		"watch":
 			if mode == "brief":
 				_reset()
 				practice = true
 				miss = MISSES
-				_drop()
-				events.append("click")
+				d = 2370.0
+				_change("snatch")
+				events.append("snatch")
 		"jump":
 			if playing() and ground and not paused:
 				ground = false
@@ -150,7 +157,7 @@ func _change(to: String) -> void:
 func _drop() -> void:
 	_change("fall")
 	x = STEPS[0]
-	y = 540.0
+	y = DROP_HEIGHT
 	v = 0.0
 	ground = false
 	duck = false
@@ -175,6 +182,8 @@ func _tick(dt: float, held: Dictionary) -> void:
 		"run":
 			_run(dt, held)
 		"snatch":
+			if time >= GRAB_AT and time - dt < GRAB_AT:
+				events.append("grab")
 			if time > SNATCH_TIME:
 				_drop()
 		"fall":

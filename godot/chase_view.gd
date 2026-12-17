@@ -1,6 +1,7 @@
 class_name ChaseView
-## Vẽ đoạn đuổi bắt (hệ 1280 x 720), chuyển từ mã vẽ trong kit của họa sĩ (flight.js): đường Gốc
-## Đa, hang rễ đa, màn mở chương II. Nút và chữ dùng chung với võ đài (DuelView).
+## Vẽ đoạn đuổi bắt (hệ 1280 x 720), chuyển từ mã vẽ trong kit của họa sĩ (Goc_Da_Parallax_Kit:
+## flight.js, parallax.js): đường Gốc Đa nhiều lớp trượt khác tốc độ, cảnh Lão Chả gắp khăn, hang
+## rễ đa, màn mở chương II. Nút và chữ dùng chung với võ đài (DuelView).
 ##
 ## `hits` nhận {id, rect}; nút nằm sau đè nút nằm trước. Ảnh cuộn có phần tràn ra ngoài khung,
 ## nơi gọi phủ viền đen sau khi vẽ.
@@ -9,6 +10,17 @@ const W := 1280.0
 const H := 720.0
 const DIM := Color("10282ff5")
 const GROUND_Y := 514.0
+## Tốc độ từng lớp so với mặt đường (parallax.js của kit).
+const RATIOS := {"valley": 0.032, "paddies": 0.084, "flowers": 0.28, "banyan": 0.44, "flags": 0.65, "path": 1.0, "leaves": 1.16}
+## Đầu mỏ dưới trên ô ảnh chim 744 x 608 và khớp mỏ để há ra.
+const BIRD_CELL := Vector2(744, 608)
+const JAW: Array[Vector2] = [Vector2(573, 305), Vector2(733, 305), Vector2(733, 331), Vector2(591, 320)]
+const HINGE := Vector2(579, 305)
+## Điểm khăn nằm trong mỏ: mọi phép xoay, phóng của cảnh gắp quay quanh đây.
+const BILL := Vector2(694, 306)
+## Bốn tư thế đung đưa (dangle.png 2 x 2), thứ tự đổi và chỗ khăn trong từng ô 627 x 627.
+const SWING: Array[int] = [0, 0, 1, 2, 1, 3, 2, 1, 2, 3, 0, 2]
+const KNOT_X: Array[float] = [63.0, 41.0, 60.0, 40.0]
 
 static var _cache := {}
 
@@ -23,6 +35,8 @@ static func draw(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hits
 	DuelView.begin(xform)
 	DuelView._set_local(ci, Transform2D.IDENTITY)
 	match s.mode:
+		"snatch":
+			_capture(ci, s, xform)
 		"fall", "climb":
 			_cave(ci, font, s, held, hits)
 		"sunrise", "chapter":
@@ -42,58 +56,78 @@ static func draw(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hits
 
 # ---------------------------------------------------------------- đường Gốc Đa
 
-## Nền cuộn: ghép ảnh xuôi rồi ảnh lật để không lộ mối nối.
-static func _scroll(ci: CanvasItem, s: ChaseSim) -> void:
-	var track := tex("track.webp")
-	var src := Rect2(202, 0, 1252, 940)
-	var off := fmod(s.d * 0.18, 2560.0)
-	ci.draw_texture_rect_region(track, Rect2(-off, 0, 1281, H), src)
-	DuelView._set_local(ci, Transform2D(0.0, Vector2(-1, 1), 0.0, Vector2(2560.0 - off, 0)))
-	ci.draw_texture_rect_region(track, Rect2(0, 0, 1281, H), src)
-	DuelView._set_local(ci, Transform2D.IDENTITY)
-	if off > 1280.0:
-		ci.draw_texture_rect_region(track, Rect2(2560.0 - off, 0, 1281, H), src)
-	for i in 27:
-		var at := fposmod(i * 177.0 - s.d, 1400.0) - 40.0
-		DuelView._ellipse(ci, at, 465.0 + float((i * 133) % 90), 3.0 + i % 8, 1.7, Color("7b482342"))
+## Một dải ảnh lát ngang; x là quãng đã trượt.
+static func _strip(ci: CanvasItem, file: String, x: float, y: float, w: float, h: float) -> void:
+	var a := tex(file)
+	var pos := -fposmod(x, w)
+	while pos < W:
+		ci.draw_texture_rect(a, Rect2(pos, y, w + 0.65, h), false)
+		pos += w
+
+
+## Cảnh đường theo quãng đã chạy d: xa trượt chậm, gần trượt nhanh.
+static func _scroll(ci: CanvasItem, s: ChaseSim, d: float) -> void:
+	ci.draw_texture_rect(tex("valley.webp"), Rect2(-d * RATIOS["valley"], -107, 1800, 900), false)
+	_strip(ci, "paddies.webp", d * RATIOS["paddies"], 332, 1650, 252)
+	_strip(ci, "flowers.webp", d * RATIOS["flowers"], 309, 1220, 137)
+	if d < 2100.0:
+		ci.draw_texture_rect(tex("banyan.webp"), Rect2(-224.0 - d * RATIOS["banyan"], -61, 1100, 528), false)
+	# Nấm và cờ đuôi nheo rải dọc đường, cờ phấp phới.
+	for j in 12:
+		var x: float = 90.0 + j * 942.0 + sin(j * 2.0) * 154.0 - d * RATIOS["flags"]
+		if x < -220.0 or x > 1300.0:
+			continue
+		ci.draw_texture_rect(tex("fungi.webp"), Rect2(x + 128.0, 394, 70, 52), false)
+		DuelView._set_local(ci, Transform2D(0.022 * sin(3.0 * s.t + j), Vector2(x, 447)))
+		ci.draw_texture_rect(tex("redFlag.webp" if j % 2 == 1 else "tealFlag.webp"), Rect2(-22, -145, 132, 145), false)
+		DuelView._set_local(ci, Transform2D.IDENTITY)
+	ci.draw_rect(Rect2(0, 580, W, 140), Color("103937"))
+	_strip(ci, "path.webp", d * RATIOS["path"], 429, 1230, 181)
+	for i in 31:
+		var at := fposmod(i * 177.0 - d, 1400.0) - 40.0
+		DuelView._ellipse(ci, at, 465.0 + float((i * 131) % 90), 3.0 + i % 8, 1.7, Color("7b482342"))
+	_strip(ci, "leaves.webp", d * RATIOS["leaves"] + 178.0, 581, 1170, 161)
+	# Lá rơi và đốm nắng bay ngược chiều chạy.
+	for i in 14:
+		var x := fposmod(i * 291.0 - d * 0.54 - s.t * 24.0, 1500.0) - 80.0
+		var y := fposmod(i * 53.0 + s.t * (13.0 + i % 5), 650.0)
+		if i % 3 == 0:
+			DuelView._petal(ci, x, y, sin(s.t * 2.0 + i) + i, 7.0, Color(Color("ba9a29"), 0.7))
+		else:
+			DuelView._ellipse(ci, x, y, 2.6, 2.6, Color(Color("fff3ae"), 0.7))
+
+
+static func _obstacles(ci: CanvasItem, s: ChaseSim, d: float, right: float, bob: bool) -> void:
+	for i in ChaseSim.PATTERN.length():
+		var x := ChaseSim.obstacle_x(i) - d
+		if x > right or x < -80.0:
+			continue
+		if bob:
+			DuelView._ellipse(ci, x, GROUND_Y, 49, 9, Color("56371842"))
+		if ChaseSim.is_high(i):
+			_sprite(ci, "wasp.png", x, 407.0 + (4.0 * sin(s.t * 8.0) if bob else 0.0), 137.0)
+		else:
+			_sprite(ci, "burr.png", x, 518.0, 121.0)
 
 
 static func _road(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hits: Array) -> void:
 	var brief := s.mode == "brief"
-	if brief:
-		ci.draw_texture_rect(tex("track.webp"), Rect2(0, 0, W, H), false)
-	else:
-		_scroll(ci, s)
-	var caught := s.mode == "snatch"
-	var a := clampf(s.time / 0.45, 0.0, 1.0) if caught else 0.0
-	var lift := clampf((s.time - 0.45) / 1.2, 0.0, 1.0) if caught else 0.0
-	var at := Vector2(ChaseSim.HERO_X + lift * 420.0, GROUND_Y - s.y * (1.0 - a) - lift * 580.0)
+	_scroll(ci, s, s.d)
 	if not brief:
-		for i in ChaseSim.PATTERN.length():
-			var ox := ChaseSim.obstacle_x(i) - s.d
-			if ox > 1360.0 or ox < -80.0:
-				continue
-			DuelView._ellipse(ci, ox, GROUND_Y, 49, 9, Color("56371842"))
-			if ChaseSim.is_high(i):
-				_sprite(ci, "wasp.png", ox, 407.0 + 4.0 * sin(s.t * 8.0), 137.0)
-			else:
-				_sprite(ci, "burr.png", ox, 518.0, 121.0)
+		_obstacles(ci, s, s.d, 1360.0, true)
 	DuelView._ellipse(ci, ChaseSim.HERO_X, GROUND_Y, 45, 9, Color("4e210d55"))
-	# Lão Chả bay phía sau, mỗi lần vấp lại sát hơn; tới lúc gắp thì sà xuống.
+	# Lão Chả bay phía sau, mỗi lần vấp lại sát hơn.
 	var tip := 309.0 + mini(2, s.miss) * 37.0 + sin(s.t * 4.0) * 8.0
-	_bird(ci, s, lerpf(tip, at.x - 4.0, a), lerpf(336.0 + sin(s.t * 5.0) * 19.0, at.y - 112.0, a), 284.0)
+	_bird(ci, s, tip, 336.0 + sin(s.t * 5.0) * 19.0, 284.0)
 	var pose := "walk"
 	var frame := int(floor(s.d / 34.0)) % 6
-	if caught or not s.ground:
+	if not s.ground:
 		pose = "jump"
-		frame = 2 if caught else (1 if s.v > 400.0 else (2 if s.v > 0.0 else (3 if s.v > -460.0 else 4)))
+		frame = 1 if s.v > 400.0 else (2 if s.v > 0.0 else (3 if s.v > -460.0 else 4))
 	elif s.duck:
 		pose = "sit"
 		frame = 4
-	_runner(ci, at, 163.0, pose, frame)
-	if caught:
-		_cap(ci, font, Lang.t("chase_caught"), 640, 625, 460)
-		return
+	_runner(ci, Vector2(ChaseSim.HERO_X, GROUND_Y - s.y), 163.0, pose, frame)
 	if s.flash > 0.0:
 		ci.draw_rect(Rect2(0, 0, W, H), Color(0.92, 0.26, 0.04, s.flash * 0.38))
 		_cap(ci, font, Lang.t("chase_trip"), 406, 249, 170)
@@ -126,20 +160,103 @@ static func _brief(ci: CanvasItem, font: Font, hits: Array) -> void:
 	_sprite(ci, "wasp.png", 1055, 402, 135.0)
 	DuelView._btn(ci, font, hits, "leave", Lang.t("road_back"), 258, 628, 220)
 	DuelView._btn(ci, font, hits, "run", Lang.t("chase_run"), 640, 628, 259, true)
-	DuelView._btn(ci, font, hits, "practice", Lang.t("chase_practice"), 1018, 628, 245)
+	DuelView._btn(ci, font, hits, "watch", Lang.t("chase_watch"), 1018, 628, 245)
+
+
+# ---------------------------------------------------------------- cảnh gắp
+
+static func _ease(v: float) -> float:
+	v = clampf(v, 0.0, 1.0)
+	return v * v * (3.0 - 2.0 * v)
+
+
+## Lão Chả sà xuống, há mỏ kẹp khăn, nhấc Dế Mèn bay đi rồi cảnh mờ sang hang; máy quay phóng gần.
+static func _capture(ci: CanvasItem, s: ChaseSim, xform: Transform2D) -> void:
+	var time := s.time
+	var close := ChaseSim.GRAB_AT
+	var rise := _ease((time - 0.61) / 1.03)
+	var away := _ease((time - 1.35) / 1.73)
+	var dive := _ease(time / 0.5)
+	var fade := _ease((time - 2.42) / 0.62)
+	var zoom := 1.0 + 0.34 * _ease(time / 0.78) - 0.34 * fade
+	var at := Vector2(
+		344.0 + 46.0 * dive + 217.0 * rise - 37.0 * away,
+		313.0 - 64.0 * sin(PI * dive) + 51.0 * dive - 102.0 * rise - 112.0 * away + 10.0 * sin(10.0 * time) * rise * (1.0 - away))
+	var w := 284.0 + 78.0 * rise - 48.0 * away
+	var angle := 0.32 * sin(PI * dive) - 0.14 * rise + 0.18 * away
+	var opening := 0.54 * _ease((time - 0.09) / 0.19) * (1.0 - _ease((time - 0.40) / 0.13)) + 0.41 * _ease((time - 3.18) / 0.16)
+	var camera := xform * Transform2D(0.0, Vector2(zoom, zoom), 0.0, Vector2(518, 362) * (1.0 - zoom))
+	DuelView.begin(camera)
+	DuelView._set_local(ci, Transform2D.IDENTITY)
+	var d := s.d + time * 310.0
+	_scroll(ci, s, d)
+	_obstacles(ci, s, d, 1450.0, false)
+	if fade > 0.0:
+		var cave := tex("cave.webp")
+		ci.draw_texture_rect_region(cave, Rect2(0, 0, W, H), Rect2(0, 0, cave.get_width(), H * cave.get_height() / 2100.0), Color(1, 1, 1, fade))
+	if time < close:
+		var x := ChaseSim.HERO_X + 35.0 * dive
+		DuelView._ellipse(ci, x, GROUND_Y, 43, 8, Color("35211958"))
+		_runner(ci, Vector2(x, GROUND_Y - s.y * (1.0 - dive)), 163.0, "walk", int(floor(time * 12.0)) % 6)
+	_grip(ci, camera, at, w, angle, opening, time, time >= close)
+	if time >= close and time < 0.76:
+		var v := (time - close) / 0.23
+		for j in 5:
+			var a := 3.7 + j * 0.58
+			DuelView._burst(ci, at + Vector2(cos(a), sin(a)) * (20.0 + 33.0 * v), 10.0 * (1.0 - v), Color("ffed89"), 4)
+	DuelView.begin(xform)
+	DuelView._set_local(ci, Transform2D.IDENTITY)
+
+
+## Một mảnh của ảnh chim (tọa độ theo ô 744 x 608).
+static func _piece(ci: CanvasItem, a: Texture2D, points: PackedVector2Array) -> void:
+	var uvs := PackedVector2Array()
+	for p in points:
+		uvs.append(p / BIRD_CELL)
+	ci.draw_colored_polygon(points, Color.WHITE, uvs, a)
+
+
+## Chim đang ngậm: mỏ dưới tách riêng để há; khi đã kẹp thì treo Dế Mèn dưới mỏ rồi vẽ đè mỏ trên.
+static func _grip(ci: CanvasItem, camera: Transform2D, at: Vector2, w: float, angle: float, opening: float, phase: float, carry: bool) -> void:
+	var a := tex("up.png" if sin(phase * 15.0) > 0.0 else "down.png")
+	var k := w / BIRD_CELL.x
+	var pose := Transform2D(angle, at) * Transform2D(0.0, Vector2(k, k), 0.0, Vector2.ZERO) * Transform2D(0.0, -BILL)
+	DuelView._set_local(ci, pose)
+	# Cả con chim trừ mỏ dưới.
+	_piece(ci, a, PackedVector2Array([Vector2.ZERO, Vector2(BIRD_CELL.x, 0), Vector2(BIRD_CELL.x, JAW[0].y), Vector2(0, JAW[0].y)]))
+	_piece(ci, a, PackedVector2Array([Vector2(0, JAW[0].y), JAW[0], JAW[3], Vector2(JAW[3].x, BIRD_CELL.y), Vector2(0, BIRD_CELL.y)]))
+	_piece(ci, a, PackedVector2Array([JAW[3], JAW[2], Vector2(JAW[2].x, BIRD_CELL.y), Vector2(JAW[3].x, BIRD_CELL.y)]))
+	_piece(ci, a, PackedVector2Array([JAW[1], Vector2(BIRD_CELL.x, JAW[1].y), BIRD_CELL, Vector2(JAW[2].x, BIRD_CELL.y)]))
+	DuelView._set_local(ci, pose * Transform2D(0.0, HINGE) * Transform2D(opening, Vector2.ZERO) * Transform2D(0.0, -HINGE))
+	_piece(ci, a, PackedVector2Array(JAW))
+	DuelView._set_local(ci, Transform2D.IDENTITY)
+	if not carry:
+		return
+	var f := SWING[int(floor(maxf(0.0, phase - 0.53) * 7.0)) % SWING.size()]
+	var scale := 0.249 + 0.044 * _ease((phase - 0.56) / 0.7)
+	var dangle := tex("dangle.png")
+	var cell := dangle.get_width() * 0.5
+	DuelView._set_local(ci, Transform2D(0.18 + 0.21 * sin(phase * 5.3), at) * Transform2D(0.0, Vector2(scale, scale), 0.0, Vector2.ZERO))
+	ci.draw_texture_rect_region(dangle, Rect2(-KNOT_X[f], -18, 627, 627), Rect2((f % 2) * cell, (f >> 1) * cell, cell, cell))
+	DuelView._set_local(ci, pose)
+	_piece(ci, a, PackedVector2Array([Vector2(644, 279), Vector2(734, 279), Vector2(734, 306), Vector2(644, 306)]))
+	DuelView._set_local(ci, Transform2D.IDENTITY)
 
 
 # ---------------------------------------------------------------- Hang Rễ Đa
 
 static func _cave(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hits: Array) -> void:
-	var cam := 0.0 if s.mode == "fall" else clampf(s.y - 120.0, 0.0, ChaseSim.TOP - 340.0)
+	var falling := s.mode == "fall"
+	var cam := 0.0 if falling else clampf(s.y - 120.0, 0.0, ChaseSim.TOP - 340.0)
+	# Vừa bị thả: cảnh trượt từ miệng hang xuống đáy.
+	var settle := _ease(s.time / 0.65) if falling else 1.0
 	# Tranh hang trải cao 2100; chỉ lấy đúng phần đang nằm trong khung.
 	var cave := tex("cave.webp")
-	var top := H - 2100.0 + cam / (ChaseSim.TOP - 340.0) * 1380.0
+	var top := -1380.0 * settle if falling else H - 2100.0 + cam / (ChaseSim.TOP - 340.0) * 1380.0
 	var k := cave.get_height() / 2100.0
 	ci.draw_texture_rect_region(cave, Rect2(0, 0, W, H), Rect2(0, -top * k, cave.get_width(), H * k))
 	for i in ChaseSim.STEPS.size():
-		var py := 564.0 - i * ChaseSim.RISE + cam
+		var py := 564.0 - i * ChaseSim.RISE + cam + 1380.0 * (1.0 - settle)
 		if py < -50.0 or py >= 736.0:
 			continue
 		var px := ChaseSim.STEPS[i]
@@ -153,8 +270,10 @@ static func _cave(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hit
 	elif s.moving:
 		frame = int(floor(s.t * 10.0)) % 6
 	_runner(ci, Vector2(s.x, 564.0 - s.y + cam), 116.0, "walk" if s.ground else "jump", frame, s.face)
-	if s.mode == "fall":
-		_bird(ci, s, 636.0 - 300.0 * s.time, 47.0 - 145.0 * s.time, 255.0)
+	if falling:
+		# Lão Chả nhả khăn rồi bay đi.
+		var away := Vector2(570.0 - 300.0 * s.time, 150.0 - 420.0 * s.time)
+		_grip(ci, DuelView._screen, away, 314.0, 0.04, 0.41 * (1.0 - _ease(s.time / 0.3)), ChaseSim.SNATCH_TIME + s.time, false)
 		return
 	_cap(ci, font, Lang.tf("chase_cave", [s.level]), 208, 55, 342)
 	_cap(ci, font, Lang.tf("chase_mark", [s.checkpoint]), 985, 55, 213)

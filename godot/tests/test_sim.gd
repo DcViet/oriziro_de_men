@@ -898,7 +898,7 @@ func _chase_climb(s: ChaseSim) -> void:
 
 
 func _test_chase() -> void:
-	for n in ["track.webp", "cave.webp", "field.webp", "up.png", "down.png", "burr.png", "wasp.png", "platform.png"]:
+	for n in ["valley.webp", "paddies.webp", "flowers.webp", "banyan.webp", "tealFlag.webp", "redFlag.webp", "fungi.webp", "path.webp", "leaves.webp", "cave.webp", "field.webp", "up.png", "down.png", "dangle.png", "burr.png", "wasp.png", "platform.png"]:
 		_check(ResourceLoader.exists("res://art/chase/" + n), "có ảnh đoạn đuổi bắt %s" % n)
 
 	var s := ChaseSim.new()
@@ -938,13 +938,24 @@ func _test_chase() -> void:
 			w.step(1.0 / 60.0, {"down": way == "duck"})
 		_check(w.miss == (0 if way == "duck" else 1), "ong bay cao: %s (vấp %d)" % [way, w.miss])
 
-	# Leo tập: rơi khỏi mép thì về mốc; tạm dừng thì đứng yên.
+	# Xem cảnh gắp: mỏ kẹp khăn, bay đi, thả xuống đáy hang.
 	var c := ChaseSim.new()
 	c.open()
-	c.press("practice")
-	for i in 200:
+	c.press("watch")
+	_check(c.mode == "snatch" and c.miss == 3, "xem cảnh gắp vào thẳng cảnh phim")
+	var grabbed := 0.0
+	var dropped := 0.0
+	for i in 300:
 		c.step(0.02, {})
-	_check(c.practice and c.mode == "climb" and c.ground, "thử leo hang thì rơi thẳng xuống đáy")
+		if c.events.has("grab"):
+			grabbed = c.time
+		if c.events.has("fall"):
+			dropped = (i + 1) * 0.02
+			_check(c.y <= ChaseSim.DROP_HEIGHT and c.x == ChaseSim.STEPS[0], "nhả ở trên đáy hang")
+	_check(absf(grabbed - ChaseSim.GRAB_AT) < 0.03 and absf(dropped - ChaseSim.SNATCH_TIME) < 0.05, "cảnh gắp đúng nhịp kit (kẹp %.2f, thả %.2f)" % [grabbed, dropped])
+	_check(c.practice and c.mode == "climb" and c.ground, "rơi xong thì leo từ đáy hang")
+
+	# Rơi khỏi mép thì về mốc; tạm dừng thì đứng yên.
 	c.press("jump")
 	for i in 80:
 		c.step(0.02, {"right": true})

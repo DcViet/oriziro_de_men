@@ -300,6 +300,8 @@ func _chase_events() -> void:
 				sfx.play("hit")
 			"snatch":
 				sfx.play("lost")
+			"grab":
+				sfx.play("smash")
 			"checkpoint":
 				sfx.play("dew")
 			"fall":
@@ -311,7 +313,7 @@ func _chase_events() -> void:
 	chase.events.clear()
 
 
-## Vượt được lần đầu: ghi lại và trao XP. Leo tập từ màn mở đầu thì không tính.
+## Vượt được lần đầu: ghi lại và trao XP. Lượt xem cảnh gắp thì không tính.
 func _chase_won() -> void:
 	sfx.play("win")
 	_touches.clear()

@@ -29,7 +29,7 @@ Nhân vật dựa theo truyện của Tô Hoài, vẽ mới hoàn toàn: **Dế 
 
 **Lối về Chợ Lá** (`Loi_Ve_Cho_La_Kit`): trong `godot/art/road` có hai cảnh isometric `market.webp`, `road.webp` và các ảnh tĩnh nền trong suốt: khách đi chợ `moth`, `bee`, `ant`, `lady`; nhện `spider` (đứng), `leap` (nhảy), `queen` (Mụ Tơ Sắt). Nhện vẽ hướng trái, neo giữa đáy. Khung, bảng thoại, mạng tơ và hiệu ứng vẽ bằng code theo `arena.js` của kit (`godot/road_view.gd`).
 
-**Đuổi bắt** (`Men_Gio_V2_Kit`): trong `godot/art/chase` có ba nền `track.webp` (đường, cuộn ngang bằng cách ghép ảnh lật), `cave.webp` (hang dọc), `field.webp` (chương II); Lão Chả hai tư thế vỗ cánh `up.png`, `down.png` (cùng ô, neo đầu mỏ); quả gai `burr.png`, ong `wasp.png`, bậc rêu `platform.png`. Bản trong game đã thu nhỏ so với bản giao (`godot/chase_view.gd`).
+**Đuổi bắt** (`Goc_Da_Parallax_Kit`): trong `godot/art/chase`, đường Gốc Đa tách lớp theo tốc độ so với mặt đường: `valley` 0,032 (trời và núi), `paddies` 0,084 (đồng lúa), `flowers` 0,28, `banyan` 0,44 (chỉ ở đầu đường), `tealFlag`, `redFlag`, `fungi` 0,65, `path` 1, `leaves` 1,16 (lá tiền cảnh); các dải ghép ngang nên hai mép trái phải phải khớp nhau. Cảnh gắp dùng `dangle.png` (4 tư thế đung đưa, ô vuông 2 x 2), mỏ dưới của chim được cắt riêng bằng code để há ra. Nền khác: `cave.webp` (hang dọc), `field.webp` (chương II); Lão Chả hai tư thế vỗ cánh `up.png`, `down.png` (cùng ô, neo đầu mỏ); quả gai `burr.png`, ong `wasp.png`, bậc rêu `platform.png`. Bản trong game đã thu nhỏ so với bản giao (`godot/chase_view.gd`).
 
 ## Sprite chạy còn thiếu (thư mục `godot/art/`)
 

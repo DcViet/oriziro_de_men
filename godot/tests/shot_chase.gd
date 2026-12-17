@@ -1,13 +1,13 @@
 extends SceneTree
-## Chụp các cảnh của đoạn đuổi bắt: nút ở chợ, bảng thắng, hướng dẫn, chạy, cúi, vấp, bị gắp,
-## rơi, leo hang, tạm dừng, chương II.
+## Chụp các cảnh của đoạn đuổi bắt: nút ở chợ, bảng thắng, hướng dẫn, chạy, cúi, vấp, cảnh gắp,
+## cảnh gắp, rơi, leo hang, tạm dừng, chương II.
 ##   godot --path godot --resolution 1280x720 -s tests/shot_chase.gd -- <thư-mục-xuất> --nosave
 
 const STILL := 0.25
 
 var main: Node
 var out_dir := "."
-var names := ["market", "won", "brief", "run", "duck", "trip", "caught", "fall", "climb", "pause", "chapter"]
+var names := ["market", "won", "brief", "run", "duck", "trip", "far", "dive", "grab", "lift", "away", "fade", "fall", "climb", "pause", "chapter"]
 var at := -1
 var t := 0.0
 
@@ -53,13 +53,30 @@ func _set_up(n: String) -> void:
 			c.d = ChaseSim.obstacle_x(2) - ChaseSim.HERO_X - 40.0
 			c.passed[1] = true
 			_run(0.1)
-		"caught":
+		"far":
+			# Quãng giữa đường: cây đa đã khuất, thấy đủ lớp nền, cờ và nấm.
+			c.miss = 0
+			c.d = 6100.0
+			c.passed.fill(true)
+			_run(0.3)
+		"dive":
+			# Vấp lần ba rồi xem cảnh gắp ở bốn nhịp.
 			c.miss = 2
-			c.d = ChaseSim.obstacle_x(3) - ChaseSim.HERO_X - 40.0
-			c.passed[2] = true
+			c.passed.fill(false)
+			for i in 9:
+				c.passed[i] = true
+			c.d = ChaseSim.obstacle_x(9) - ChaseSim.HERO_X - 40.0
+			_run(0.3)
+		"grab":
+			_run(0.34)
+		"lift":
+			_run(0.7)
+		"away":
+			_run(0.9)
+		"fade":
 			_run(0.6)
 		"fall":
-			_run(1.4)
+			_run(0.85)
 		"climb":
 			_run(1.6)
 			c.press("jump")
