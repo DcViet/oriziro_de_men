@@ -37,7 +37,7 @@ static func draw(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hits
 	match s.mode:
 		"snatch":
 			_capture(ci, s, xform)
-		"fall", "climb":
+		"fall", "climb", "thrown":
 			_cave(ci, font, s, held, hits)
 		"sunrise", "chapter":
 			_chapter(ci, font, s, hits)
@@ -198,7 +198,7 @@ static func _capture(ci: CanvasItem, s: ChaseSim, xform: Transform2D) -> void:
 		var x := ChaseSim.HERO_X + 35.0 * dive
 		DuelView._ellipse(ci, x, GROUND_Y, 43, 8, Color("35211958"))
 		_runner(ci, Vector2(x, GROUND_Y - s.y * (1.0 - dive)), 163.0, "walk", int(floor(time * 12.0)) % 6)
-	_grip(ci, camera, at, w, angle, opening, time, time >= close)
+	_grip(ci, at, w, angle, opening, time, time >= close)
 	if time >= close and time < 0.76:
 		var v := (time - close) / 0.23
 		for j in 5:
@@ -217,7 +217,8 @@ static func _piece(ci: CanvasItem, a: Texture2D, points: PackedVector2Array) -> 
 
 
 ## Chim đang ngậm: mỏ dưới tách riêng để há; khi đã kẹp thì treo Dế Mèn dưới mỏ rồi vẽ đè mỏ trên.
-static func _grip(ci: CanvasItem, camera: Transform2D, at: Vector2, w: float, angle: float, opening: float, phase: float, carry: bool) -> void:
+## `size` thu nhỏ hình Dế Mèn đang treo (trong hang cậu nhỏ hơn ngoài đường).
+static func _grip(ci: CanvasItem, at: Vector2, w: float, angle: float, opening: float, phase: float, carry: bool, size: float = 1.0) -> void:
 	var a := tex("up.png" if sin(phase * 15.0) > 0.0 else "down.png")
 	var k := w / BIRD_CELL.x
 	var pose := Transform2D(angle, at) * Transform2D(0.0, Vector2(k, k), 0.0, Vector2.ZERO) * Transform2D(0.0, -BILL)
@@ -233,7 +234,7 @@ static func _grip(ci: CanvasItem, camera: Transform2D, at: Vector2, w: float, an
 	if not carry:
 		return
 	var f := SWING[int(floor(maxf(0.0, phase - 0.53) * 7.0)) % SWING.size()]
-	var scale := 0.249 + 0.044 * _ease((phase - 0.56) / 0.7)
+	var scale := (0.249 + 0.044 * _ease((phase - 0.56) / 0.7)) * size
 	var dangle := tex("dangle.png")
 	var cell := dangle.get_width() * 0.5
 	DuelView._set_local(ci, Transform2D(0.18 + 0.21 * sin(phase * 5.3), at) * Transform2D(0.0, Vector2(scale, scale), 0.0, Vector2.ZERO))
@@ -247,6 +248,7 @@ static func _grip(ci: CanvasItem, camera: Transform2D, at: Vector2, w: float, an
 
 static func _cave(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hits: Array) -> void:
 	var falling := s.mode == "fall"
+	var thrown := s.mode == "thrown"
 	var cam := 0.0 if falling else clampf(s.y - 120.0, 0.0, ChaseSim.TOP - 340.0)
 	# Vừa bị thả: cảnh trượt từ miệng hang xuống đáy.
 	var settle := _ease(s.time / 0.65) if falling else 1.0
@@ -259,24 +261,29 @@ static func _cave(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hit
 		var py := 564.0 - i * ChaseSim.RISE + cam + 1380.0 * (1.0 - settle)
 		if py < -50.0 or py >= 736.0:
 			continue
-		var px := ChaseSim.STEPS[i]
-		ci.draw_texture_rect(tex("platform.png"), Rect2(px - 125.0, py - 8.0, 250, 40), false)
-		if i % 4 == 0:
-			DuelView._ellipse(ci, px, py + 17.0, 13, 13, DuelView.NAVY, DuelView.GOLD)
-			DuelView._text(ci, font, str(i) if i > 0 else "·", px, py + 17.0, 15, DuelView.GOLD)
-	var frame := 0
-	if not s.ground:
-		frame = 2 if s.v > 0.0 else 4
-	elif s.moving:
-		frame = int(floor(s.t * 10.0)) % 6
-	_runner(ci, Vector2(s.x, 564.0 - s.y + cam), 116.0, "walk" if s.ground else "jump", frame, s.face)
+		_ledge(ci, font, s, i, py)
+	var hero := Vector2(s.x, 564.0 - s.y + cam)
+	if thrown:
+		_throw(ci, s, hero)
+	else:
+		var frame := 0
+		if not s.ground:
+			frame = 2 if s.v > 0.0 else 4
+		elif s.moving:
+			frame = int(floor(s.t * 10.0)) % 6
+		_runner(ci, hero, 116.0, "walk" if s.ground else "jump", frame, s.face)
 	if falling:
 		# Lão Chả nhả khăn rồi bay đi.
 		var away := Vector2(570.0 - 300.0 * s.time, 150.0 - 420.0 * s.time)
-		_grip(ci, DuelView._screen, away, 314.0, 0.04, 0.41 * (1.0 - _ease(s.time / 0.3)), ChaseSim.SNATCH_TIME + s.time, false)
+		_grip(ci, away, 314.0, 0.04, 0.41 * (1.0 - _ease(s.time / 0.3)), ChaseSim.SNATCH_TIME + s.time, false)
 		return
+	if thrown:
+		_cap(ci, font, Lang.tf("chase_thrown", [s.checkpoint]), 640, 650, 480)
+		return
+	_nest_bird(ci, s)
 	_cap(ci, font, Lang.tf("chase_cave", [s.level]), 208, 55, 342)
 	_cap(ci, font, Lang.tf("chase_mark", [s.checkpoint]), 985, 55, 213)
+	_bird_clock(ci, font, s)
 	hits.append({"id": "left", "rect": Rect2(0, 130, 181, 590)})
 	hits.append({"id": "right", "rect": Rect2(181, 130, 299, 590)})
 	hits.append({"id": "jump", "rect": Rect2(480, 130, 800, 590)})
@@ -284,7 +291,86 @@ static func _cave(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hit
 	_arrow(ci, font, 1.0, "D", 256, 636, 132, bool(held.get("right", false)))
 	_control(ci, font, Lang.t("chase_jump"), Lang.t("chase_jump_key"), 1111, 633, 220, not s.ground)
 	if s.highest == 0:
-		_cap(ci, font, Lang.t("chase_tip"), 660, 650, 500)
+		_cap(ci, font, Lang.t("chase_tip"), 660, 650, 560)
+
+
+## Một bậc đá. Bậc sụp ngả màu đất đỏ; bị đứng lên thì rung, mất đi còn bóng mờ rồi hiện lại.
+static func _ledge(ci: CanvasItem, font: Font, s: ChaseSim, i: int, py: float) -> void:
+	var px := s.ledge_x(i)
+	var tint := Color.WHITE
+	if ChaseSim.CRUMBLY.has(i):
+		tint = Color(1.0, 0.62, 0.45)
+		var at := s.crumbled[i]
+		if at >= 0.0:
+			var age := s.t - at
+			if age < ChaseSim.CRUMBLE_HOLD:
+				# Càng gần sụp rung càng mạnh.
+				px += sin(s.t * 55.0) * (1.0 + 4.0 * age / ChaseSim.CRUMBLE_HOLD)
+				py += 2.0 * age
+			else:
+				var back := (age - ChaseSim.CRUMBLE_HOLD) / ChaseSim.CRUMBLE_GONE
+				tint.a = 0.22 + 0.35 * _ease((back - 0.75) / 0.25)
+	ci.draw_texture_rect(tex("platform.png"), Rect2(px - 125.0, py - 8.0, 250, 40), false, tint)
+	if i % 4 == 0:
+		DuelView._ellipse(ci, px, py + 17.0, 13, 13, DuelView.NAVY, DuelView.GOLD)
+		DuelView._text(ci, font, str(i) if i > 0 else "·", px, py + 17.0, 15, DuelView.GOLD)
+
+
+## Lão Chả nhìn từ đáy hang: bay về từ bên phải, lượn trên đầu khi ở nhà, rồi bay vút đi.
+static func _nest_bird(ci: CanvasItem, s: ChaseSim) -> void:
+	var hover := Vector2(640.0 + 330.0 * sin(s.t * 1.1), 175.0 + 10.0 * sin(s.t * 3.0))
+	var left := cos(s.t * 1.1) < 0.0
+	var at := hover
+	match s.bird:
+		"warn":
+			var k := _ease(1.0 - s.bird_left / ChaseSim.BIRD_WARN)
+			at = Vector2(1520, 40).lerp(hover, k)
+			left = true
+			ci.draw_rect(Rect2(0, 0, W, H), Color(0.02, 0.02, 0.05, 0.22 * k))
+		"home":
+			ci.draw_rect(Rect2(0, 0, W, H), Color(0.55, 0.06, 0.04, 0.2))
+		"away":
+			var gone: float = ChaseSim.BIRD_AWAY[s.bird_round % ChaseSim.BIRD_AWAY.size()] - s.bird_left
+			if s.bird_round == 0 or gone > 0.6:
+				return
+			at = hover.lerp(Vector2(-260, -60), _ease(gone / 0.6))
+			left = true
+	# Ảnh chim nhìn sang phải; bay sang trái thì lật quanh đầu mỏ.
+	DuelView._set_local(ci, Transform2D(0.0, Vector2(-1.0 if left else 1.0, 1.0), 0.0, at))
+	_bird(ci, s, 0.0, 0.0, 250.0)
+	DuelView._set_local(ci, Transform2D.IDENTITY)
+
+
+## Đồng hồ Lão Chả: còn bao lâu nữa Lão về, hay còn bao lâu nữa Lão đi.
+static func _bird_clock(ci: CanvasItem, font: Font, s: ChaseSim) -> void:
+	var label := "chase_bird_away"
+	var col := DuelView.MINT
+	var full: float = ChaseSim.BIRD_AWAY[s.bird_round % ChaseSim.BIRD_AWAY.size()] + ChaseSim.BIRD_WARN
+	var left := s.time_to_home()
+	if s.bird == "warn":
+		label = "chase_bird_warn"
+		col = DuelView.GOLD if fmod(s.t * 6.0, 2.0) < 1.0 else DuelView.RED
+	elif s.bird == "home":
+		label = "chase_bird_home"
+		col = DuelView.RED
+		full = ChaseSim.BIRD_HOME[s.bird_round % ChaseSim.BIRD_HOME.size()]
+		left = s.bird_left
+	DuelView._rect(ci, 640, 58, 380, 76, 24, DIM, col, 3)
+	DuelView._text(ci, font, Lang.t(label), 640, 44, 22, col)
+	DuelView._bar(ci, 475, 77, 330, 10, left / full, col)
+
+
+## Bị tóm: Lão sà xuống kẹp khăn rồi tha Dế Mèn về mốc lưu.
+static func _throw(ci: CanvasItem, s: ChaseSim, hero: Vector2) -> void:
+	var knot := hero + Vector2(-32, -96)
+	var time := s.time
+	var grabbed := time >= ChaseSim.THROW_GRAB
+	var at := knot
+	if not grabbed:
+		at = Vector2(150, -90).lerp(knot, _ease(time / ChaseSim.THROW_GRAB))
+		_runner(ci, hero, 116.0, "jump", 4, s.face)
+	var opening := 0.54 * _ease((time - 0.05) / 0.2) * (1.0 - _ease((time - 0.36) / 0.12))
+	_grip(ci, at, 270.0, 0.3 * sin(PI * clampf(time / ChaseSim.THROW_GRAB, 0.0, 1.0)), opening, s.t, grabbed, 0.72)
 
 
 # ---------------------------------------------------------------- chương II

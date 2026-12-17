@@ -6,7 +6,9 @@ extends RefCounted
 ## hướng lên.
 ##
 ## Khác kit: thắng lần đầu được XP (bên ngoài trao), lượt "xem cảnh gắp" thì không; có nút "Về Gốc
-## Đa".
+## Đa". Đoạn leo hang khó hơn kit theo yêu cầu: có bậc trượt qua lại, bậc đứng lên thì sụp rồi lát
+## sau mới hiện lại, và Lão Chả đi đi về về. Chỉ được nhảy lúc Lão đi vắng: Lão ở nhà mà Dế Mèn đang
+## trên không thì bị tóm, ném xuống mốc lưu; đứng yên trên bậc thì Lão không thấy.
 
 ## '1' là ong bay cao (phải cúi), '0' là quả gai (phải nhảy).
 const PATTERN := "0100110101100101"
@@ -33,10 +35,24 @@ const SNATCH_TIME := 3.34
 const GRAB_AT := 0.53
 ## Độ cao lúc Lão Chả nhả khăn trên miệng hang.
 const DROP_HEIGHT := 252.0
+## Bậc i trượt qua lại quanh STEPS[i] biên độ SLIDE[i] (0 là đứng yên), mỗi vòng PERIOD[i] giây.
+const SLIDE: Array[float] = [0.0, 0.0, 70.0, 0.0, 0.0, 95.0, 0.0, 90.0, 0.0, 0.0, 100.0, 60.0, 0.0]
+const PERIOD: Array[float] = [1.0, 1.0, 3.6, 1.0, 1.0, 3.0, 1.0, 2.8, 1.0, 1.0, 2.6, 3.2, 1.0]
+## Bậc sụp: đứng lên thì còn CRUMBLE_HOLD giây, biến mất CRUMBLE_GONE giây rồi hiện lại.
+const CRUMBLY: Array[int] = [3, 6, 9, 11]
+const CRUMBLE_HOLD := 2.0
+const CRUMBLE_GONE := 3.5
+## Lão Chả đi vắng (lần lượt theo danh sách), báo sắp về BIRD_WARN giây, rồi ở nhà.
+const BIRD_AWAY: Array[float] = [6.0, 4.6, 5.4, 4.2, 5.0]
+const BIRD_HOME: Array[float] = [2.6, 3.0, 2.4, 2.8]
+const BIRD_WARN := 1.3
+## Cảnh bị ném: tới THROW_GRAB thì mỏ kẹp khăn, tới THROW_TIME thì nhả trên mốc lưu.
+const THROW_GRAB := 0.45
+const THROW_TIME := 1.35
 const SUNRISE_TIME := 1.6
 const TICK := 1.0 / 120.0
 
-## "brief", "run", "snatch", "fall", "climb", "sunrise", "chapter".
+## "brief", "run", "snatch", "fall", "climb", "thrown", "sunrise", "chapter".
 var mode := "brief"
 var paused := false
 ## Giây kể từ lúc vào chế độ hiện tại, và đồng hồ chung cho hoạt ảnh.
@@ -54,13 +70,22 @@ var highest := 0
 var checkpoint := 0
 var ground := true
 var face := 1
+## Lão Chả lúc đang leo: "away", "warn", "home"; bird_left là giây còn lại của quãng đó.
+var bird := "away"
+var bird_left := 0.0
+var bird_round := 0
+## Lúc Dế Mèn đứng lên từng bậc sụp (theo đồng hồ t); -1 là còn nguyên.
+var crumbled: Array[float] = []
+## Chỗ bị tóm, để cảnh ném kéo Dế Mèn từ đó về mốc lưu.
+var thrown_from := Vector2.ZERO
 var duck := false
 var moving := false
 ## Vào từ nút "xem cảnh gắp" ở màn mở đầu: tới đỉnh không tính thưởng.
 var practice := false
 ## Vừa vượt qua lần đầu (bên ngoài điền) để màn chương ghi XP thưởng.
 var first_win := false
-## click, jump, land, stumble, snatch, grab, fall, checkpoint, respawn, won, leave.
+## click, jump, land, stumble, snatch, grab, fall, checkpoint, respawn, crumble, break, bird_warn,
+## bird_home, bird_gone, caught, won, leave.
 var events: Array[String] = []
 
 
@@ -89,6 +114,10 @@ func _reset() -> void:
 	first_win = false
 	passed.resize(PATTERN.length())
 	passed.fill(false)
+	crumbled.resize(STEPS.size())
+	crumbled.fill(-1.0)
+	bird_round = 0
+	_bird_away()
 
 
 static func obstacle_x(i: int) -> float:
@@ -105,6 +134,31 @@ func next_obstacle() -> int:
 		if not passed[i] and obstacle_x(i) - d > HERO_X - HIT_HALF:
 			return i
 	return -1
+
+
+## Tâm ngang của bậc i vào lúc `at`.
+func ledge_x(i: int, at: float = t) -> float:
+	return STEPS[i] + SLIDE[i] * sin(TAU * at / PERIOD[i] + i)
+
+
+## Bậc còn đứng được không (bậc sụp đã biến mất thì không).
+func solid(i: int) -> bool:
+	return crumbled[i] < 0.0 or t - crumbled[i] < CRUMBLE_HOLD
+
+
+## Còn bao nhiêu giây nữa Lão Chả về tới nhà; 0 nếu đang ở nhà.
+func time_to_home() -> float:
+	match bird:
+		"away":
+			return bird_left + BIRD_WARN
+		"warn":
+			return bird_left
+	return 0.0
+
+
+func _bird_away() -> void:
+	bird = "away"
+	bird_left = BIRD_AWAY[bird_round % BIRD_AWAY.size()]
 
 
 func playing() -> bool:
@@ -193,10 +247,15 @@ func _tick(dt: float, held: Dictionary) -> void:
 				y = 0.0
 				v = 0.0
 				ground = true
+				level = 0
 				_change("climb")
+				bird_round = 0
+				_bird_away()
 				events.append("land")
 		"climb":
 			_climb(dt, held)
+		"thrown":
+			_thrown(dt)
 		"sunrise":
 			if time > SUNRISE_TIME:
 				_change("chapter")
@@ -232,16 +291,71 @@ func _run(dt: float, held: Dictionary) -> void:
 		_finish()
 
 
+func _bird_tick(dt: float) -> void:
+	bird_left -= dt
+	if bird_left > 0.0:
+		return
+	match bird:
+		"away":
+			bird = "warn"
+			bird_left = BIRD_WARN
+			events.append("bird_warn")
+		"warn":
+			bird = "home"
+			bird_left = BIRD_HOME[bird_round % BIRD_HOME.size()]
+			events.append("bird_home")
+		"home":
+			bird_round += 1
+			_bird_away()
+			events.append("bird_gone")
+
+
+func _crumble_tick(dt: float) -> void:
+	for i in CRUMBLY:
+		if crumbled[i] < 0.0:
+			continue
+		var age := t - crumbled[i]
+		if age >= CRUMBLE_HOLD and age - dt < CRUMBLE_HOLD:
+			events.append("break")
+		if age >= CRUMBLE_HOLD + CRUMBLE_GONE:
+			crumbled[i] = -1.0
+	if ground and not solid(level):
+		ground = false
+
+
+## Đứng yên ở mốc lưu, mọi bậc sụp lành lại.
+func _to_checkpoint() -> void:
+	level = checkpoint
+	highest = level
+	x = STEPS[level]
+	y = level * RISE
+	v = 0.0
+	ground = true
+	crumbled.fill(-1.0)
+
+
 func _climb(dt: float, held: Dictionary) -> void:
+	_bird_tick(dt)
+	_crumble_tick(dt)
+	# Đứng trên bậc trượt thì trượt theo.
+	if ground:
+		x += ledge_x(level) - ledge_x(level, t - dt)
 	var dir := int(bool(held.get("right", false))) - int(bool(held.get("left", false)))
 	moving = dir != 0
 	if moving:
 		face = dir
 	x = clampf(x + dir * dt * CLIMB_SPEED, 246.0, 1034.0)
 	# Bước hụt khỏi mép bậc thì rơi.
-	if ground and absf(x - STEPS[level]) > HALF_STEP:
+	if ground and absf(x - ledge_x(level)) > HALF_STEP:
 		ground = false
 	if ground:
+		return
+	# Lão đang ở nhà mà còn trên không thì bị tóm.
+	if bird == "home":
+		thrown_from = Vector2(x, y)
+		ground = false
+		_change("thrown")
+		events.append("caught")
 		return
 	var old := y
 	v -= CLIMB_GRAVITY * dt
@@ -249,13 +363,16 @@ func _climb(dt: float, held: Dictionary) -> void:
 	if v <= 0.0:
 		for i in range(STEPS.size() - 1, -1, -1):
 			var h := i * RISE
-			if old >= h and y <= h and absf(x - STEPS[i]) <= HALF_STEP:
+			if old >= h and y <= h and solid(i) and absf(x - ledge_x(i)) <= HALF_STEP:
 				level = i
 				highest = maxi(highest, i)
 				y = h
 				v = 0.0
 				ground = true
 				events.append("land")
+				if CRUMBLY.has(i) and crumbled[i] < 0.0:
+					crumbled[i] = t
+					events.append("crumble")
 				if i % 4 == 0 and i > checkpoint:
 					checkpoint = i
 					events.append("checkpoint")
@@ -264,13 +381,31 @@ func _climb(dt: float, held: Dictionary) -> void:
 				return
 	# Rơi quá sâu (hơn ba bậc, hay dưới mốc lưu) thì về mốc.
 	if y < maxf(-128.0, maxf(checkpoint * RISE - 105.0, (highest - 3) * RISE - 125.0)):
-		level = checkpoint
-		highest = level
-		x = STEPS[level]
-		y = level * RISE
-		v = 0.0
-		ground = true
+		_to_checkpoint()
 		events.append("respawn")
+
+
+## Lão Chả sà xuống kẹp khăn, tha về mốc lưu rồi nhả; xong Lão lại đi vắng.
+func _thrown(dt: float) -> void:
+	if time >= THROW_GRAB and time - dt < THROW_GRAB:
+		events.append("grab")
+	var k := clampf((time - THROW_GRAB) / (THROW_TIME - THROW_GRAB), 0.0, 1.0)
+	k = k * k * (3.0 - 2.0 * k)
+	var to := Vector2(STEPS[checkpoint], checkpoint * RISE + 150.0)
+	var at := thrown_from.lerp(to, k)
+	x = at.x
+	y = at.y
+	if time < THROW_TIME:
+		return
+	level = checkpoint
+	highest = checkpoint
+	v = 0.0
+	ground = false
+	crumbled.fill(-1.0)
+	bird_round += 1
+	_bird_away()
+	_change("climb")
+	events.append("respawn")
 
 
 func _finish() -> void:

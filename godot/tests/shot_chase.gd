@@ -7,7 +7,7 @@ const STILL := 0.25
 
 var main: Node
 var out_dir := "."
-var names := ["market", "won", "brief", "run", "duck", "trip", "far", "dive", "grab", "lift", "away", "fade", "fall", "climb", "pause", "chapter"]
+var names := ["market", "won", "brief", "run", "duck", "trip", "far", "dive", "grab", "lift", "away", "fade", "fall", "climb", "warn", "home", "crumble", "thrown", "pause", "chapter"]
 var at := -1
 var t := 0.0
 
@@ -81,7 +81,43 @@ func _set_up(n: String) -> void:
 			_run(1.6)
 			c.press("jump")
 			_run(0.3, {"right": true})
+		"warn":
+			# Đứng trên bậc 2, Lão Chả đang bay về.
+			c.level = 2
+			c.highest = 2
+			c.x = c.ledge_x(2)
+			c.y = 2.0 * ChaseSim.RISE
+			c.v = 0.0
+			c.ground = true
+			c.bird = "warn"
+			c.bird_left = 0.5
+			_run(0.02)
+		"home":
+			_run(1.2)
+		"crumble":
+			# Đứng trên bậc sụp 3, bậc 6 đã mất.
+			c.bird = "away"
+			c.bird_left = 4.0
+			c.level = 3
+			c.highest = 3
+			c.x = c.ledge_x(3)
+			c.y = 3.0 * ChaseSim.RISE
+			c.crumbled[3] = c.t - 1.4
+			c.crumbled[6] = c.t - 3.0
+			_run(0.02)
+		"thrown":
+			c.crumbled.fill(-1.0)
+			c.level = 6
+			c.checkpoint = 4
+			c.y = 6.0 * ChaseSim.RISE
+			c.x = c.ledge_x(6)
+			c.bird = "home"
+			c.bird_left = 2.0
+			c.press("jump")
+			_run(0.8)
 		"pause":
+			c.mode = "climb"
+			c.ground = true
 			c.press("pause")
 		"chapter":
 			c.press("resume")

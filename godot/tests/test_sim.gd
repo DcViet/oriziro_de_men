@@ -870,6 +870,9 @@ func _test_road() -> void:
 	_check(hm.xp == 40, "thông đường lần đầu được 40 XP")
 
 
+const ClimbBot := preload("res://tests/climb_bot.gd")
+
+
 ## Chạy như người chơi giỏi: nhảy trước quả gai, giữ cúi trước ong.
 func _chase_run(s: ChaseSim) -> Array[String]:
 	var seen: Array[String] = []
@@ -886,15 +889,26 @@ func _chase_run(s: ChaseSim) -> Array[String]:
 	return seen
 
 
-func _chase_climb(s: ChaseSim) -> void:
-	for i in range(1, ChaseSim.STEPS.size()):
-		s.press("jump")
-		for j in 90:
-			var dx := ChaseSim.STEPS[i] - s.x
-			s.step(0.016, {"left": dx < -4.0, "right": dx > 4.0})
+## Leo tới đỉnh bằng người leo giỏi; trả về {secs, caught, falls}.
+func _chase_climb(s: ChaseSim) -> Dictionary:
+	var goal := -1
+	var out := {"secs": 0.0, "caught": 0, "falls": 0}
+	for i in 60 * 240:
+		if s.mode != "climb" and s.mode != "thrown":
+			break
+		var held := {}
+		if s.mode == "climb":
 			if s.ground:
-				break
-		_check(s.level == i, "leo tới bậc %d (đang ở %d)" % [i, s.level])
+				goal = -1
+				if ClimbBot.can_jump(s, s.level + 1):
+					goal = s.level + 1
+					s.press("jump")
+			held = ClimbBot.steer(s, goal if goal >= 0 else s.level)
+		s.step(1.0 / 60.0, held)
+		out["secs"] += 1.0 / 60.0
+		out["caught"] += int(s.events.has("caught"))
+		out["falls"] += int(s.events.has("respawn"))
+	return out
 
 
 func _test_chase() -> void:
@@ -922,8 +936,11 @@ func _test_chase() -> void:
 		if s.mode == "climb":
 			break
 	_check(s.miss == 3 and s.mode == "climb" and s.ground and s.level == 0, "vấp 3 lần thì xuống hang (%s, vấp %d)" % [s.mode, s.miss])
-	_chase_climb(s)
-	_check(s.mode == "sunrise" and s.checkpoint == 12, "leo đủ 12 bậc thì thoát (%s)" % s.mode)
+	var run := _chase_climb(s)
+	_check(s.mode == "sunrise" and s.checkpoint == 12, "leo đủ 12 bậc thì thoát (%s, bậc %d)" % [s.mode, s.level])
+	_check(run["secs"] > 9.0 and run["secs"] < 90.0 and run["caught"] == 0, "người leo giỏi lên được mà không bị tóm (%.0f giây, bị tóm %d, ngã %d)" % [run["secs"], run["caught"], run["falls"]])
+	print("  leo hang: %.1f giây, bị tóm %d, ngã %d" % [run["secs"], run["caught"], run["falls"]])
+	_test_cave()
 
 	# Cúi mới qua được ong; đứng hay nhảy đều vướng. Vật cản thứ hai là ong.
 	for way in ["stand", "duck", "jump"]:
@@ -993,4 +1010,89 @@ func _chase_climb_one(c: ChaseSim) -> void:
 			break
 		c.step(0.02, {})
 	_check(c.ground, "đáp xuống được một bậc")
+
+
+## Đứng sẵn trên bậc `level` ở đầu một quãng Lão Chả đi vắng.
+func _cave_at(level: int) -> ChaseSim:
+	var c := ChaseSim.new()
+	c.open()
+	c.mode = "climb"
+	c.level = level
+	c.highest = level
+	c.checkpoint = level - level % 4
+	c.x = c.ledge_x(level)
+	c.y = level * ChaseSim.RISE
+	return c
+
+
+func _test_cave() -> void:
+	# Vào hang lúc nào thì bậc trượt cũng lệch nhịp khác nhau; lúc nào cũng phải leo được.
+	var worst := 0.0
+	for k in 12:
+		var s := _cave_at(0)
+		s.t = 1.37 * k
+		var run := _chase_climb(s)
+		worst = maxf(worst, run["secs"])
+		_check(s.mode == "sunrise", "vào hang ở giây %.1f vẫn leo được (bậc %d)" % [1.37 * k, s.level])
+	print("  leo hang, lượt lâu nhất: %.1f giây" % worst)
+
+	# Bậc trượt: đi qua đi lại, đứng trên thì được chở theo.
+	var m := _cave_at(5)
+	var lo := INF
+	var hi := -INF
+	for i in 200:
+		m.step(0.02, {})
+		lo = minf(lo, m.ledge_x(5))
+		hi = maxf(hi, m.ledge_x(5))
+	_check(hi - lo > 150.0 and m.ground and absf(m.x - m.ledge_x(5)) < 1.0, "bậc trượt chở Dế Mèn theo (%.0f..%.0f)" % [lo, hi])
+	for i in ChaseSim.STEPS.size():
+		var reach := ChaseSim.STEPS[i] + ChaseSim.SLIDE[i]
+		_check(reach <= 1034.0 and ChaseSim.STEPS[i] - ChaseSim.SLIDE[i] >= 246.0, "bậc %d không trượt ra khỏi chỗ đi được" % i)
+
+	# Bậc sụp: đứng 2 giây thì mất, 3,5 giây sau hiện lại.
+	var b := _cave_at(2)
+	b.press("jump")
+	for i in 90:
+		b.step(1.0 / 60.0, ClimbBot.steer(b, 3))
+		if b.ground:
+			break
+	_check(b.level == 3 and b.crumbled[3] >= 0.0 and b.solid(3), "đứng lên bậc sụp thì bắt đầu tính giờ (bậc %d)" % b.level)
+	var stood := 0.0
+	while b.ground and stood < 5.0:
+		b.step(0.02, {})
+		stood += 0.02
+	_check(absf(stood - ChaseSim.CRUMBLE_HOLD) < 0.1 and not b.solid(3), "bậc sụp sau %.1f giây" % stood)
+	b.crumbled[3] = b.t - ChaseSim.CRUMBLE_HOLD - ChaseSim.CRUMBLE_GONE
+	b.step(0.02, {})
+	_check(b.solid(3) and b.crumbled[3] < 0.0, "rồi hiện lại")
+
+	# Lão Chả: đi vắng, báo, ở nhà, lại đi. Đứng yên thì không sao.
+	var w := _cave_at(4)
+	var seen: Array[String] = []
+	for i in 600:
+		w.step(0.02, {})
+		seen.append_array(w.events)
+	_check(seen == ["bird_warn", "bird_home", "bird_gone"] and w.mode == "climb" and w.ground, "Lão đi rồi về, đứng yên thì không bị tóm (%s)" % str(seen))
+
+	# Nhảy lúc Lão ở nhà thì bị ném về mốc.
+	var c := _cave_at(6)
+	c.checkpoint = 4
+	c.crumbled[6] = -1.0
+	c.bird = "home"
+	c.bird_left = 2.0
+	c.press("jump")
+	c.step(0.02, {})
+	_check(c.mode == "thrown" and c.events.has("caught"), "nhảy lúc Lão ở nhà thì bị tóm (%s)" % c.mode)
+	for i in 120:
+		c.step(0.02, {})
+	_check(c.mode == "climb" and c.ground and c.level == 4 and c.bird == "away", "bị ném về mốc 4, Lão lại đi (%s, bậc %d, %s)" % [c.mode, c.level, c.bird])
+
+	# Đang ở trên không đúng lúc Lão về cũng bị tóm.
+	var late := _cave_at(4)
+	late.bird = "warn"
+	late.bird_left = 0.2
+	late.press("jump")
+	for i in 20:
+		late.step(0.02, {})
+	_check(late.mode == "thrown", "nhảy trễ lúc Lão sắp về thì bị tóm (%s)" % late.mode)
 

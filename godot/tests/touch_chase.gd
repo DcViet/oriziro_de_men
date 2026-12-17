@@ -3,6 +3,8 @@ extends SceneTree
 ## lại rồi để vấp 3 lần, leo 12 bậc bằng hai ngón, về Gốc Đa.
 ##   godot --path godot --resolution 1280x720 -s tests/touch_chase.gd -- --nosave
 
+const ClimbBot := preload("res://tests/climb_bot.gd")
+
 var main: Node
 var step := 0
 var t := 0.0
@@ -12,7 +14,7 @@ var xp0 := 0
 var _waited := 0.0
 var _arrow := ""
 var _ducking := false
-var _ledge := 1
+var _ledge := -1
 
 
 func _initialize() -> void:
@@ -80,28 +82,29 @@ func _play_run() -> void:
 		_tap("jump", main._chits)
 
 
-## Ngón 0 giữ mũi tên về phía bậc kế, ngón 1 chạm nhảy.
+## Ngón 0 giữ mũi tên, ngón 1 chạm nhảy khi chắc đáp được (bậc trượt tới, Lão Chả đi vắng).
 func _play_climb() -> void:
 	var c: ChaseSim = main.chase
-	if c.ground and c.level == _ledge:
-		_ledge += 1
-	if _ledge >= ChaseSim.STEPS.size():
+	if c.ground:
+		_ledge = -1
+		if ClimbBot.can_jump(c, c.level + 1):
+			_ledge = c.level + 1
+			_tap("jump", main._chits)
+	var goal := _ledge if _ledge >= 0 else c.level
+	var keys := ClimbBot.steer(c, goal)
+	var want := "left" if keys["left"] else ("right" if keys["right"] else "")
+	if want == _arrow:
 		return
-	var dx := ChaseSim.STEPS[_ledge] - c.x
-	var want := "" if absf(dx) < 20.0 else ("right" if dx > 0.0 else "left")
-	if c.ground and c.level == _ledge - 1:
-		_tap("jump", main._chits)
-	if want != _arrow:
-		if want == "":
-			_touch(0, Vector2.ZERO, false)
-		elif _arrow == "":
-			_touch(0, _at(want, main._chits), true)
-		else:
-			var e := InputEventScreenDrag.new()
-			e.index = 0
-			e.position = _at(want, main._chits)
-			main._input(e)
-		_arrow = want
+	if want == "":
+		_touch(0, Vector2.ZERO, false)
+	elif _arrow == "":
+		_touch(0, _at(want, main._chits), true)
+	else:
+		var e := InputEventScreenDrag.new()
+		e.index = 0
+		e.position = _at(want, main._chits)
+		main._input(e)
+	_arrow = want
 
 
 func _process(delta: float) -> bool:
@@ -164,9 +167,10 @@ func _process(delta: float) -> bool:
 		9:
 			if t < 0.3:
 				return false
-			if c.mode == "climb":
-				_play_climb()
-				if not _until(c.mode != "climb", delta, 60.0, "leo hết hang (bậc %d)" % c.level):
+			if c.mode == "climb" or c.mode == "thrown":
+				if c.mode == "climb":
+					_play_climb()
+				if not _until(c.mode != "climb" and c.mode != "thrown", delta, 120.0, "leo hết hang (bậc %d)" % c.level):
 					t = 1.0
 					return false
 		10:

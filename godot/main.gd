@@ -296,8 +296,17 @@ func _chase_events() -> void:
 				sfx.play("jump")
 			"land":
 				sfx.play("land")
-			"stumble", "respawn":
+			"stumble", "respawn", "break":
 				sfx.play("hit")
+			"bird_warn":
+				sfx.play("swing")
+			"bird_home":
+				sfx.play("smash")
+			"caught":
+				sfx.play("lost")
+				_touches.clear()
+			"crumble":
+				sfx.play("land")
 			"snatch":
 				sfx.play("lost")
 			"grab":
