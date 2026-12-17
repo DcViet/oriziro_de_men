@@ -128,11 +128,11 @@ Mỗi thanh gồm **khung rỗng** và **ruột** (9-slice ngang), để game co
 
 ### 5.3 Nút tròn và biểu tượng (PNG 362 × 362, đồng bộ nút của bộ Làng Dế)
 
-Đã có: trái, phải, xuống, lên (nhảy), bàn tay, đấm, đá, bản đồ, túi, tạm dừng, đóng, dấu tích.
+Đã có: trái, phải, xuống, lên (nhảy), bàn tay, đấm, đá, bản đồ, túi, tạm dừng, đóng, dấu tích. Mọi màn dùng chung bộ này (Làng Dế, đuổi bắt, leo hang, cánh đồng; nút tạm dừng cả ở võ đài và thủ thành).
 
 Cần thêm:
 
-- Nút tròn **Đỡ đòn** (hiện là hộp chữ), **Đánh** cho màn chạy (hiện hộp cam), **Chơi lại**, **Chương kế**, **Về hang** (ngôi nhà), **Cài đặt** (bánh răng), **Âm thanh bật/tắt**, **Ngôn ngữ** (VI/EN; có thể là lá cờ hoặc chữ do game vẽ nên chỉ cần nền tròn).
+- Nút tròn **Đỡ đòn** (hiện là hộp chữ), **Đánh** cho màn chạy (hiện hộp cam), **Trợ giúp** và **Tốc độ ×1/×2** cho thủ thành (đang vẽ bằng code), **Chơi lại**, **Chương kế**, **Về hang** (ngôi nhà), **Cài đặt** (bánh răng), **Âm thanh bật/tắt**, **Ngôn ngữ** (VI/EN; có thể là lá cờ hoặc chữ do game vẽ nên chỉ cần nền tròn).
 - Biểu tượng nhỏ: **sao** (đầy, rỗng, kèm bản có ánh), **huy chương** theo hạng (**Đồng, Bạc, Vàng, khóa xám**; hiện game chỉ nhuộm màu một huy chương gốc nên màu chưa đẹp), **cấp** (huy hiệu số), **XP**, **máu**, **năng lượng**, **đồng hồ**, **khóa**, **dấu chấm than nhiệm vụ**, **mũi tên chỉ**.
 - **Huy hiệu riêng** cho từng chương (5) và từng đối thủ (4): Dế đồng, Dế chũi, Bọ ngựa, Xén tóc.
 - Vật phẩm trong hang còn thiếu: nhiều loại nguyên liệu, thức ăn, đồ trang trí cho túi và kho (xem danh sách `props/` đã có).

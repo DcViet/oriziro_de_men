@@ -184,9 +184,7 @@ static func draw(ci: CanvasItem, font: Font, d: DuelSim, held: Dictionary, hits:
 
 
 static func _fight_extras(ci: CanvasItem, font: Font, d: DuelSim, hits: Array) -> void:
-	_ellipse(ci, 640, 118, 26, 26, NAVY, GOLD)
-	for x in [634.0, 646.0]:
-		_rect(ci, x, 118, 6, 20, 2, IVORY, Color.TRANSPARENT)
+	ci.draw_texture_rect(VillageView.tex("ui/pause.png"), Rect2(602, 80, 76, 76), false)
 	hits.append({"id": "pause", "circle": Vector2(640, 118), "r": 36.0})
 	if not d.zone.is_empty() and float(d.zone["age"]) < DuelSim.WARN:
 		var y := maxf(160.0, d.foe.y - 271.0)

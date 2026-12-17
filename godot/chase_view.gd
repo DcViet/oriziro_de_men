@@ -146,8 +146,8 @@ static func _road(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hit
 		DuelView._ellipse(ci, 1028.0 + j * 39.0, 54, 13, 13, DuelView.RED if j < s.miss else DuelView.NAVY, DuelView.GOLD)
 	hits.append({"id": "duck", "rect": Rect2(0, 130, 580, 590)})
 	hits.append({"id": "jump", "rect": Rect2(580, 130, 700, 590)})
-	_control(ci, font, Lang.t("chase_duck"), Lang.t("chase_duck_key"), 172, 630, 225, s.duck or bool(held.get("down", false)))
-	_control(ci, font, Lang.t("chase_jump"), Lang.t("chase_jump_key"), 1108, 630, 225, not s.ground)
+	_kit(ci, "down", 79, 638, 146, s.duck or bool(held.get("down", false)))
+	_kit(ci, "up", 1201, 638, 153, not s.ground)
 	var i := s.next_obstacle()
 	if i >= 0 and ChaseSim.obstacle_x(i) - s.d > 352.0 and ChaseSim.obstacle_x(i) - s.d < 815.0:
 		_cap(ci, font, Lang.t("chase_hint_duck" if ChaseSim.is_high(i) else "chase_hint_jump"), 640, 632, 207)
@@ -287,12 +287,9 @@ static func _cave(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hit
 	_cap(ci, font, Lang.tf("chase_cave", [s.level]), 208, 55, 342)
 	_cap(ci, font, Lang.tf("chase_mark", [s.checkpoint]), 985, 55, 213)
 	_bird_clock(ci, font, s)
-	hits.append({"id": "left", "rect": Rect2(0, 130, 181, 590)})
-	hits.append({"id": "right", "rect": Rect2(181, 130, 299, 590)})
+	_walk_buttons(ci, held, hits)
 	hits.append({"id": "jump", "rect": Rect2(480, 130, 800, 590)})
-	_arrow(ci, font, -1.0, "A", 100, 636, 132, bool(held.get("left", false)))
-	_arrow(ci, font, 1.0, "D", 256, 636, 132, bool(held.get("right", false)))
-	_control(ci, font, Lang.t("chase_jump"), Lang.t("chase_jump_key"), 1111, 633, 220, not s.ground)
+	_kit(ci, "up", 1201, 638, 153, not s.ground)
 	if s.highest == 0:
 		_cap(ci, font, Lang.t("chase_tip"), 660, 650, 560)
 
@@ -446,10 +443,7 @@ static func _field(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hi
 	if s.arrived():
 		DuelView._btn(ci, font, hits, "siege", Lang.t("field_go"), 890, 630, 340, true)
 	else:
-		hits.append({"id": "left", "rect": Rect2(0, 130, 181, 590)})
-		hits.append({"id": "right", "rect": Rect2(181, 130, 299, 590)})
-		_arrow(ci, font, -1.0, "A", 100, 636, 130, held.get("left", false))
-		_arrow(ci, font, 1.0, "D", 256, 636, 130, held.get("right", false))
+		_walk_buttons(ci, held, hits)
 
 
 # ---------------------------------------------------------------- hình dùng chung
@@ -479,22 +473,21 @@ static func _cap(ci: CanvasItem, font: Font, label: String, x: float, y: float, 
 	DuelView._text(ci, font, label, x, y, 21)
 
 
-## Nút lớn hai dòng: tên và phím.
-static func _control(ci: CanvasItem, font: Font, label: String, key: String, x: float, y: float, w: float, on: bool) -> void:
-	DuelView._rect(ci, x, y + 5.0, w, 72, 32, Color("332314"), DuelView.GOLD)
-	DuelView._rect(ci, x, y, w, 72, 32, Color("bd5024") if on else Color("103b40"), DuelView.GOLD, 3)
-	DuelView._text(ci, font, label, x, y - 9.0, 23)
-	DuelView._text(ci, font, key, x, y + 16.0, 15, DuelView.GOLD)
+## Nút điều khiển của bộ UI kit (art/village/ui), cùng cỡ và chỗ đứng như ở Làng Dế; đang giữ thì
+## thụt nhẹ. Vùng chạm do nơi gọi đặt, rộng hơn hình.
+static func _kit(ci: CanvasItem, icon: String, x: float, y: float, w: float, on: bool) -> void:
+	var d := w * (0.91 if on else 1.0)
+	ci.draw_texture_rect(VillageView.tex("ui/%s.png" % icon), Rect2(x - d * 0.5, y - d * 0.5, d, d), false)
 
 
-static func _arrow(ci: CanvasItem, font: Font, dir: float, key: String, x: float, y: float, w: float, on: bool) -> void:
-	_control(ci, font, "", key, x, y, w, on)
-	var tip := Vector2(x + dir * 13.0, y - 9.0)
-	ci.draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-dir * 24.0, -13.0), tip + Vector2(-dir * 24.0, 13.0)]), DuelView.IVORY)
+## Hai mũi tên đi trái, phải (trong hang và trên cánh đồng).
+static func _walk_buttons(ci: CanvasItem, held: Dictionary, hits: Array) -> void:
+	hits.append({"id": "left", "rect": Rect2(0, 130, 146, 590)})
+	hits.append({"id": "right", "rect": Rect2(146, 130, 334, 590)})
+	_kit(ci, "left", 79, 638, 146, held.get("left", false))
+	_kit(ci, "right", 213, 638, 146, held.get("right", false))
 
 
 static func _pause_button(ci: CanvasItem, hits: Array) -> void:
-	DuelView._rect(ci, 1201, 54, 75, 52, 24)
-	for x in [1190.0, 1205.0]:
-		DuelView._rect(ci, x + 3.0, 54, 7, 22, 2, DuelView.IVORY, Color.TRANSPARENT)
-	hits.append({"id": "pause", "rect": Rect2(1160, 18, 90, 72)})
+	_kit(ci, "pause", 1214, 59, 109, false)
+	hits.append({"id": "pause", "rect": Rect2(1160, 10, 108, 100)})

@@ -128,17 +128,23 @@ static func _button(ci: CanvasItem, font: Font, hits: Array, id: String, label: 
 	hits.append({"id": id, "rect": Rect2(x - w * 0.5, y - h * 0.5 - 6.0, w, h + 12.0)})
 
 
+## Nút tròn viền vàng cho chức năng bộ kit chưa có hình (trợ giúp, tốc độ).
+static func _round(ci: CanvasItem, font: Font, hits: Array, id: String, label: String, x: float, hot: bool) -> void:
+	DuelView._ellipse(ci, x, 38, 30, 30, Color("9e391e") if hot else DuelView.NAVY, DuelView.GOLD, 3.0)
+	DuelView._text(ci, font, label, x, 38, 22)
+	hits.append({"id": id, "rect": Rect2(x - 34.0, 4, 68, 68)})
+
+
 static func _hud(ci: CanvasItem, font: Font, s: SiegeSim, hits: Array) -> void:
 	DuelView._rect(ci, 174, 38, 312, 55, 18)
 	DuelView._text(ci, font, Lang.tf("td_gate", [s.hp]), 99, 38, 22)
 	DuelView._text(ci, font, Lang.tf("td_cash", [s.cash]), 249, 38, 22, DuelView.GOLD)
 	DuelView._rect(ci, 642, 36, 332, 51, 20)
 	DuelView._text(ci, font, Lang.tf("td_wave", [maxi(1, mini(5, s.wave + (1 if s.phase == "plan" else 0)))]), 642, 36, 20, DuelView.GOLD)
-	_button(ci, font, hits, "help", "?", 1062, 38, 62)
-	_button(ci, font, hits, "pause", "", 1136, 38, 62)
-	ci.draw_rect(Rect2(1126, 28, 6, 20), DuelView.IVORY)
-	ci.draw_rect(Rect2(1140, 28, 6, 20), DuelView.IVORY)
-	_button(ci, font, hits, "speed", "×%d" % s.speed, 1214, 38, 70, 49.0, s.speed > 1)
+	_round(ci, font, hits, "help", "?", 1046, false)
+	ci.draw_texture_rect(VillageView.tex("ui/pause.png"), Rect2(1092, 0, 76, 76), false)
+	hits.append({"id": "pause", "rect": Rect2(1096, 4, 68, 68)})
+	_round(ci, font, hits, "speed", "×%d" % s.speed, 1214, s.speed > 1)
 
 
 ## Thanh dưới: sáu thẻ quân, rồi Bão lá và Gọi đợt (hoặc Nâng cấp và Đổi chỗ / Bán).
