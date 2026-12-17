@@ -74,8 +74,10 @@ var msg := ""
 var msg_until := 0.0
 ## Vừa thắng lần đầu (bên ngoài điền) để bảng kết quả ghi XP thưởng.
 var first_win := false
-## click, knot, scene, talk, fight, swing, hit, hurt, boss, cleared, won, lose, leave (cho âm thanh
-## và chuyển màn).
+## Đã từng mở đường (bên ngoài điền): ở chợ có nút sang thẳng đoạn đuổi bắt.
+var passed := false
+## click, knot, scene, talk, fight, swing, hit, hurt, boss, cleared, won, lose, leave, onward (cho
+## âm thanh và chuyển màn).
 var events: Array[String] = []
 
 
@@ -187,7 +189,7 @@ func _untie(i: int) -> void:
 
 
 ## Nút bấm và chạm: use (bàn tay), knot0..knot2 (chạm vào nút tơ), next, call, dare, skip, pause,
-## resume, retry, again, leave, punch, s0..s2.
+## resume, retry, again, onward, leave, punch, s0..s2.
 func press(k: String) -> void:
 	match k:
 		"use":
@@ -239,6 +241,10 @@ func press(k: String) -> void:
 			if mode == "won":
 				open()
 				events.append("click")
+		"onward":
+			# Sang đoạn đuổi bắt: sau khi thắng, hoặc từ chợ nếu đã mở đường trước đó.
+			if mode == "won" or (mode == "market" and passed):
+				events.append("onward")
 		"leave":
 			events.append("leave")
 		"s0", "s1", "s2":

@@ -1,0 +1,191 @@
+extends SceneTree
+## Chơi đoạn đuổi bắt bằng sự kiện chạm giả: từ chợ sang, chạy né hết đường tới chương II, chơi
+## lại rồi để vấp 3 lần, leo 12 bậc bằng hai ngón, về Gốc Đa.
+##   godot --path godot --resolution 1280x720 -s tests/touch_chase.gd -- --nosave
+
+var main: Node
+var step := 0
+var t := 0.0
+var fails := 0
+var f: Array
+var xp0 := 0
+var _waited := 0.0
+var _arrow := ""
+var _ducking := false
+var _ledge := 1
+
+
+func _initialize() -> void:
+	main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+
+
+func _ok(c: bool, what: String) -> void:
+	if not c:
+		fails += 1
+		print("SAI: ", what)
+
+
+func _screen(p: Vector2) -> Vector2:
+	return p * float(f[0]) + (f[1] as Vector2)
+
+
+func _at(id: String, hits: Array) -> Vector2:
+	for i in range(hits.size() - 1, -1, -1):
+		var h: Dictionary = hits[i]
+		if String(h["id"]) == id:
+			return _screen((h["circle"] as Vector2) if h.has("circle") else (h["rect"] as Rect2).get_center())
+	_ok(false, "không thấy nút " + id)
+	return Vector2(-1000, -1000)
+
+
+func _touch(i: int, p: Vector2, down: bool) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = i
+	e.position = p
+	e.pressed = down
+	main._input(e)
+
+
+func _tap(id: String, hits: Array) -> void:
+	_touch(1, _at(id, hits), true)
+	_touch(1, Vector2.ZERO, false)
+
+
+## Đợi tới khi đúng; quá hạn thì báo sai và đi tiếp.
+func _until(ready: bool, delta: float, limit: float, what: String) -> bool:
+	_waited = 0.0 if ready else _waited + delta
+	if _waited > limit:
+		_ok(false, "chờ quá lâu: " + what)
+		_waited = 0.0
+		return true
+	return ready
+
+
+func _duck(on: bool) -> void:
+	if on == _ducking:
+		return
+	_ducking = on
+	_touch(0, _at("duck", main._chits) if on else Vector2.ZERO, on)
+
+
+## Một khung hình khi chạy: giữ cúi trước ong, chạm nhảy trước quả gai.
+func _play_run() -> void:
+	var c: ChaseSim = main.chase
+	var k := c.next_obstacle()
+	var gap := ChaseSim.obstacle_x(k) - c.d - ChaseSim.HERO_X if k >= 0 else 2000.0
+	var high := k >= 0 and ChaseSim.is_high(k)
+	_duck(high and gap < 215.0)
+	if k >= 0 and not high and gap > 0.0 and gap < 160.0 and c.ground:
+		_tap("jump", main._chits)
+
+
+## Ngón 0 giữ mũi tên về phía bậc kế, ngón 1 chạm nhảy.
+func _play_climb() -> void:
+	var c: ChaseSim = main.chase
+	if c.ground and c.level == _ledge:
+		_ledge += 1
+	if _ledge >= ChaseSim.STEPS.size():
+		return
+	var dx := ChaseSim.STEPS[_ledge] - c.x
+	var want := "" if absf(dx) < 20.0 else ("right" if dx > 0.0 else "left")
+	if c.ground and c.level == _ledge - 1:
+		_tap("jump", main._chits)
+	if want != _arrow:
+		if want == "":
+			_touch(0, Vector2.ZERO, false)
+		elif _arrow == "":
+			_touch(0, _at(want, main._chits), true)
+		else:
+			var e := InputEventScreenDrag.new()
+			e.index = 0
+			e.position = _at(want, main._chits)
+			main._input(e)
+		_arrow = want
+
+
+func _process(delta: float) -> bool:
+	t += delta
+	f = VillageView.fit(Vector2(main.W, main.H))
+	var c: ChaseSim = main.chase
+	var v: VillageSim = main.village
+	match step:
+		0:
+			if t < 0.3:
+				return false
+			main.save.persist = false
+			main.save.road_open = true
+			main.save.chase_done = false
+			v.road_open = true
+			v.enter("banyan", 1225.0)
+			main.road.passed = true
+			main.road.open()
+			main.screen = main.Scr.ROAD
+		1:
+			if t < 0.3:
+				return false
+			xp0 = v.home.xp
+			_tap("onward", main._rhits)
+		2:
+			if t < 0.3:
+				return false
+			_ok(main.screen == main.Scr.CHASE and c.mode == "brief", "từ chợ sang đoạn đuổi bắt (%s)" % c.mode)
+			_tap("run", main._chits)
+		3:
+			if t < 0.1:
+				return false
+			_ok(c.mode == "run", "bắt đầu chạy (%s)" % c.mode)
+			_tap("pause", main._chits)
+		4:
+			if t < 0.3:
+				return false
+			_ok(c.paused, "chạm nút tạm dừng")
+			_tap("resume", main._chits)
+		5:
+			if c.mode == "run":
+				_play_run()
+			if not _until(c.mode == "chapter", delta, 60.0, "chạy tới chương II"):
+				return false
+			_duck(false)
+			_ok(c.miss == 0, "né hết vật cản bằng chạm (vấp %d)" % c.miss)
+			_ok(c.first_win and main.save.chase_done and v.home.xp == xp0 + 40, "thưởng 40 XP lần đầu (%d -> %d)" % [xp0, v.home.xp])
+		6:
+			if t < 0.3:
+				return false
+			_tap("again", main._chits)
+		7:
+			if t < 0.3:
+				return false
+			_tap("run", main._chits)
+		8:
+			if not _until(c.mode == "climb", delta, 30.0, "vấp 3 lần xuống hang"):
+				return false
+			_ok(c.miss == 3, "bị gắp sau 3 lần vấp")
+		9:
+			if t < 0.3:
+				return false
+			if c.mode == "climb":
+				_play_climb()
+				if not _until(c.mode != "climb", delta, 60.0, "leo hết hang (bậc %d)" % c.level):
+					t = 1.0
+					return false
+		10:
+			_touch(0, Vector2.ZERO, false)
+			if not _until(c.mode == "chapter", delta, 5.0, "ra khỏi hang"):
+				return false
+		11:
+			if t < 0.3:
+				return false
+			_ok(c.level == 12 and not c.first_win and v.home.xp == xp0 + 40, "lần sau không thưởng thêm (%d)" % v.home.xp)
+			_tap("leave", main._chits)
+		12:
+			if t < 0.3:
+				return false
+			_ok(main.screen == main.Scr.VILLAGE and v.room == "banyan", "về lại Gốc Đa")
+			print("Cảm ứng đuổi bắt: ", "OK" if fails == 0 else "%d SAI" % fails)
+			quit(1 if fails > 0 else 0)
+			return false
+	step += 1
+	t = 0.0
+	_waited = 0.0
+	return false

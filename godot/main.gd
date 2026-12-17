@@ -3,7 +3,7 @@ extends Node2D
 ## kết quả. Luật chơi nằm trong sim.gd; vẽ nhân vật, nền và bản đồ ở art.gd và
 ## map_art.gd. File này lo đầu vào (chạm, phím), giao diện và hiệu ứng.
 
-enum Scr { MAP, INTRO, PLAY, PAUSE, END, VILLAGE, DUEL, ROAD }
+enum Scr { MAP, INTRO, PLAY, PAUSE, END, VILLAGE, DUEL, ROAD, CHASE }
 
 const FIXED_DT := 1.0 / 120.0
 const END_DELAY := 1.0
@@ -54,6 +54,10 @@ var _dheld := {}
 var road: RoadSim
 var _rhits: Array = []
 var _rheld := {}
+## Đoạn đuổi bắt sau Chợ Lá; vùng chạm cùng hệ 1280 x 720.
+var chase: ChaseSim
+var _chits: Array = []
+var _cheld := {}
 ## Cần điều khiển ở võ đài và ở Lối về Chợ Lá (-1..1).
 var _djoy := Vector2.ZERO
 ## Vùng chạm của nút mũi tên rộng thêm bấy nhiêu khi ngón tay đang trượt (hệ 1280 x 720).
@@ -84,6 +88,7 @@ func _ready() -> void:
 	duel = DuelSim.new()
 	duel.won.assign(save.duel_won)
 	road = RoadSim.new()
+	chase = ChaseSim.new()
 	village.road_open = save.road_open
 	village.home.grass = save.grass
 	village.home.dew = save.dew
@@ -106,6 +111,10 @@ func _notification(what: int) -> void:
 			_touches.clear()
 			road.press("pause")
 			road.events.clear()
+		elif screen == Scr.CHASE:
+			_touches.clear()
+			chase.press("pause")
+			chase.events.clear()
 
 
 # ------------------------------------------------------------------ vòng lặp
@@ -136,6 +145,8 @@ func _process(delta: float) -> void:
 			_update_duel(delta)
 		Scr.ROAD:
 			_update_road(delta)
+		Scr.CHASE:
+			_update_chase(delta)
 		Scr.PLAY:
 			_update_play(delta)
 	queue_redraw()
@@ -246,13 +257,115 @@ func _road_events() -> void:
 				_touches.clear()
 			"won":
 				_road_won()
-			"leave":
+			"onward":
 				sfx.play("click")
 				_touches.clear()
-				village.enter("banyan", 1100.0)
-				village.dir = "left"
-				screen = Scr.VILLAGE
+				_chits.clear()
+				chase.open()
+				screen = Scr.CHASE
+			"leave":
+				_to_banyan()
 	road.events.clear()
+
+
+## Rời Chợ Lá hay đoạn đuổi bắt: về đứng ở Gốc Đa.
+func _to_banyan() -> void:
+	sfx.play("click")
+	_touches.clear()
+	village.enter("banyan", 1100.0)
+	village.dir = "left"
+	screen = Scr.VILLAGE
+
+
+func _update_chase(delta: float) -> void:
+	_cheld = {
+		"down": _has_role("duck") or Input.is_physical_key_pressed(KEY_DOWN) or Input.is_physical_key_pressed(KEY_S),
+		"left": _has_role("left") or Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_A),
+		"right": _has_role("right") or Input.is_physical_key_pressed(KEY_RIGHT) or Input.is_physical_key_pressed(KEY_D),
+	}
+	chase.step(minf(delta, 0.06), _cheld)
+	_chase_events()
+
+
+func _chase_events() -> void:
+	for e in chase.events:
+		match e:
+			"click":
+				sfx.play("click")
+			"jump":
+				sfx.play("jump")
+			"land":
+				sfx.play("land")
+			"stumble", "respawn":
+				sfx.play("hit")
+			"snatch":
+				sfx.play("lost")
+			"checkpoint":
+				sfx.play("dew")
+			"fall":
+				_touches.clear()
+			"won":
+				_chase_won()
+			"leave":
+				_to_banyan()
+	chase.events.clear()
+
+
+## Vượt được lần đầu: ghi lại và trao XP. Leo tập từ màn mở đầu thì không tính.
+func _chase_won() -> void:
+	sfx.play("win")
+	_touches.clear()
+	chase.first_win = not chase.practice and not save.chase_done
+	if chase.first_win:
+		var hm := village.home
+		hm.reward_chase()
+		hm.events.clear()
+		save.chase_done = true
+		save.xp = hm.xp
+		save.save()
+
+
+## Chạm ở đoạn đuổi bắt: giữ cúi và hai mũi tên là giữ, còn lại là bấm.
+func _chase_press(index: int, pos: Vector2) -> void:
+	var f := VillageView.fit(Vector2(W, H))
+	var p := (pos - (f[1] as Vector2)) / float(f[0])
+	for i in range(_chits.size() - 1, -1, -1):
+		if not (_chits[i]["rect"] as Rect2).has_point(p):
+			continue
+		var id: String = _chits[i]["id"]
+		if id in ["duck", "left", "right"]:
+			_touches[index] = id
+			return
+		if id == "pause":
+			_touches.clear()
+		chase.press(id)
+		_chase_events()
+		return
+
+
+## Phím ở đoạn đuổi bắt: Space, W, mũi tên lên để nhảy; S giữ cúi; A D đi trong hang.
+func _chase_key(code: Key) -> void:
+	var k := ""
+	var confirm := code == KEY_ENTER or code == KEY_SPACE
+	if chase.paused:
+		if confirm or code == KEY_ESCAPE or code == KEY_P:
+			k = "resume"
+	elif chase.playing():
+		if code == KEY_SPACE or code == KEY_W or code == KEY_UP:
+			k = "jump"
+		elif code == KEY_ESCAPE or code == KEY_P:
+			k = "pause"
+	elif chase.mode == "brief" and confirm:
+		k = "run"
+	elif chase.mode == "chapter" and confirm:
+		k = "again"
+	elif code == KEY_ESCAPE:
+		k = "leave"
+	if k != "":
+		chase.press(k)
+		_chase_events()
+
+
 
 
 ## Thông đường lần đầu: ghi huy chương và trao XP.
@@ -341,6 +454,7 @@ func _village_events() -> void:
 				sfx.play("click")
 				village.mode = ""
 				road.level = village.home.level()
+				road.passed = save.road_open
 				road.open()
 				_touches.clear()
 				_rhits.clear()
@@ -396,6 +510,13 @@ func _village_drag(index: int, pos: Vector2) -> void:
 	if screen == Scr.DUEL or screen == Scr.ROAD:
 		if _touches[index] == "joy":
 			_djoy = _duel_stick(p)
+		return
+	if screen == Scr.CHASE:
+		# Ngón trượt qua lại giữa hai mũi tên trong hang.
+		if _touches[index] in ["left", "right"]:
+			for h in _chits:
+				if String(h["id"]) in ["left", "right"] and (h["rect"] as Rect2).has_point(p):
+					_touches[index] = String(h["id"])
 		return
 	if screen != Scr.VILLAGE or village.mode != "":
 		return
@@ -608,6 +729,8 @@ func _on_key(code: Key) -> void:
 				_duel_events()
 		Scr.ROAD:
 			_road_key(code)
+		Scr.CHASE:
+			_chase_key(code)
 		Scr.VILLAGE:
 			var k := ""
 			match code:
@@ -666,7 +789,7 @@ func _road_key(code: Key) -> void:
 				k = "retry"
 		"won":
 			if confirm:
-				k = "leave"
+				k = "onward"
 	if k == "" and code == KEY_ESCAPE:
 		k = "leave"
 	if k != "":
@@ -703,6 +826,8 @@ func _on_press(index: int, pos: Vector2) -> void:
 			if id != "":
 				road.press(id)
 				_road_events()
+		Scr.CHASE:
+			_chase_press(index, pos)
 		Scr.INTRO:
 			_start_run()
 		Scr.MAP:
@@ -787,6 +912,15 @@ func _draw() -> void:
 			_rhits.clear()
 			RoadView.draw(self, font, road, _rheld, _rhits, Transform2D(0.0, Vector2(rf[0], rf[0]), 0.0, rf[1]))
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			_draw_letterbox(rf)
+		Scr.CHASE:
+			var cf := VillageView.fit(Vector2(W, H))
+			draw_rect(Rect2(0, 0, W, H), Color.BLACK)
+			draw_set_transform(cf[1], 0.0, Vector2(cf[0], cf[0]))
+			_chits.clear()
+			ChaseView.draw(self, font, chase, _cheld, _chits, Transform2D(0.0, Vector2(cf[0], cf[0]), 0.0, cf[1]))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			_draw_letterbox(cf)
 		Scr.MAP:
 			_draw_map()
 		Scr.INTRO:
@@ -805,6 +939,17 @@ func _draw() -> void:
 			_draw_run()
 			draw_rect(Rect2(0, 0, W, H), Color(0.08, 0.04, 0.02, 0.6))
 			_draw_end()
+
+
+## Che phần ảnh tràn ra ngoài khung 1280 x 720 (cảnh cuộn, nhân vật bay ra ngoài).
+func _draw_letterbox(f: Array) -> void:
+	var at: Vector2 = f[1]
+	if at.x > 0.5:
+		draw_rect(Rect2(0, 0, at.x, H), Color.BLACK)
+		draw_rect(Rect2(W - at.x, 0, at.x, H), Color.BLACK)
+	if at.y > 0.5:
+		draw_rect(Rect2(0, 0, W, at.y), Color.BLACK)
+		draw_rect(Rect2(0, H - at.y, W, at.y), Color.BLACK)
 
 
 func _style(primary: bool) -> StyleBoxFlat:

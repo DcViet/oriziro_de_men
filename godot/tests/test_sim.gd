@@ -24,6 +24,7 @@ func _init() -> void:
 	_test_home()
 	_test_duel()
 	_test_road()
+	_test_chase()
 	print("Kiểm thử: %d ca, %d sai" % [_checks, _fails])
 	quit(1 if _fails > 0 else 0)
 
@@ -867,3 +868,118 @@ func _test_road() -> void:
 	var hm := HomeSim.new()
 	hm.reward_road()
 	_check(hm.xp == 40, "thông đường lần đầu được 40 XP")
+
+
+## Chạy như người chơi giỏi: nhảy trước quả gai, giữ cúi trước ong.
+func _chase_run(s: ChaseSim) -> Array[String]:
+	var seen: Array[String] = []
+	for i in 3000:
+		if s.mode != "run":
+			break
+		var k := s.next_obstacle()
+		var gap := ChaseSim.obstacle_x(k) - s.d - ChaseSim.HERO_X if k >= 0 else 2000.0
+		var high := k >= 0 and ChaseSim.is_high(k)
+		if k >= 0 and not high and gap > 0.0 and gap < 156.0:
+			s.press("jump")
+		s.step(1.0 / 60.0, {"down": high and gap < 211.0})
+		seen.append_array(s.events)
+	return seen
+
+
+func _chase_climb(s: ChaseSim) -> void:
+	for i in range(1, ChaseSim.STEPS.size()):
+		s.press("jump")
+		for j in 90:
+			var dx := ChaseSim.STEPS[i] - s.x
+			s.step(0.016, {"left": dx < -4.0, "right": dx > 4.0})
+			if s.ground:
+				break
+		_check(s.level == i, "leo tới bậc %d (đang ở %d)" % [i, s.level])
+
+
+func _test_chase() -> void:
+	for n in ["track.webp", "cave.webp", "field.webp", "up.png", "down.png", "burr.png", "wasp.png", "platform.png"]:
+		_check(ResourceLoader.exists("res://art/chase/" + n), "có ảnh đoạn đuổi bắt %s" % n)
+
+	var s := ChaseSim.new()
+	s.open()
+	_check(s.mode == "brief", "mở màn ở bảng hướng dẫn")
+	s.press("jump")
+	_check(s.ground, "ở bảng hướng dẫn thì chưa nhảy")
+	s.press("run")
+	var seen := _chase_run(s)
+	_check(s.miss == 0 and s.mode == "sunrise" and seen.has("won"), "né hết 16 vật cản thì tới đích (%s, vấp %d, %d)" % [s.mode, s.miss, int(s.d)])
+	for i in 110:
+		s.step(1.0 / 60.0, {})
+	_check(s.mode == "chapter", "rồi sang chương II")
+	s.press("again")
+	_check(s.mode == "brief" and s.d == 0.0 and s.miss == 0, "chơi lại từ đầu")
+
+	# Đứng yên: vấp 3 lần, bị gắp xuống hang.
+	s.press("run")
+	for i in 700:
+		s.step(0.02, {})
+		if s.mode == "climb":
+			break
+	_check(s.miss == 3 and s.mode == "climb" and s.ground and s.level == 0, "vấp 3 lần thì xuống hang (%s, vấp %d)" % [s.mode, s.miss])
+	_chase_climb(s)
+	_check(s.mode == "sunrise" and s.checkpoint == 12, "leo đủ 12 bậc thì thoát (%s)" % s.mode)
+
+	# Cúi mới qua được ong; đứng hay nhảy đều vướng. Vật cản thứ hai là ong.
+	for way in ["stand", "duck", "jump"]:
+		var w := ChaseSim.new()
+		w.open()
+		w.press("run")
+		w.d = ChaseSim.obstacle_x(1) - ChaseSim.HERO_X - 120.0
+		w.passed[0] = true
+		for i in 60:
+			if way == "jump" and i == 0:
+				w.press("jump")
+			w.step(1.0 / 60.0, {"down": way == "duck"})
+		_check(w.miss == (0 if way == "duck" else 1), "ong bay cao: %s (vấp %d)" % [way, w.miss])
+
+	# Leo tập: rơi khỏi mép thì về mốc; tạm dừng thì đứng yên.
+	var c := ChaseSim.new()
+	c.open()
+	c.press("practice")
+	for i in 200:
+		c.step(0.02, {})
+	_check(c.practice and c.mode == "climb" and c.ground, "thử leo hang thì rơi thẳng xuống đáy")
+	c.press("jump")
+	for i in 80:
+		c.step(0.02, {"right": true})
+	_chase_climb_one(c)
+	var fell := false
+	for i in 150:
+		c.step(0.02, {"left": true})
+		fell = fell or c.events.has("respawn")
+	_check(fell or c.ground, "rơi khỏi bậc thì không rơi mãi")
+	c.press("pause")
+	var at := Vector2(c.x, c.y)
+	c.step(0.5, {"right": true})
+	_check(c.paused and Vector2(c.x, c.y) == at, "tạm dừng thì đứng yên")
+	c.press("resume")
+	_check(not c.paused, "tiếp tục được")
+
+	# Cửa vào từ Chợ Lá.
+	var r := RoadSim.new()
+	r.open()
+	r.press("onward")
+	_check(not r.events.has("onward"), "chưa mở đường thì chưa sang đoạn đuổi bắt")
+	r.passed = true
+	r.open()
+	r.press("onward")
+	_check(r.events.has("onward"), "đã mở đường thì sang thẳng được")
+	var hm := HomeSim.new()
+	hm.reward_chase()
+	_check(hm.xp == 40, "thoát Lão Chả lần đầu được 40 XP")
+
+
+## Sau cú nhảy giữ phải từ đáy hang phải đứng được trên một bậc.
+func _chase_climb_one(c: ChaseSim) -> void:
+	for i in 200:
+		if c.ground:
+			break
+		c.step(0.02, {})
+	_check(c.ground, "đáp xuống được một bậc")
+

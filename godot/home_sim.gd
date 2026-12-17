@@ -122,6 +122,11 @@ func reward_road() -> void:
 	_gain_xp(40)
 
 
+## Thoát Lão Chả lần đầu.
+func reward_chase() -> void:
+	_gain_xp(40)
+
+
 ## Thưởng sau một lượt chạy: sương nhặt được vào kho (vừa chứa), XP theo sương và số sao.
 func reward_run(dew_picked: int, star_count: int) -> void:
 	dew = mini(dew + dew_picked, maxi(dew, cap()))

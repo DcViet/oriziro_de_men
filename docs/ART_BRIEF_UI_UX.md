@@ -29,6 +29,8 @@ flowchart TD
     D0 --> D2["Trận đấu [09], tạm dừng"] --> D3["Kết quả đấu [10]"] --> O
     O -- "biển Đi phiêu lưu" --> C1["Bản đồ chương [11]"]
     O -- "Gốc Đa, đi tiếp sang phải" --> L1["Chợ Lá [22]"] --> L2["Dốc Dương Xỉ: bẫy tơ [23], đối thoại"] --> L3["Đánh nhện và Mụ Tơ Sắt [24]"] --> O
+    L3 -- "Đi tiếp" --> C1["Đuổi bắt [26]"] --> C3["Chương II [29]"] --> O
+    C1 -- "vấp 3 lần [27]" --> C2["Leo Hang Rễ Đa [28]"] --> C3
     C1 --> C2["Giới thiệu chương [12]"] --> C3["Chạy [13]"]
     C3 -- "tạm dừng" --> C4["Tạm dừng chạy [14]"]
     C3 --> C5["Kết thúc chương [15]"] --> C1
@@ -96,6 +98,8 @@ Các ảnh [16]–[21] dùng **nền trống tạm** (ghép đối xứng từ t
 | Gốc Đa (nhìn ngang) | bãi đất dưới gốc đa, cùng kiểu với Đồi cỏ | **biển chỉ đường** "phiêu lưu", cửa hang |
 
 **Màn Lối về Chợ Lá** dùng tranh và cốt truyện theo kit của họa sĩ; người chơi tự điều khiển Dế Mèn đi [22], tới nút tơ bấm bàn tay [23], rồi dẫn đoàn khách ra khỏi dốc [25]. Còn thiếu, đang làm bằng code hoặc dùng ảnh tĩnh: hoạt ảnh đi cho bốn khách đi chợ (đang trượt và nhún, kể cả lúc nối đuôi theo Dế Mèn), hoạt ảnh Dế Mèn đi nhìn chéo lên và xuống cho cảnh isometric, hoạt ảnh đi, đánh, bại cho nhện và Mụ Tơ Sắt (đang dùng một đến hai ảnh), mạng tơ (đang vẽ bằng code).
+
+**Đoạn đuổi bắt** [26]-[29] theo kit Men_Gio_V2_Kit. Còn thiếu: hoạt ảnh chạy của Dế Mèn (đang dùng hoạt ảnh đi), ong vỗ cánh (đang là một ảnh), nhiệm vụ và tranh cho chương II.
 
 Đối thủ ngoài hang hiện dùng khung thủ thế của bảng đấu; nếu có **hoạt ảnh đứng chờ** (vẫy tay, khoanh tay) thì đẹp hơn.
 

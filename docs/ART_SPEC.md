@@ -29,6 +29,8 @@ Nhân vật dựa theo truyện của Tô Hoài, vẽ mới hoàn toàn: **Dế 
 
 **Lối về Chợ Lá** (`Loi_Ve_Cho_La_Kit`): trong `godot/art/road` có hai cảnh isometric `market.webp`, `road.webp` và các ảnh tĩnh nền trong suốt: khách đi chợ `moth`, `bee`, `ant`, `lady`; nhện `spider` (đứng), `leap` (nhảy), `queen` (Mụ Tơ Sắt). Nhện vẽ hướng trái, neo giữa đáy. Khung, bảng thoại, mạng tơ và hiệu ứng vẽ bằng code theo `arena.js` của kit (`godot/road_view.gd`).
 
+**Đuổi bắt** (`Men_Gio_V2_Kit`): trong `godot/art/chase` có ba nền `track.webp` (đường, cuộn ngang bằng cách ghép ảnh lật), `cave.webp` (hang dọc), `field.webp` (chương II); Lão Chả hai tư thế vỗ cánh `up.png`, `down.png` (cùng ô, neo đầu mỏ); quả gai `burr.png`, ong `wasp.png`, bậc rêu `platform.png`. Bản trong game đã thu nhỏ so với bản giao (`godot/chase_view.gd`).
+
 ## Sprite chạy còn thiếu (thư mục `godot/art/`)
 
 Chiều rộng là kích thước khi vẽ trong game (màn hình thiết kế 960 × 540). Neo tính theo tỉ lệ (rộng, cao) của ảnh, gốc ở góc trên-trái.
