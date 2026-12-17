@@ -1,6 +1,6 @@
 extends RefCounted
 ## Người leo giỏi cho kiểm thử Hang Rễ Đa: thử cú nhảy trên một bản sao của mô phỏng, chắc đáp
-## được mới nhảy; không chắc thì đứng chờ (bậc trượt tới gần, bậc sụp hiện lại, Lão Chả đi vắng).
+## được mới nhảy; không chắc thì đứng chờ (bậc trượt tới gần, bậc sụp hiện lại, Lão Chả rời miệng hang).
 
 
 static func clone(s: ChaseSim) -> ChaseSim:
@@ -21,9 +21,6 @@ static func steer(s: ChaseSim, goal: int) -> Dictionary:
 ## Nhảy ngay bây giờ thì có đứng được lên bậc `goal` không.
 static func can_jump(s: ChaseSim, goal: int, dt: float = 1.0 / 60.0) -> bool:
 	if s.mode != "climb" or not s.ground or goal >= ChaseSim.STEPS.size():
-		return false
-	# Lên bậc sụp thì phải còn đủ thời gian để nhảy tiếp.
-	if ChaseSim.CRUMBLY.has(goal) and s.time_to_home() < 2.4:
 		return false
 	var c := clone(s)
 	c.press("jump")

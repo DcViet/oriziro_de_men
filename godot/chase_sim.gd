@@ -7,8 +7,9 @@ extends RefCounted
 ##
 ## Khác kit: thắng lần đầu được XP (bên ngoài trao), lượt "xem cảnh gắp" thì không; có nút "Về Gốc
 ## Đa". Đoạn leo hang khó hơn kit theo yêu cầu: có bậc trượt qua lại, bậc đứng lên thì sụp rồi lát
-## sau mới hiện lại, và Lão Chả đi đi về về. Chỉ được nhảy lúc Lão đi vắng: Lão ở nhà mà Dế Mèn đang
-## trên không thì bị tóm, ném xuống mốc lưu; đứng yên trên bậc thì Lão không thấy.
+## sau mới hiện lại, và Lão Chả đi đi về về canh miệng hang. Chỉ cú chui ra khỏi miệng hang mới phải
+## canh: Lão ở nhà mà Dế Mèn nhảy lên quá MOUTH thì bị tóm, ném xuống mốc lưu; leo bên dưới thì Lão
+## không thấy.
 
 ## '1' là ong bay cao (phải cúi), '0' là quả gai (phải nhảy).
 const PATTERN := "0100110101100101"
@@ -39,13 +40,15 @@ const DROP_HEIGHT := 252.0
 const SLIDE: Array[float] = [0.0, 0.0, 70.0, 0.0, 0.0, 95.0, 0.0, 90.0, 0.0, 0.0, 100.0, 60.0, 0.0]
 const PERIOD: Array[float] = [1.0, 1.0, 3.6, 1.0, 1.0, 3.0, 1.0, 2.8, 1.0, 1.0, 2.6, 3.2, 1.0]
 ## Bậc sụp: đứng lên thì còn CRUMBLE_HOLD giây, biến mất CRUMBLE_GONE giây rồi hiện lại.
-const CRUMBLY: Array[int] = [3, 6, 9, 11]
+const CRUMBLY: Array[int] = [3, 6, 9]
 const CRUMBLE_HOLD := 2.0
 const CRUMBLE_GONE := 3.5
 ## Lão Chả đi vắng (lần lượt theo danh sách), báo sắp về BIRD_WARN giây, rồi ở nhà.
 const BIRD_AWAY: Array[float] = [6.0, 4.6, 5.4, 4.2, 5.0]
 const BIRD_HOME: Array[float] = [2.6, 3.0, 2.4, 2.8]
 const BIRD_WARN := 1.3
+## Cao hơn mức này là đã ló ra miệng hang (chỉ cú nhảy từ bậc 11 mới tới).
+const MOUTH := RISE * 11.0 + 100.0
 ## Cảnh bị ném: tới THROW_GRAB thì mỏ kẹp khăn, tới THROW_TIME thì nhả trên mốc lưu.
 const THROW_GRAB := 0.45
 const THROW_TIME := 1.35
@@ -159,6 +162,11 @@ func time_to_home() -> float:
 func _bird_away() -> void:
 	bird = "away"
 	bird_left = BIRD_AWAY[bird_round % BIRD_AWAY.size()]
+
+
+## Đã leo gần miệng hang: bắt đầu phải để ý Lão Chả.
+func near_mouth() -> bool:
+	return level >= 9
 
 
 func playing() -> bool:
@@ -350,8 +358,8 @@ func _climb(dt: float, held: Dictionary) -> void:
 		ground = false
 	if ground:
 		return
-	# Lão đang ở nhà mà còn trên không thì bị tóm.
-	if bird == "home":
+	# Lão đang ở nhà mà Dế Mèn ló lên miệng hang thì bị tóm.
+	if bird == "home" and y > MOUTH:
 		thrown_from = Vector2(x, y)
 		ground = false
 		_change("thrown")
