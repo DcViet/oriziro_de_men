@@ -54,6 +54,8 @@ const SUNRISE_TIME := 1.6
 const FIELD_START := 200.0
 const FIELD_END := 2800.0
 const FIELD_SPEED := 270.0
+## Tới cuối đường thì màn tối dần trong bấy nhiêu giây rồi chuyển sang trận thủ thành.
+const FIELD_LEAVE := 1.2
 const TICK := 1.0 / 120.0
 
 ## "brief", "run", "snatch", "fall", "climb", "thrown", "sunrise", "chapter", "field".
@@ -88,6 +90,10 @@ var moving := false
 var practice := false
 ## Vừa vượt qua lần đầu (bên ngoài điền) để màn chương ghi XP thưởng.
 var first_win := false
+## Đã giữ được Gốc Đa (bên ngoài điền): bảng hướng dẫn có nút xem lại đoạn kết.
+var replay := false
+## Đã đứng ở cuối cánh đồng bao lâu.
+var field_done := 0.0
 ## click, jump, land, stumble, snatch, grab, fall, checkpoint, respawn, crumble, break, bird_warn,
 ## bird_home, bird_gone, caught, won, arrive, siege, leave.
 var events: Array[String] = []
@@ -212,14 +218,18 @@ func press(k: String) -> void:
 		"walk":
 			if mode == "chapter":
 				x = FIELD_START
+				field_done = 0.0
 				face = 1
 				moving = false
 				ground = true
 				_change("field")
 				events.append("click")
 		"siege":
-			if mode == "brief" or arrived():
+			if mode == "brief":
 				events.append("siege")
+		"ending":
+			if mode == "brief" and replay:
+				events.append("ending")
 		"leave":
 			events.append("leave")
 
@@ -278,7 +288,7 @@ func _tick(dt: float, held: Dictionary) -> void:
 		"thrown":
 			_thrown(dt)
 		"field":
-			_field(dt, held)
+			_field(dt)
 		"sunrise":
 			if time > SUNRISE_TIME:
 				_change("chapter")
@@ -432,14 +442,18 @@ func _thrown(dt: float) -> void:
 
 
 ## Đi ngang cánh đồng bằng hai mũi tên.
-func _field(dt: float, held: Dictionary) -> void:
-	var dir := int(bool(held.get("right", false))) - int(bool(held.get("left", false)))
-	var was := x >= FIELD_END
-	x = clampf(x + dir * dt * FIELD_SPEED, FIELD_START, FIELD_END)
-	moving = dir != 0 and x > FIELD_START and x < FIELD_END
-	if dir != 0:
-		face = dir
-	if not was and x >= FIELD_END:
+func _field(dt: float) -> void:
+	# Dế Mèn tự đi; tới cuối đường thì chờ màn tối rồi vào trận.
+	if x >= FIELD_END:
+		if field_done < FIELD_LEAVE:
+			field_done += dt
+			if field_done >= FIELD_LEAVE:
+				events.append("siege")
+		return
+	x = minf(x + dt * FIELD_SPEED, FIELD_END)
+	face = 1
+	moving = x < FIELD_END
+	if x >= FIELD_END:
 		events.append("arrive")
 
 

@@ -3,7 +3,7 @@ extends Node2D
 ## kết quả. Luật chơi nằm trong sim.gd; vẽ nhân vật, nền và bản đồ ở art.gd và
 ## map_art.gd. File này lo đầu vào (chạm, phím), giao diện và hiệu ứng.
 
-enum Scr { MAP, INTRO, PLAY, PAUSE, END, VILLAGE, DUEL, ROAD, CHASE, SIEGE }
+enum Scr { MAP, INTRO, PLAY, PAUSE, END, VILLAGE, DUEL, ROAD, CHASE, SIEGE, ENDING }
 
 const FIXED_DT := 1.0 / 120.0
 const END_DELAY := 1.0
@@ -61,6 +61,9 @@ var _cheld := {}
 ## Trận cuối thủ thành Gốc Đa; vùng chạm cùng hệ 1280 x 720.
 var siege: SiegeSim
 var _ghits: Array = []
+## Đoạn kết và cảnh bí mật sau trận cuối.
+var ending: EndingSim
+var _ehits: Array = []
 ## Cần điều khiển ở võ đài và ở Lối về Chợ Lá (-1..1).
 var _djoy := Vector2.ZERO
 ## Vùng chạm của nút mũi tên rộng thêm bấy nhiêu khi ngón tay đang trượt (hệ 1280 x 720).
@@ -93,6 +96,7 @@ func _ready() -> void:
 	road = RoadSim.new()
 	chase = ChaseSim.new()
 	siege = SiegeSim.new()
+	ending = EndingSim.new()
 	village.road_open = save.road_open
 	village.home.grass = save.grass
 	village.home.dew = save.dew
@@ -158,6 +162,9 @@ func _process(delta: float) -> void:
 		Scr.SIEGE:
 			siege.step(minf(delta, 0.06))
 			_siege_events()
+		Scr.ENDING:
+			ending.advance(minf(delta, 0.06))
+			_ending_events()
 		Scr.PLAY:
 			_update_play(delta)
 	queue_redraw()
@@ -305,6 +312,7 @@ func _update_chase(delta: float) -> void:
 		"left": _has_role("left") or Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_A),
 		"right": _has_role("right") or Input.is_physical_key_pressed(KEY_RIGHT) or Input.is_physical_key_pressed(KEY_D),
 	}
+	chase.replay = save.siege_won
 	chase.step(minf(delta, 0.06), _cheld)
 	_chase_events()
 
@@ -344,6 +352,8 @@ func _chase_events() -> void:
 				_touches.clear()
 			"siege":
 				_open_siege()
+			"ending":
+				_open_ending()
 			"leave":
 				_to_banyan()
 	chase.events.clear()
@@ -393,9 +403,57 @@ func _siege_events() -> void:
 				_siege_won()
 			"lost":
 				sfx.play("lost")
+			"ending":
+				_open_ending()
 			"leave":
 				_to_banyan()
 	siege.events.clear()
+
+
+func _open_ending() -> void:
+	sfx.play("click")
+	_touches.clear()
+	ending.open()
+	_ehits.clear()
+	screen = Scr.ENDING
+
+
+func _ending_events() -> void:
+	for e in ending.events:
+		match e:
+			"click":
+				sfx.play("click")
+			"rumble":
+				sfx.play("smash")
+			"plea":
+				sfx.play("dew")
+			"title":
+				sfx.play("win")
+			"leave":
+				_to_banyan()
+	ending.events.clear()
+
+
+## Chạm ở đoạn kết: trúng nút thì bấm nút, chỗ khác là sang nhịp sau.
+func _ending_press(pos: Vector2) -> void:
+	var f := VillageView.fit(Vector2(W, H))
+	var p := (pos - (f[1] as Vector2)) / float(f[0])
+	var id := "next"
+	for i in range(_ehits.size() - 1, -1, -1):
+		if (_ehits[i]["rect"] as Rect2).has_point(p):
+			id = _ehits[i]["id"]
+			break
+	ending.press(id)
+	_ending_events()
+
+
+## Phím ở đoạn kết: Space hoặc Enter sang nhịp sau (ở màn cuối là về Gốc Đa), Esc bỏ qua.
+func _ending_key(code: Key) -> void:
+	if code == KEY_ENTER or code == KEY_SPACE:
+		ending.press("leave" if ending.step == "soon" else "next")
+	elif code == KEY_ESCAPE:
+		ending.press("leave" if ending.step == "soon" else "skip")
+	_ending_events()
 
 
 ## Giữ được Gốc Đa lần đầu: ghi huy chương và trao XP.
@@ -475,9 +533,7 @@ func _chase_key(code: Key) -> void:
 		if confirm or code == KEY_ESCAPE or code == KEY_P:
 			k = "resume"
 	elif chase.playing():
-		if chase.arrived() and confirm:
-			k = "siege"
-		elif code == KEY_SPACE or code == KEY_W or code == KEY_UP:
+		if code == KEY_SPACE or code == KEY_W or code == KEY_UP:
 			k = "jump"
 		elif code == KEY_ESCAPE or code == KEY_P:
 			k = "pause"
@@ -860,6 +916,8 @@ func _on_key(code: Key) -> void:
 			_chase_key(code)
 		Scr.SIEGE:
 			_siege_key(code)
+		Scr.ENDING:
+			_ending_key(code)
 		Scr.VILLAGE:
 			var k := ""
 			match code:
@@ -959,6 +1017,8 @@ func _on_press(index: int, pos: Vector2) -> void:
 			_chase_press(index, pos)
 		Scr.SIEGE:
 			_siege_press(pos)
+		Scr.ENDING:
+			_ending_press(pos)
 		Scr.INTRO:
 			_start_run()
 		Scr.MAP:
@@ -1060,6 +1120,14 @@ func _draw() -> void:
 			SiegeView.draw(self, font, siege, _ghits, Transform2D(0.0, Vector2(sf[0], sf[0]), 0.0, sf[1]))
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			_draw_letterbox(sf)
+		Scr.ENDING:
+			var ef := VillageView.fit(Vector2(W, H))
+			draw_rect(Rect2(0, 0, W, H), Color.BLACK)
+			draw_set_transform(ef[1], 0.0, Vector2(ef[0], ef[0]))
+			_ehits.clear()
+			EndingView.draw(self, font, ending, _ehits, Transform2D(0.0, Vector2(ef[0], ef[0]), 0.0, ef[1]))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			_draw_letterbox(ef)
 		Scr.MAP:
 			_draw_map()
 		Scr.INTRO:

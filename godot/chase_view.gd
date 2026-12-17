@@ -44,7 +44,7 @@ static func draw(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hits
 		"sunrise", "chapter":
 			_chapter(ci, font, s, hits)
 		"field":
-			_field(ci, font, s, held, hits)
+			_field(ci, font, s)
 		_:
 			_road(ci, font, s, held, hits)
 	if not s.playing():
@@ -123,7 +123,7 @@ static func _road(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hit
 		ci.draw_rect(Rect2(0, 0, W, H), Color(0.92, 0.26, 0.04, s.flash * 0.38))
 		_cap(ci, font, Lang.t("chase_trip"), 406, 249, 170)
 	if brief:
-		_brief(ci, font, hits)
+		_brief(ci, font, s.replay, hits)
 		return
 	DuelView._rect(ci, 243, 57, 412, 78, 24)
 	DuelView._text(ci, font, Lang.t("chase_road"), 64, 40, 22, DuelView.IVORY, -1)
@@ -142,7 +142,7 @@ static func _road(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hit
 		_cap(ci, font, Lang.t("chase_hint_duck" if ChaseSim.is_high(i) else "chase_hint_jump"), 640, 632, 207)
 
 
-static func _brief(ci: CanvasItem, font: Font, hits: Array) -> void:
+static func _brief(ci: CanvasItem, font: Font, replay: bool, hits: Array) -> void:
 	DuelView._rect(ci, 640, 113, 800, 173, 29, DIM, DuelView.GOLD)
 	DuelView._text(ci, font, Lang.t("chase_title"), 640, 68, 37, DuelView.GOLD)
 	DuelView._text(ci, font, Lang.t("chase_rule1"), 640, 119, 24)
@@ -152,7 +152,9 @@ static func _brief(ci: CanvasItem, font: Font, hits: Array) -> void:
 	DuelView._btn(ci, font, hits, "leave", Lang.t("road_back"), 258, 628, 220)
 	DuelView._btn(ci, font, hits, "run", Lang.t("chase_run"), 640, 628, 259, true)
 	DuelView._btn(ci, font, hits, "watch", Lang.t("chase_watch"), 1018, 628, 245)
-	DuelView._btn(ci, font, hits, "siege", Lang.t("td_button"), 640, 248, 340)
+	DuelView._btn(ci, font, hits, "siege", Lang.t("td_button"), 470 if replay else 640, 248, 340)
+	if replay:
+		DuelView._btn(ci, font, hits, "ending", Lang.t("end_replay"), 830, 248, 300)
 
 
 # ---------------------------------------------------------------- cảnh gắp
@@ -385,24 +387,7 @@ static func _chapter(ci: CanvasItem, font: Font, s: ChaseSim, hits: Array) -> vo
 
 # ---------------------------------------------------------------- cánh đồng về Gốc Đa
 
-## Đoạn cuối đường: cảnh cây đa có cửa hang (hill.webp lật gương cho cây ở bên phải) trượt vào từ
-## mép phải, mép trái mờ dần vào cánh đồng. Bỏ mảng hoa cỏ sát mép ảnh (ngoài CUT) để khỏi hiện
-## bóng mờ trên ruộng lúa. Chỉ lấy tới hết đường đất (ROAD_END), cỏ gần vẫn là của cánh đồng.
-static func _home_tree(ci: CanvasItem, x: float) -> void:
-	var a := tex("hill.webp")
-	const CUT := 0.86
-	const ROAD_END := 0.707
-	var size := Vector2(1350.0 * CUT, 537)
-	var soft := 220.0
-	for band in [[0.0, soft, 0.0, 1.0], [soft, size.x, 1.0, 1.0]]:
-		var pts := PackedVector2Array([Vector2(x + band[0], 0), Vector2(x + band[1], 0), Vector2(x + band[1], size.y), Vector2(x + band[0], size.y)])
-		var cols := PackedColorArray([Color(1, 1, 1, band[2]), Color(1, 1, 1, band[3]), Color(1, 1, 1, band[3]), Color(1, 1, 1, band[2])])
-		var u0: float = CUT * (1.0 - band[0] / size.x)
-		var u1: float = CUT * (1.0 - band[1] / size.x)
-		ci.draw_polygon(pts, cols, PackedVector2Array([Vector2(u0, 0), Vector2(u1, 0), Vector2(u1, ROAD_END), Vector2(u0, ROAD_END)]), a)
-
-
-static func _field(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hits: Array) -> void:
+static func _field(ci: CanvasItem, font: Font, s: ChaseSim) -> void:
 	var last := ChaseSim.FIELD_END - 1050.0
 	var cam := clampf(s.x - 480.0, 0.0, last)
 	var a := tex("field.webp")
@@ -410,21 +395,17 @@ static func _field(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hi
 	ci.draw_texture_rect_region(a, Rect2(-cam * 0.1, -75.0, 1470.0, 555.0), Rect2(0, 0, a.get_width(), a.get_height() * 0.665))
 	_band(ci, "field.webp", 0.32, 0.79, 0.665, 0.74, 479.0, 54.0, 650.0, cam)
 	_band(ci, "field.webp", 0.0, 1.0, 0.74, 1.0, 532.0, 188.0, 1230.0, cam * NEAR)
-	var tree := last - cam + 119.0
-	if tree < W:
-		_home_tree(ci, tree)
 	_runner(ci, Vector2(s.x - cam, 510.0), 160.0, "walk", int(floor(s.t * 10.0)) % 6 if s.moving else 0, s.face)
 	DuelView._rect(ci, 243, 57, 412, 78, 24)
 	DuelView._text(ci, font, Lang.t("field_name"), 64, 40, 22, DuelView.IVORY, -1)
 	var done := (s.x - ChaseSim.FIELD_START) / (ChaseSim.FIELD_END - ChaseSim.FIELD_START)
 	DuelView._bar(ci, 63, 76, 356, 12, done, DuelView.MINT)
-	var line := "field_1" if done < 0.45 else ("field_2" if done < 1.0 else "field_3")
+	var line := "field_1" if done < 0.4 else ("field_2" if done < 0.72 else "field_3")
 	DuelView._rect(ci, 640, 160, 640, 60, 26, DIM, DuelView.GOLD)
 	DuelView._text(ci, font, Lang.t(line), 640, 160, 22)
-	if s.arrived():
-		DuelView._btn(ci, font, hits, "siege", Lang.t("field_go"), 890, 630, 340, true)
-	else:
-		_walk_buttons(ci, held, hits)
+	# Tới cuối đường thì tối dần, chuyển sang trận thủ thành.
+	if s.field_done > 0.0:
+		ci.draw_rect(Rect2(0, 0, W, H), Color(0, 0, 0, minf(1.0, s.field_done / ChaseSim.FIELD_LEAVE)))
 
 
 # ---------------------------------------------------------------- hình dùng chung

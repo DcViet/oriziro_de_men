@@ -94,15 +94,12 @@ func _process(delta: float) -> bool:
 			if t < 0.3:
 				return false
 			_ok(c.mode == "field", "đi ra cánh đồng (%s)" % c.mode)
-			_touch(0, _at("right", main._chits), true)
 		3:
-			if not _until(c.arrived(), delta, 20.0, "đi tới Gốc Đa (%d)" % int(c.x)):
+			# Không chạm gì: Dế Mèn tự đi hết cánh đồng rồi tự chuyển cảnh.
+			if not _until(main.screen == main.Scr.SIEGE, delta, 20.0, "tự đi tới trận cuối (%d)" % int(c.x)):
 				return false
-			_touch(0, Vector2.ZERO, false)
 		4:
-			if t < 0.3:
-				return false
-			_tap("siege", main._chits)
+			pass
 		5:
 			if t < 0.3:
 				return false
@@ -145,17 +142,53 @@ func _process(delta: float) -> bool:
 				return false
 			_ok(s.phase == "win" and s.wave == 5, "thắng đủ 5 đợt (%s, đợt %d, cửa %d)" % [s.phase, s.wave, s.hp])
 			_ok(s.first_win and main.save.siege_won and v.home.xp == xp0 + 60, "thưởng 60 XP lần đầu (%d -> %d)" % [xp0, v.home.xp])
-			_tap("again", main._ghits)
+			_tap("ending", main._ghits)
 		11:
+			if t < 0.8:
+				return false
+			_ok(main.screen == main.Scr.ENDING and main.ending.step == "credits", "thắng xong thì xem đoạn kết")
+			_tap("skip", main._ehits)
+		12:
+			# Ăn mừng, đất rung, chú mối bò lên rồi đứng chờ.
+			if not _until(main.ending.step == "plea", delta, 20.0, "tới lời cầu cứu (%s)" % main.ending.step):
+				return false
+		13:
+			if t < 0.8:
+				return false
+			_touch(0, _screen(Vector2(640, 400)), true)
+			_touch(0, Vector2.ZERO, false)
+		14:
+			if not _until(main.ending.step == "soon" and main.ending.t > 0.8, delta, 20.0, "tới tên phần II (%s)" % main.ending.step):
+				return false
+		15:
+			if t < 0.3:
+				return false
+			_tap("leave", main._ehits)
+		16:
+			if t < 0.3:
+				return false
+			_ok(main.screen == main.Scr.VILLAGE and v.room == "banyan", "hết đoạn kết thì về Gốc Đa")
+			main._open_siege()
+		17:
+			if t < 0.3:
+				return false
+			s.phase = "win"
+			s.first_win = false
+			main.queue_redraw()
+		18:
+			if t < 0.3:
+				return false
+			_tap("again", main._ghits)
+		19:
 			if t < 0.3:
 				return false
 			_ok(s.phase == "plan" and s.wave == 0 and s.hp == 10, "đấu lại từ đầu")
 			_taps.assign(["pause"])
-		12:
+		20:
 			if t < 0.3:
 				return false
 			_tap("leave", main._ghits)
-		13:
+		21:
 			if t < 0.3:
 				return false
 			_ok(main.screen == main.Scr.VILLAGE and v.room == "banyan", "về lại Gốc Đa")

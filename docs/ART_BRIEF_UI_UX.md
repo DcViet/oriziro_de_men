@@ -100,6 +100,8 @@ Các ảnh [16]–[21] dùng **nền trống tạm** (ghép đối xứng từ t
 
 **Màn Lối về Chợ Lá** dùng tranh và cốt truyện theo kit của họa sĩ; người chơi tự điều khiển Dế Mèn đi [22], tới nút tơ bấm bàn tay [23], rồi dẫn đoàn khách ra khỏi dốc [25]. Còn thiếu, đang làm bằng code hoặc dùng ảnh tĩnh: hoạt ảnh đi cho bốn khách đi chợ (đang trượt và nhún, kể cả lúc nối đuôi theo Dế Mèn), hoạt ảnh Dế Mèn đi nhìn chéo lên và xuống cho cảnh isometric, hoạt ảnh đi, đánh, bại cho nhện và Mụ Tơ Sắt (đang dùng một đến hai ảnh), mạng tơ (đang vẽ bằng code).
 
+**Đoạn kết và cảnh bí mật** (sau trận thủ thành, mở sang phần II "Dế Mèn và Vùng Đất Mối"): đã dựng nhịp và lời, còn chờ họa sĩ vẽ: vết nứt dưới rễ cây đa (vài khung lan dần), chú mối bị thương bò lên (đang dùng tạm ảnh kiến trinh sát nhuộm trắng), mảnh bản đồ rách, cảnh thành phố ngầm của mối theo hướng 2,5D (đang dùng tạm bản đồ 2,5D phủ tối), dáng ăn mừng của cả làng.
+
 **Đoạn đuổi bắt** [26]-[29] theo kit Goc_Da_Parallax_Kit, cảnh gắp [27], leo hang canh Lão Chả đi vắng [28], bị ném về mốc [30] (bậc sụp đang dùng ảnh bậc rêu nhuộm đỏ: cần ảnh bậc đất nứt riêng, và tư thế Lão Chả đậu trong tổ). Còn thiếu: hoạt ảnh chạy của Dế Mèn (đang dùng hoạt ảnh đi), ong vỗ cánh (đang là một ảnh), đoạn cánh đồng nên có tranh cuộn ngang liền mạch riêng (đang lát gương đường và cỏ của `field.webp`, cuối đường ghép cảnh cây đa từ `hill.webp`).
 
 **Thủ thành Gốc Đa** [32]-[33] theo kit Thu_Thanh_Goc_Da_Kit. Còn thiếu: hoạt ảnh đi và gục cho ba loại kiến (đang là một ảnh, chỉ nhún, gục thì biến mất), hoạt ảnh bắn cho ba cây, hình khác nhau theo cấp 2 và 3, tranh kết truyện.

@@ -53,6 +53,8 @@ static func draw(ci: CanvasItem, font: Font, s: SiegeSim, hits: Array, xform: Tr
 	_bar(ci, font, s, hits)
 	if not s.playing():
 		_overlay(ci, font, s, hits)
+	elif s.wave == 0 and s.time < 0.6:
+		ci.draw_rect(Rect2(0, 0, W, H), Color(0, 0, 0, 1.0 - s.time / 0.6))
 
 
 ## Mũi tên chỉ đường kiến đi, hiện lúc đang sửa soạn.
@@ -208,6 +210,11 @@ static func _overlay(ci: CanvasItem, font: Font, s: SiegeSim, hits: Array) -> vo
 			DuelView._text(ci, font, Lang.t("td_end"), 640, 450, 24, DuelView.GOLD)
 			if s.first_win:
 				DuelView._text(ci, font, Lang.t("td_xp"), 640, 486, 19, DuelView.MINT)
+		if win:
+			DuelView._btn(ci, font, hits, "leave", Lang.t("road_back"), 392, 545, 220)
+			DuelView._btn(ci, font, hits, "again", Lang.t("td_again"), 640, 545, 220)
+			DuelView._btn(ci, font, hits, "ending", Lang.t("td_next"), 888, 545, 220, true)
+			return
 		DuelView._btn(ci, font, hits, "leave", Lang.t("road_back"), 500, 545, 240)
 		DuelView._btn(ci, font, hits, "again", Lang.t("td_again"), 780, 545, 240, true)
 		return

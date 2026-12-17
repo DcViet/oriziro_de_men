@@ -27,6 +27,7 @@ func _init() -> void:
 	_test_chase()
 	_test_field()
 	_test_siege()
+	_test_ending()
 	print("Kiểm thử: %d ca, %d sai" % [_checks, _fails])
 	quit(1 if _fails > 0 else 0)
 
@@ -1112,21 +1113,26 @@ func _test_field() -> void:
 	c.press("jump")
 	_check(c.ground, "trên cánh đồng chỉ đi, không nhảy")
 	c.press("siege")
-	_check(not c.events.has("siege"), "chưa tới Gốc Đa thì chưa vào trận")
+	_check(not c.events.has("siege"), "trên cánh đồng không có nút vào trận")
 	for i in 60:
 		c.step(1.0 / 60.0, {"left": true})
-	_check(c.x == ChaseSim.FIELD_START, "không đi lùi quá điểm đầu")
-	c.events.clear()
-	var secs := 0.0
+	_check(c.x > ChaseSim.FIELD_START + 200.0 and c.face == 1 and c.moving, "Dế Mèn tự đi tới, không cần bấm (%d)" % int(c.x))
+	var secs := 1.0
 	var arrivals := 0
+	var sieges := 0
+	var arrived_at := 0.0
+	var siege_at := 0.0
 	while secs < 30.0:
-		c.step(1.0 / 60.0, {"right": true})
-		arrivals += int(c.events.has("arrive"))
-		c.events.clear()
+		c.step(1.0 / 60.0, {})
+		if c.events.has("arrive"):
+			arrivals += 1
+			arrived_at = secs
+		if c.events.has("siege"):
+			sieges += 1
+			siege_at = secs
 		secs += 1.0 / 60.0
-	_check(c.arrived() and arrivals == 1, "đi tới Gốc Đa, báo tới nơi một lần (%d)" % arrivals)
-	c.press("siege")
-	_check(c.events.has("siege"), "tới nơi thì vào trận")
+	_check(c.arrived() and arrivals == 1, "đi tới cuối đường, báo tới nơi một lần (%d)" % arrivals)
+	_check(sieges == 1 and siege_at - arrived_at >= ChaseSim.FIELD_LEAVE - 0.05, "tối dần xong thì tự vào trận, đúng một lần (%d)" % sieges)
 	c.open()
 	c.events.clear()
 	c.press("siege")
@@ -1162,6 +1168,69 @@ func _siege_play(s: SiegeSim, build: bool) -> String:
 		if s.phase == "loss":
 			break
 	return s.phase
+
+
+func _test_ending() -> void:
+	for n in ["art/ending/city.webp", "art/ending/termite.png", "art/ui/loading.png"]:
+		_check(ResourceLoader.exists("res://" + n), "có ảnh %s" % n)
+	_check(ProjectSettings.get_setting("application/boot_splash/image") == "res://art/ui/loading.png", "nền tải game là tranh Lúa Vàng cũ")
+
+	var g := SiegeSim.new()
+	g.open()
+	g.press("ending")
+	_check(not g.events.has("ending"), "chưa thắng thì không có đoạn kết")
+	g.phase = "win"
+	g.press("ending")
+	_check(g.events.has("ending"), "thắng trận cuối thì sang đoạn kết")
+
+	var e := EndingSim.new()
+	e.open()
+	e.press("next")
+	_check(e.step == "credits", "vừa mở thì chạm chưa lướt qua")
+	e.press("leave")
+	_check(not e.events.has("leave"), "chưa tới màn cuối thì không rời được")
+	e.advance(1.0)
+	e.press("skip")
+	_check(e.step == "party", "bỏ qua chữ cuối game thì vẫn xem cảnh bí mật")
+	e.press("skip")
+	_check(e.step == "party", "cảnh bí mật không có nút bỏ qua")
+	var seen: Array[String] = []
+	var said: Array[String] = []
+	for i in 2000:
+		e.events.clear()
+		e.advance(0.02)
+		said.append_array(e.events)
+		if not seen.has(e.step):
+			seen.append(e.step)
+	_check(e.step == "plea" and said.has("rumble") and said.has("plea"), "đất rung, chú mối lên tiếng rồi đứng chờ (%s)" % e.step)
+	e.press("next")
+	for i in 700:
+		e.events.clear()
+		e.advance(0.02)
+		said.append_array(e.events)
+	_check(e.step == "soon" and said.has("title"), "lộ thành phố, hiện tên phần II rồi dừng (%s)" % e.step)
+	e.press("next")
+	_check(e.step == "soon", "màn cuối chạm không đi đâu")
+	e.press("again")
+	_check(e.step == "party", "xem lại cảnh bí mật")
+	e.open()
+	for i in 1500:
+		e.advance(0.02)
+	_check(e.step == "plea", "không chạm gì thì chữ cuối game tự qua, dừng ở lời cầu cứu (%s)" % e.step)
+	for i in 8:
+		e.advance(1.0)
+		e.press("next")
+	e.events.clear()
+	e.press("leave")
+	_check(e.events.has("leave"), "màn cuối thì về Gốc Đa được")
+
+	var c := ChaseSim.new()
+	c.open()
+	c.press("ending")
+	_check(not c.events.has("ending"), "chưa giữ được Gốc Đa thì chưa xem lại được đoạn kết")
+	c.replay = true
+	c.press("ending")
+	_check(c.events.has("ending"), "giữ được rồi thì xem lại được từ màn hướng dẫn")
 
 
 func _test_siege() -> void:
