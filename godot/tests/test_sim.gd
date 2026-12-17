@@ -756,7 +756,7 @@ func _road_go(r: RoadSim, to: Vector2, near: float = 40.0, limit: int = 600) -> 
 ## Đi qua chợ, tới từng nút tơ và tháo.
 func _road_to_talk(r: RoadSim) -> void:
 	r.open()
-	_road_go(r, Vector2(1200, 160))
+	_road_go(r, Vector2(1400, RoadSim.MARKET_Y))
 	_road_go(r, RoadSim.WEB_AT)
 	for i in [1, 2, 0]:
 		_road_go(r, RoadSim.KNOTS[i], 30.0)
@@ -835,17 +835,19 @@ func _test_road() -> void:
 	# Đi tự do: chỉ đi trên mặt đường, và phải đứng sát mới tháo được nút tơ.
 	var w := RoadSim.new()
 	w.open()
-	for dir in [Vector2.LEFT, Vector2.DOWN, Vector2.RIGHT, Vector2.UP]:
-		for i in 300:
-			if w.mode == "market":
-				w.step(0.02, {"dir": dir})
-		_check(w.mode != "market" or RoadSim.keep_inside(w.pos, RoadSim.MARKET_FLOOR).distance_to(w.pos) < 0.5, "không đi ra ngoài đường chợ (%s)" % str(dir))
-	for poly in [RoadSim.MARKET_FLOOR, RoadSim.SLOPE_FLOOR]:
-		var inside := Geometry2D.triangulate_polygon(PackedVector2Array(poly)).size() > 0
-		_check(inside, "đa giác mặt đường hợp lệ")
+	for dir in [Vector2.UP, Vector2.DOWN]:
+		for i in 50:
+			w.step(0.02, {"dir": dir})
+		_check(w.pos == RoadSim.MARKET_START and not w.walking, "ở chợ không đi lên xuống (%s)" % str(dir))
+	for i in 300:
+		w.step(0.02, {"dir": Vector2.LEFT})
+	_check(w.pos == Vector2(RoadSim.MARKET_MIN, RoadSim.MARKET_Y) and w.face_left, "đi lùi tới mép trái thì dừng (%s)" % str(w.pos))
+	w.step(0.02, {"dir": Vector2(1, -1).normalized()})
+	_check(w.pos.y == RoadSim.MARKET_Y and w.walking and not w.face_left, "chân luôn ở trên đường đất")
+	_check(Geometry2D.triangulate_polygon(PackedVector2Array(RoadSim.SLOPE_FLOOR)).size() > 0, "đa giác mặt đường dốc hợp lệ")
 	w.open()
 	_check(w.mode == "market" and not w.walking, "mở màn thì đứng chờ người chơi")
-	_road_go(w, Vector2(1200, 160))
+	_road_go(w, Vector2(1400, RoadSim.MARKET_Y))
 	_check(w.mode == "road" and w.pos == RoadSim.SLOPE_START, "đi hết chợ thì tới dốc")
 	_road_go(w, RoadSim.WEB_AT)
 	_check(w.mode == "trap" and w.knots.size() == 3, "tới gần mạng tơ thì thấy bẫy")
@@ -914,7 +916,7 @@ func _chase_climb(s: ChaseSim) -> Dictionary:
 
 
 func _test_chase() -> void:
-	for n in ["valley.webp", "paddies.webp", "flowers.webp", "banyan.webp", "tealFlag.webp", "redFlag.webp", "fungi.webp", "path.webp", "leaves.webp", "cave.webp", "field.webp", "up.png", "down.png", "dangle.png", "burr.png", "wasp.png", "platform.png"]:
+	for n in ["hill.webp", "cave.webp", "field.webp", "up.png", "down.png", "dangle.png", "burr.png", "wasp.png", "platform.png"]:
 		_check(ResourceLoader.exists("res://art/chase/" + n), "có ảnh đoạn đuổi bắt %s" % n)
 
 	var s := ChaseSim.new()

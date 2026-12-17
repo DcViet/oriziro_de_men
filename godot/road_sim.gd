@@ -1,7 +1,8 @@
 class_name RoadSim
 extends RefCounted
 ## Màn "Lối về Chợ Lá": đi qua chợ, gỡ bẫy tơ, đối thoại, rồi một mình đánh băng nhện và Mụ Tơ Sắt.
-## Cốt truyện, luật và số liệu chuyển từ kit của họa sĩ (Loi_Ve_Cho_La_Kit: arena.js). Thuần mô
+## Cốt truyện, luật và số liệu chuyển từ kit của họa sĩ (Loi_Ve_Cho_La_Kit: arena.js; khu chợ theo
+## Cho_La_V2_Kit: tranh 2D, đi ngang). Thuần mô
 ## phỏng, không đụng đồ họa, nên kiểm thử được. Tọa độ theo hệ 1280 x 720; thời gian tính bằng giây.
 ## Ba chiêu và đòn thường dùng chung bảng với võ đài (DuelSim.SKILLS).
 ##
@@ -16,10 +17,13 @@ const BOSS_AT := Vector2(785, 316)
 const KNOTS := [Vector2(592, 388), Vector2(748, 324), Vector2(820, 411)]
 ## Nhện nhảy ra mất bấy nhiêu giây sau khi tháo nút cuối.
 const RUSH_TIME := 0.91
-## Mặt đường đi được (vị trí chân) trên tranh chợ và tranh dốc dương xỉ.
-const MARKET_FLOOR: Array[Vector2] = [Vector2(100, 480), Vector2(250, 390), Vector2(420, 320), Vector2(600, 255), Vector2(800, 188), Vector2(1000, 128), Vector2(1150, 92), Vector2(1262, 72), Vector2(1262, 150), Vector2(1190, 205), Vector2(1050, 282), Vector2(900, 362), Vector2(760, 425), Vector2(640, 470), Vector2(500, 535), Vector2(380, 585), Vector2(260, 600), Vector2(140, 560)]
+## Mặt đường đi được (vị trí chân) trên tranh dốc dương xỉ.
 const SLOPE_FLOOR: Array[Vector2] = [Vector2(80, 345), Vector2(300, 190), Vector2(520, 135), Vector2(700, 120), Vector2(850, 165), Vector2(985, 205), Vector2(1095, 128), Vector2(1200, 70), Vector2(1245, 92), Vector2(1145, 165), Vector2(1092, 235), Vector2(1225, 330), Vector2(1060, 438), Vector2(900, 530), Vector2(750, 610), Vector2(640, 640), Vector2(500, 585), Vector2(380, 522), Vector2(280, 545), Vector2(120, 628), Vector2(25, 692), Vector2(0, 665), Vector2(95, 598), Vector2(255, 498), Vector2(200, 455), Vector2(95, 388)]
-const MARKET_START := Vector2(330, 470)
+## Chợ là con đường thẳng: chân luôn ở MARKET_Y, đi từ MARKET_MIN tới hết mép phải.
+const MARKET_Y := 519.0
+const MARKET_MIN := 60.0
+const MARKET_EXIT := 1236.0
+const MARKET_START := Vector2(134, MARKET_Y)
 const SLOPE_START := Vector2(320, 515)
 const WALK := Vector2(300, 225)
 const WEB_AT := Vector2(710, 377)
@@ -325,22 +329,24 @@ static func keep_inside(p: Vector2, poly: Array[Vector2]) -> Vector2:
 	return best
 
 
-func floor_poly() -> Array[Vector2]:
-	return MARKET_FLOOR if mode == "market" else SLOPE_FLOOR
-
-
 ## Đi tự do: qua chợ, lại bẫy tơ, lại chỗ đoàn khách, rồi dẫn đoàn ra khỏi dốc.
 func _stroll(dt: float, dir: Vector2) -> void:
 	t += dt
+	# Ở chợ chỉ đi trái phải.
+	if mode == "market":
+		dir = Vector2(signf(dir.x) if absf(dir.x) > 0.15 else 0.0, 0.0)
 	walking = dir != Vector2.ZERO
 	if walking:
 		var d := dir / maxf(1.0, dir.length())
-		pos = keep_inside(pos + d * WALK * dt, floor_poly())
+		if mode == "market":
+			pos = Vector2(clampf(pos.x + d.x * WALK.x * dt, MARKET_MIN, MARKET_EXIT + 8.0), MARKET_Y)
+		else:
+			pos = keep_inside(pos + d * WALK * dt, SLOPE_FLOOR)
 		if absf(d.x) > 0.15:
 			face_left = d.x < 0.0
 	match mode:
 		"market":
-			if pos.x > 1150.0 and pos.y < 200.0:
+			if pos.x >= MARKET_EXIT:
 				mode = "road"
 				pos = SLOPE_START
 				events.append("scene")

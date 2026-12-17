@@ -52,7 +52,7 @@ const THROW_TIME := 1.35
 const SUNRISE_TIME := 1.6
 ## Cánh đồng: chỗ Dế Mèn bắt đầu, chỗ tới cửa Gốc Đa (hệ thế giới) và tốc độ đi.
 const FIELD_START := 200.0
-const FIELD_END := 2500.0
+const FIELD_END := 2800.0
 const FIELD_SPEED := 270.0
 const TICK := 1.0 / 120.0
 

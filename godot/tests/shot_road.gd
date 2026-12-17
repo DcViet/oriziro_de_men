@@ -47,9 +47,9 @@ func _set_up(n: String) -> void:
 			r.open()
 			main.screen = main.Scr.ROAD
 		"walk":
-			_walk(Vector2(760, 330))
+			_walk(Vector2(720, RoadSim.MARKET_Y))
 		"road":
-			_walk(Vector2(1200, 160))
+			_walk(Vector2(1400, RoadSim.MARKET_Y))
 			_walk(Vector2(420, 470))
 		"trap":
 			_walk(RoadSim.KNOTS[0] + Vector2(-30, 10))

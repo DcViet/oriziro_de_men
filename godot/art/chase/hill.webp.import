@@ -2,22 +2,22 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b4fr86e4d2o58"
-path="res://.godot/imported/tealFlag.webp-acc7e24c0320dfb1f7878db349a7e057.ctex"
+uid="uid://b6pa8ik1i0tgs"
+path="res://.godot/imported/hill.webp-b959d9ffd13461a7dff81c43ef87971c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/chase/tealFlag.webp"
-dest_files=["res://.godot/imported/tealFlag.webp-acc7e24c0320dfb1f7878db349a7e057.ctex"]
+source_file="res://art/chase/hill.webp"
+dest_files=["res://.godot/imported/hill.webp-b959d9ffd13461a7dff81c43ef87971c.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.92
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

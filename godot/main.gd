@@ -238,6 +238,13 @@ func _duel_over(victory: bool) -> void:
 
 func _update_road(delta: float) -> void:
 	_rheld = _fight_held()
+	if road.mode == "market":
+		# Chợ là đường thẳng: hai mũi tên của bộ nút, hoặc A D.
+		var left := _has_role("left") or Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)
+		var right := _has_role("right") or Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)
+		_rheld["left"] = left
+		_rheld["right"] = right
+		_rheld["dir"] = Vector2(int(right) - int(left), 0)
 	road.level = village.home.level()
 	road.step(minf(delta, 0.06), _rheld)
 	_road_events()
@@ -246,8 +253,12 @@ func _update_road(delta: float) -> void:
 func _road_events() -> void:
 	for e in road.events:
 		match e:
-			"click", "scene":
+			"click":
 				sfx.play("click")
+			"scene":
+				sfx.play("click")
+				# Hết chợ thì đổi từ mũi tên sang cần: ngón đang giữ mũi tên không còn tính.
+				_touches.clear()
 			"knot":
 				sfx.play("dew")
 			"talk", "fight":
@@ -518,7 +529,7 @@ func _fight_press(hits: Array, index: int, pos: Vector2) -> String:
 			_touches[index] = id
 			_djoy = _duel_stick(p)
 			return ""
-		if id in ["punch", "guard", "s0", "s1", "s2"]:
+		if id in ["punch", "guard", "s0", "s1", "s2", "left", "right"]:
 			_touches[index] = id
 		if id == "pause":
 			_touches.clear()
@@ -622,14 +633,15 @@ func _village_drag(index: int, pos: Vector2) -> void:
 		return
 	var f := VillageView.fit(Vector2(W, H))
 	var p := (pos - (f[1] as Vector2)) / float(f[0])
-	if screen == Scr.DUEL or screen == Scr.ROAD:
-		if _touches[index] == "joy":
-			_djoy = _duel_stick(p)
+	if (screen == Scr.DUEL or screen == Scr.ROAD) and _touches[index] == "joy":
+		_djoy = _duel_stick(p)
 		return
-	if screen == Scr.CHASE:
-		# Ngón trượt qua lại giữa hai mũi tên trong hang.
+	if screen == Scr.DUEL:
+		return
+	if screen == Scr.CHASE or screen == Scr.ROAD:
+		# Ngón trượt qua lại giữa hai mũi tên (trong hang, trên cánh đồng, ở chợ).
 		if _touches[index] in ["left", "right"]:
-			for h in _chits:
+			for h in (_chits if screen == Scr.CHASE else _rhits):
 				if String(h["id"]) in ["left", "right"] and (h["rect"] as Rect2).has_point(p):
 					_touches[index] = String(h["id"])
 		return

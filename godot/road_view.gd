@@ -55,8 +55,12 @@ static func _exit_sign(ci: CanvasItem, font: Font, r: RoadSim, key: String, at: 
 	VillageView._tag(ci, font, Lang.t(key) + "  ›", at + Vector2(0, 4.0 * sin(r.elapsed * 4.5)))
 
 
-## Cần điều khiển; khi có thứ để bấm thì thêm nút bàn tay và dòng gợi ý.
+## Cần điều khiển (ở chợ là hai mũi tên của bộ nút, vì chỉ đi ngang); khi có thứ để bấm thì thêm
+## nút bàn tay và dòng gợi ý.
 static func _walk_controls(ci: CanvasItem, font: Font, r: RoadSim, held: Dictionary, hits: Array) -> void:
+	if r.mode == "market":
+		ChaseView._walk_buttons(ci, held, hits)
+		return
 	DuelView._stick(ci, held, hits)
 	if r.mode != "trap" and r.mode != "free":
 		return
@@ -92,8 +96,8 @@ static func _walkers(ci: CanvasItem, r: RoadSim, spots: Array, size: float) -> v
 
 
 static func _market(ci: CanvasItem, font: Font, r: RoadSim, held: Dictionary, hits: Array) -> void:
-	_walkers(ci, r, [Vector2(330, 307), Vector2(608, 397), Vector2(845, 166), Vector2(979, 258)], 104.0)
-	_exit_sign(ci, font, r, "road_exit_market", Vector2(1150, 205))
+	_walkers(ci, r, [Vector2(311, 490), Vector2(565, 490), Vector2(915, 490), Vector2(1165, 490)], 121.0)
+	_exit_sign(ci, font, r, "road_exit_market", Vector2(1140, 610))
 	_heading(ci, font, Lang.t("road_h1"))
 	DuelView._rect(ci, 640, 53, 440, 49, 21)
 	DuelView._text(ci, font, Lang.t("road_task"), 640, 53, 19)

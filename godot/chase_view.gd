@@ -1,6 +1,7 @@
 class_name ChaseView
 ## Vẽ đoạn đuổi bắt (hệ 1280 x 720), chuyển từ mã vẽ trong kit của họa sĩ (Goc_Da_Parallax_Kit:
-## flight.js, parallax.js): đường Gốc Đa nhiều lớp trượt khác tốc độ, cảnh Lão Chả gắp khăn, hang
+## flight.js; nền đường và cánh đồng theo Cho_La_V2_Kit: parallax.js): đường Gốc Đa ba dải trượt khác
+## tốc độ, cảnh Lão Chả gắp khăn, hang
 ## rễ đa, màn mở chương II. Nút và chữ dùng chung với võ đài (DuelView).
 ##
 ## `hits` nhận {id, rect}; nút nằm sau đè nút nằm trước. Ảnh cuộn có phần tràn ra ngoài khung,
@@ -10,8 +11,9 @@ const W := 1280.0
 const H := 720.0
 const DIM := Color("10282ff5")
 const GROUND_Y := 514.0
-## Tốc độ từng lớp so với mặt đường (parallax.js của kit).
-const RATIOS := {"valley": 0.032, "paddies": 0.084, "flowers": 0.28, "banyan": 0.44, "flags": 0.65, "path": 1.0, "leaves": 1.16}
+## Tốc độ dải xa và dải cỏ gần so với mặt đường (parallax.js của kit).
+const FAR := 0.105
+const NEAR := 1.15
 ## Đầu mỏ dưới trên ô ảnh chim 744 x 608 và khớp mỏ để há ra.
 const BIRD_CELL := Vector2(744, 608)
 const JAW: Array[Vector2] = [Vector2(573, 305), Vector2(733, 305), Vector2(733, 331), Vector2(591, 320)]
@@ -58,37 +60,24 @@ static func draw(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hits
 
 # ---------------------------------------------------------------- đường Gốc Đa
 
-## Một dải ảnh lát ngang; x là quãng đã trượt.
-static func _strip(ci: CanvasItem, file: String, x: float, y: float, w: float, h: float) -> void:
+## Một dải cắt từ ảnh (x0..x1, y0..y1 theo tỉ lệ ảnh), lát ngang từ quãng đã trượt d; ô lẻ lật
+## gương cho hai mép khớp nhau.
+static func _band(ci: CanvasItem, file: String, x0: float, x1: float, y0: float, y1: float, y: float, h: float, w: float, d: float) -> void:
 	var a := tex(file)
-	var pos := -fposmod(x, w)
-	while pos < W:
-		ci.draw_texture_rect(a, Rect2(pos, y, w + 0.65, h), false)
-		pos += w
+	var src := Rect2(a.get_width() * x0, a.get_height() * y0, a.get_width() * (x1 - x0), a.get_height() * (y1 - y0))
+	var j := int(floor(d / w))
+	while j * w - d < W:
+		# Bề rộng âm là lật ngang, mép trái giữ nguyên.
+		var flip := -1.0 if posmod(j, 2) == 1 else 1.0
+		ci.draw_texture_rect_region(a, Rect2(j * w - d, y, (w + 1.0) * flip, h + 1.0), src)
+		j += 1
 
 
-## Cảnh đường theo quãng đã chạy d: xa trượt chậm, gần trượt nhanh.
+## Cảnh đường theo quãng đã chạy d: đồi xa trượt chậm, đường đất theo chân, cỏ gần trượt nhanh.
 static func _scroll(ci: CanvasItem, s: ChaseSim, d: float) -> void:
-	ci.draw_texture_rect(tex("valley.webp"), Rect2(-d * RATIOS["valley"], -107, 1800, 900), false)
-	_strip(ci, "paddies.webp", d * RATIOS["paddies"], 332, 1650, 252)
-	_strip(ci, "flowers.webp", d * RATIOS["flowers"], 309, 1220, 137)
-	if d < 2100.0:
-		ci.draw_texture_rect(tex("banyan.webp"), Rect2(-224.0 - d * RATIOS["banyan"], -61, 1100, 528), false)
-	# Nấm và cờ đuôi nheo rải dọc đường, cờ phấp phới.
-	for j in 12:
-		var x: float = 90.0 + j * 942.0 + sin(j * 2.0) * 154.0 - d * RATIOS["flags"]
-		if x < -220.0 or x > 1300.0:
-			continue
-		ci.draw_texture_rect(tex("fungi.webp"), Rect2(x + 128.0, 394, 70, 52), false)
-		DuelView._set_local(ci, Transform2D(0.022 * sin(3.0 * s.t + j), Vector2(x, 447)))
-		ci.draw_texture_rect(tex("redFlag.webp" if j % 2 == 1 else "tealFlag.webp"), Rect2(-22, -145, 132, 145), false)
-		DuelView._set_local(ci, Transform2D.IDENTITY)
-	ci.draw_rect(Rect2(0, 580, W, 140), Color("103937"))
-	_strip(ci, "path.webp", d * RATIOS["path"], 429, 1230, 181)
-	for i in 31:
-		var at := fposmod(i * 177.0 - d, 1400.0) - 40.0
-		DuelView._ellipse(ci, at, 465.0 + float((i * 131) % 90), 3.0 + i % 8, 1.7, Color("7b482342"))
-	_strip(ci, "leaves.webp", d * RATIOS["leaves"] + 178.0, 581, 1170, 161)
+	_band(ci, "hill.webp", 0.0, 1.0, 0.0, 0.635, 0.0, 475.0, 1590.0, d * FAR)
+	_band(ci, "hill.webp", 0.32, 0.79, 0.635, 0.707, 475.0, 69.0, 650.0, d)
+	_band(ci, "hill.webp", 0.0, 1.0, 0.707, 1.0, 544.0, 176.0, 1230.0, d * NEAR)
 	# Lá rơi và đốm nắng bay ngược chiều chạy.
 	for i in 14:
 		var x := fposmod(i * 291.0 - d * 0.54 - s.t * 24.0, 1500.0) - 80.0
@@ -396,43 +385,35 @@ static func _chapter(ci: CanvasItem, font: Font, s: ChaseSim, hits: Array) -> vo
 
 # ---------------------------------------------------------------- cánh đồng về Gốc Đa
 
-## Phần dưới (lúa, cỏ, đất) của field.webp trượt cùng bước chân: lấy khúc giữa ảnh, lát xen kẽ
-## lật gương cho khỏi lộ mối; mép trên mờ dần vào nền trời trượt chậm.
-static func _paddy_front(ci: CanvasItem, cam: float) -> void:
-	var a := tex("field.webp")
-	var w := 1010.0 * W / 1672.0
-	var left := 330.0 / 1672.0
-	var right := 1340.0 / 1672.0
-	var i := int(floor(cam / w))
-	while i * w - cam < W:
-		var x := i * w - cam
-		var u0 := left if i % 2 == 0 else right
-		var u1 := right if i % 2 == 0 else left
-		for band in [[405.0, 455.0, 0.0, 1.0], [455.0, H, 1.0, 1.0]]:
-			var pts := PackedVector2Array([Vector2(x, band[0]), Vector2(x + w + 0.6, band[0]), Vector2(x + w + 0.6, band[1]), Vector2(x, band[1])])
-			var cols := PackedColorArray([Color(1, 1, 1, band[2]), Color(1, 1, 1, band[2]), Color(1, 1, 1, band[3]), Color(1, 1, 1, band[3])])
-			var uvs := PackedVector2Array([Vector2(u0, band[0] / H), Vector2(u1, band[0] / H), Vector2(u1, band[1] / H), Vector2(u0, band[1] / H)])
-			ci.draw_polygon(pts, cols, uvs, a)
-		i += 1
+## Đoạn cuối đường: cảnh cây đa có cửa hang (hill.webp lật gương cho cây ở bên phải) trượt vào từ
+## mép phải, mép trái mờ dần vào cánh đồng. Bỏ mảng hoa cỏ sát mép ảnh (ngoài CUT) để khỏi hiện
+## bóng mờ trên ruộng lúa. Chỉ lấy tới hết đường đất (ROAD_END), cỏ gần vẫn là của cánh đồng.
+static func _home_tree(ci: CanvasItem, x: float) -> void:
+	var a := tex("hill.webp")
+	const CUT := 0.86
+	const ROAD_END := 0.707
+	var size := Vector2(1350.0 * CUT, 537)
+	var soft := 220.0
+	for band in [[0.0, soft, 0.0, 1.0], [soft, size.x, 1.0, 1.0]]:
+		var pts := PackedVector2Array([Vector2(x + band[0], 0), Vector2(x + band[1], 0), Vector2(x + band[1], size.y), Vector2(x + band[0], size.y)])
+		var cols := PackedColorArray([Color(1, 1, 1, band[2]), Color(1, 1, 1, band[3]), Color(1, 1, 1, band[3]), Color(1, 1, 1, band[2])])
+		var u0: float = CUT * (1.0 - band[0] / size.x)
+		var u1: float = CUT * (1.0 - band[1] / size.x)
+		ci.draw_polygon(pts, cols, PackedVector2Array([Vector2(u0, 0), Vector2(u1, 0), Vector2(u1, ROAD_END), Vector2(u0, ROAD_END)]), a)
 
 
 static func _field(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hits: Array) -> void:
-	var cam := clampf(s.x - 480.0, 0.0, ChaseSim.FIELD_END - 800.0)
-	var ground := 505.0
-	ci.draw_texture_rect(tex("field.webp"), Rect2(-cam * 0.1, 0, 1470, 827), false)
-	_paddy_front(ci, cam)
-	# Gốc Đa ở cuối đường, cửa hang ngay chỗ Dế Mèn dừng lại.
-	var door := ChaseSim.FIELD_END + 70.0 - cam
-	if door < W + 500.0:
-		ci.draw_texture_rect(tex("banyan.webp"), Rect2(door - 1140.0 * 925.0 / 1774.0, ground + 6.0 - 570.0 * 845.0 / 887.0, 1140, 570), false)
-	for j in 4:
-		var x := 620.0 + j * 520.0 - cam
-		if x < -100.0 or x > W + 100.0:
-			continue
-		DuelView._set_local(ci, Transform2D(0.02 * sin(3.0 * s.t + j), Vector2(x, ground)))
-		ci.draw_texture_rect(tex("redFlag.webp" if j % 2 == 1 else "tealFlag.webp"), Rect2(-15, -100, 92, 100), false)
-		DuelView._set_local(ci, Transform2D.IDENTITY)
-	_runner(ci, Vector2(s.x - cam, ground), 160.0, "walk", int(floor(s.t * 10.0)) % 6 if s.moving else 0, s.face)
+	var last := ChaseSim.FIELD_END - 1050.0
+	var cam := clampf(s.x - 480.0, 0.0, last)
+	var a := tex("field.webp")
+	# Trời, đồi và ruộng bậc thang trượt chậm; đường đất theo chân; cỏ gần trượt nhanh.
+	ci.draw_texture_rect_region(a, Rect2(-cam * 0.1, -75.0, 1470.0, 555.0), Rect2(0, 0, a.get_width(), a.get_height() * 0.665))
+	_band(ci, "field.webp", 0.32, 0.79, 0.665, 0.74, 479.0, 54.0, 650.0, cam)
+	_band(ci, "field.webp", 0.0, 1.0, 0.74, 1.0, 532.0, 188.0, 1230.0, cam * NEAR)
+	var tree := last - cam + 119.0
+	if tree < W:
+		_home_tree(ci, tree)
+	_runner(ci, Vector2(s.x - cam, 510.0), 160.0, "walk", int(floor(s.t * 10.0)) % 6 if s.moving else 0, s.face)
 	DuelView._rect(ci, 243, 57, 412, 78, 24)
 	DuelView._text(ci, font, Lang.t("field_name"), 64, 40, 22, DuelView.IVORY, -1)
 	var done := (s.x - ChaseSim.FIELD_START) / (ChaseSim.FIELD_END - ChaseSim.FIELD_START)

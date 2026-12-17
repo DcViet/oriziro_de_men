@@ -1,5 +1,5 @@
 extends SceneTree
-## Chơi Lối về Chợ Lá bằng sự kiện chạm giả: từ Gốc Đa đi sang, kéo cần qua chợ, đi tới ba nút tơ
+## Chơi Lối về Chợ Lá bằng sự kiện chạm giả: từ Gốc Đa đi sang, giữ mũi tên đi qua chợ, đi tới ba nút tơ
 ## và bấm bàn tay, chọn lời, vừa kéo cần vừa đấm (hai ngón), tạm dừng, thắng trận, lại chỗ đoàn
 ## khách, dẫn họ đi, nhận XP rồi về Gốc Đa.
 ##   godot --path godot --resolution 1280x720 -s tests/touch_road.gd -- --nosave
@@ -13,8 +13,8 @@ var mark := Vector2.ZERO
 var xp0 := 0
 
 
-func _has_touch() -> bool:
-	return main._has_role("joy")
+func _has_role(role: String) -> bool:
+	return main._has_role(role)
 
 
 func _initialize() -> void:
@@ -97,7 +97,7 @@ func _process(delta: float) -> bool:
 	t += delta
 	var wait := 0.25
 	# Lúc đang lái thì chỉnh cần liên tục cho khỏi đi quá.
-	if step in [4, 6, 7, 8, 9, 26, 29, 30, 31]:
+	if step in [5, 6, 7, 8, 9, 26, 29, 30, 31]:
 		wait = 0.03
 	if t < wait:
 		return false
@@ -122,14 +122,17 @@ func _process(delta: float) -> bool:
 			_ok(r.mode == "market", "vào màn ở chợ (%s)" % r.mode)
 			_touch(0, Vector2.ZERO, false)
 		3:
-			_grab()
+			# Giữ mũi tên trái rồi trượt ngón sang mũi tên phải.
+			mark = r.pos
+			_touch(0, _at("left", main._rhits), true)
 		4:
-			_steer(Vector2(1200, 160), 5.0)
+			_ok(r.pos.x < mark.x and r.pos.y == RoadSim.MARKET_Y, "giữ mũi tên trái thì đi lùi (%s)" % str(r.pos))
+			_drag(0, _at("right", main._rhits))
+		5:
 			if not _until(r.mode == "road", 10.0, "đi qua chợ"):
 				return false
-			_ok(r.pos.distance_to(RoadSim.SLOPE_START) < 30.0, "sang dốc vẫn giữ được cần")
-		5:
-			_ok(main._djoy != Vector2.ZERO or _has_touch(), "ngón trên cần không bị mất khi đổi cảnh")
+			_ok(not _has_role("right"), "hết chợ thì nhả mũi tên")
+			_grab()
 		6:
 			_steer(RoadSim.WEB_AT, 5.0)
 			if not _until(r.mode == "trap", 6.0, "tới bẫy"):
