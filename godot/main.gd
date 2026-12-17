@@ -3,7 +3,7 @@ extends Node2D
 ## kết quả. Luật chơi nằm trong sim.gd; vẽ nhân vật, nền và bản đồ ở art.gd và
 ## map_art.gd. File này lo đầu vào (chạm, phím), giao diện và hiệu ứng.
 
-enum Scr { MAP, INTRO, PLAY, PAUSE, END, VILLAGE, DUEL }
+enum Scr { MAP, INTRO, PLAY, PAUSE, END, VILLAGE, DUEL, ROAD }
 
 const FIXED_DT := 1.0 / 120.0
 const END_DELAY := 1.0
@@ -50,7 +50,11 @@ var _vhits: Array = []
 var duel: DuelSim
 var _dhits: Array = []
 var _dheld := {}
-## Cần điều khiển ở võ đài (-1..1).
+## Màn Lối về Chợ Lá; vùng chạm cùng hệ 1280 x 720.
+var road: RoadSim
+var _rhits: Array = []
+var _rheld := {}
+## Cần điều khiển ở võ đài và ở Lối về Chợ Lá (-1..1).
 var _djoy := Vector2.ZERO
 ## Vùng chạm của nút mũi tên rộng thêm bấy nhiêu khi ngón tay đang trượt (hệ 1280 x 720).
 const DRAG_SLACK := 22.0
@@ -79,6 +83,8 @@ func _ready() -> void:
 	village = VillageSim.new()
 	duel = DuelSim.new()
 	duel.won.assign(save.duel_won)
+	road = RoadSim.new()
+	village.road_open = save.road_open
 	village.home.grass = save.grass
 	village.home.dew = save.dew
 	village.home.xp = save.xp
@@ -96,6 +102,10 @@ func _notification(what: int) -> void:
 			_touches.clear()
 			duel.press("pause")
 			duel.events.clear()
+		elif screen == Scr.ROAD:
+			_touches.clear()
+			road.press("pause")
+			road.events.clear()
 
 
 # ------------------------------------------------------------------ vòng lặp
@@ -124,6 +134,8 @@ func _process(delta: float) -> void:
 			_update_village(delta)
 		Scr.DUEL:
 			_update_duel(delta)
+		Scr.ROAD:
+			_update_road(delta)
 		Scr.PLAY:
 			_update_play(delta)
 	queue_redraw()
@@ -139,7 +151,8 @@ func _village_held() -> Dictionary:
 	return h
 
 
-func _update_duel(delta: float) -> void:
+## Đang giữ gì ở màn đánh: cần (hoặc WASD, mũi tên), đấm, đỡ và ba chiêu.
+func _fight_held() -> Dictionary:
 	# Cần điều khiển: nhả ngón thì về giữa. Phím WASD hoặc mũi tên khi không dùng cần.
 	if not _has_role("joy"):
 		_djoy = Vector2.ZERO
@@ -148,13 +161,17 @@ func _update_duel(delta: float) -> void:
 		var kx := int(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)) - int(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT))
 		var ky := int(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)) - int(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP))
 		dir = Vector2(kx, ky)
-	_dheld = {
+	return {
 		"dir": dir,
 		"joy": _djoy,
 		"punch": _has_role("punch") or Input.is_physical_key_pressed(KEY_J) or Input.is_physical_key_pressed(KEY_X),
 		"guard": _has_role("guard") or Input.is_physical_key_pressed(KEY_K) or Input.is_physical_key_pressed(KEY_SPACE),
 		"s0": _has_role("s0"), "s1": _has_role("s1"), "s2": _has_role("s2"),
 	}
+
+
+func _update_duel(delta: float) -> void:
+	_dheld = _fight_held()
 	duel.level = village.home.level()
 	duel.step(minf(delta, 0.06), _dheld)
 	_duel_events()
@@ -197,18 +214,70 @@ func _duel_over(victory: bool) -> void:
 	duel.stock = {"grass": hm.grass, "dew": hm.dew, "cap": hm.cap(), "got_grass": hm.grass - grass0, "got_dew": hm.dew - dew0}
 
 
+func _update_road(delta: float) -> void:
+	_rheld = _fight_held()
+	road.level = village.home.level()
+	road.step(minf(delta, 0.06), _rheld)
+	_road_events()
+
+
+func _road_events() -> void:
+	for e in road.events:
+		match e:
+			"click", "fight":
+				sfx.play("click")
+				# Hết đoạn đối thoại thì ngón đang giữ không còn tính.
+				_touches.clear()
+			"swing":
+				sfx.play("swing")
+			"hit", "hurt":
+				sfx.play("hit")
+			"boss":
+				sfx.play("smash")
+			"cleared":
+				sfx.play("win")
+				_touches.clear()
+			"lose":
+				sfx.play("lost")
+				_touches.clear()
+			"won":
+				_road_won()
+			"leave":
+				sfx.play("click")
+				_touches.clear()
+				village.enter("banyan", 1100.0)
+				village.dir = "left"
+				screen = Scr.VILLAGE
+	road.events.clear()
+
+
+## Thông đường lần đầu: ghi huy chương và trao XP.
+func _road_won() -> void:
+	sfx.play("win")
+	road.first_win = not save.road_open
+	if road.first_win:
+		var hm := village.home
+		hm.reward_road()
+		hm.events.clear()
+		save.road_open = true
+		save.xp = hm.xp
+		village.road_open = true
+		save.save()
+
+
 ## Vị trí cần điều khiển (-1..1) từ điểm chạm trong hệ 1280 x 720.
 func _duel_stick(p: Vector2) -> Vector2:
 	var d := p - DuelView.STICK
 	return d / maxf(DuelView.STICK_REACH, d.length())
 
 
-## Chạm ở võ đài: đổi sang hệ 1280 x 720 rồi tìm nút.
-func _duel_press(index: int, pos: Vector2) -> void:
+## Chạm ở màn đánh: đổi sang hệ 1280 x 720 rồi tìm nút trên cùng. Trả về id nút cần báo cho
+## mô phỏng, hoặc "" (không trúng gì, hay chỉ cầm cần điều khiển).
+func _fight_press(hits: Array, index: int, pos: Vector2) -> String:
 	var f := VillageView.fit(Vector2(W, H))
 	var p := (pos - (f[1] as Vector2)) / float(f[0])
-	for i in range(_dhits.size() - 1, -1, -1):
-		var h: Dictionary = _dhits[i]
+	for i in range(hits.size() - 1, -1, -1):
+		var h: Dictionary = hits[i]
 		var inside: bool = p.distance_to(h["circle"]) <= float(h["r"]) if h.has("circle") else (h["rect"] as Rect2).has_point(p)
 		if not inside:
 			continue
@@ -216,14 +285,13 @@ func _duel_press(index: int, pos: Vector2) -> void:
 		if id == "joy":
 			_touches[index] = id
 			_djoy = _duel_stick(p)
-			return
+			return ""
 		if id in ["punch", "guard", "s0", "s1", "s2"]:
 			_touches[index] = id
 		if id == "pause":
 			_touches.clear()
-		duel.press(id)
-		_duel_events()
-		return
+		return id
+	return ""
 
 
 func _update_village(delta: float) -> void:
@@ -265,6 +333,14 @@ func _village_events() -> void:
 				duel.open_arena(village.rival)
 				_touches.clear()
 				screen = Scr.DUEL
+			"road":
+				sfx.play("click")
+				village.mode = ""
+				road.level = village.home.level()
+				road.open()
+				_touches.clear()
+				_rhits.clear()
+				screen = Scr.ROAD
 	# Lưu tiến độ khi có thay đổi (túi đồ, rương, kho cỏ, sương, XP).
 	var hm := village.home
 	if hm.grass != save.grass or hm.dew != save.dew or hm.xp != save.xp:
@@ -313,7 +389,7 @@ func _village_drag(index: int, pos: Vector2) -> void:
 		return
 	var f := VillageView.fit(Vector2(W, H))
 	var p := (pos - (f[1] as Vector2)) / float(f[0])
-	if screen == Scr.DUEL:
+	if screen == Scr.DUEL or screen == Scr.ROAD:
 		if _touches[index] == "joy":
 			_djoy = _duel_stick(p)
 		return
@@ -526,6 +602,8 @@ func _on_key(code: Key) -> void:
 			if dk != "":
 				duel.press(dk)
 				_duel_events()
+		Scr.ROAD:
+			_road_key(code)
 		Scr.VILLAGE:
 			var k := ""
 			match code:
@@ -555,6 +633,50 @@ func _on_key(code: Key) -> void:
 				_choose_chapter(code - KEY_1)
 
 
+## Phím ở Lối về Chợ Lá: Enter đi tiếp, 1 2 3 tháo nút tơ, 1 2 chọn lời, J Q E R đánh.
+func _road_key(code: Key) -> void:
+	var k := ""
+	var confirm := code == KEY_ENTER or code == KEY_SPACE
+	var num := int(code) - int(KEY_1)
+	match road.mode:
+		"market", "road":
+			if confirm:
+				k = "go"
+		"trap":
+			if num >= 0 and num < 3:
+				k = "knot%d" % num
+			elif confirm:
+				k = "knot"
+		"talk":
+			if road.page == 3:
+				if num == 0 or num == 1:
+					k = "call" if num == 0 else "dare"
+			elif confirm:
+				k = "next"
+		"live":
+			if code == KEY_ESCAPE:
+				k = "pause"
+			else:
+				k = {KEY_J: "punch", KEY_X: "punch", KEY_Q: "s0", KEY_E: "s1", KEY_R: "s2"}.get(code, "")
+		"pause":
+			if code == KEY_ESCAPE or confirm:
+				k = "resume"
+		"free":
+			if confirm:
+				k = "report"
+		"lost":
+			if confirm:
+				k = "retry"
+		"won":
+			if confirm:
+				k = "leave"
+	if k == "" and code == KEY_ESCAPE:
+		k = "leave"
+	if k != "":
+		road.press(k)
+		_road_events()
+
+
 func _on_press(index: int, pos: Vector2) -> void:
 	for i in range(_buttons.size() - 1, -1, -1):
 		if (_buttons[i]["rect"] as Rect2).has_point(pos):
@@ -575,7 +697,15 @@ func _on_press(index: int, pos: Vector2) -> void:
 		Scr.VILLAGE:
 			_village_press(index, pos)
 		Scr.DUEL:
-			_duel_press(index, pos)
+			var id := _fight_press(_dhits, index, pos)
+			if id != "":
+				duel.press(id)
+				_duel_events()
+		Scr.ROAD:
+			var id := _fight_press(_rhits, index, pos)
+			if id != "":
+				road.press(id)
+				_road_events()
 		Scr.INTRO:
 			_start_run()
 		Scr.MAP:
@@ -652,6 +782,13 @@ func _draw() -> void:
 			draw_set_transform(df[1], 0.0, Vector2(df[0], df[0]))
 			_dhits.clear()
 			DuelView.draw(self, font, duel, _dheld, _dhits, Transform2D(0.0, Vector2(df[0], df[0]), 0.0, df[1]))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		Scr.ROAD:
+			var rf := VillageView.fit(Vector2(W, H))
+			draw_rect(Rect2(0, 0, W, H), Color.BLACK)
+			draw_set_transform(rf[1], 0.0, Vector2(rf[0], rf[0]))
+			_rhits.clear()
+			RoadView.draw(self, font, road, _rheld, _rhits, Transform2D(0.0, Vector2(rf[0], rf[0]), 0.0, rf[1]))
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		Scr.MAP:
 			_draw_map()

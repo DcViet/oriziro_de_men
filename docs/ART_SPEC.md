@@ -27,6 +27,8 @@ Nhân vật dựa theo truyện của Tô Hoài, vẽ mới hoàn toàn: **Dế 
 
 **Võ đài 1v1** (`De_Men_1v1_Kit`): mỗi đối thủ một bảng 4 × 3 ô 480, neo (240, 438), 12 khung: 0-1 thủ thế, 2-3 đi, 4-7 ra đòn (chạm ở khung 6), 8 đỡ, 9 trúng đòn, 10 bại, 11 ăn mừng. Trong `godot/art/duel`: nền sân `arena.webp` (1672 × 941), `anim0..3.webp` (hướng trái), chân dung `r0..r3` (480), icon nút `skill0..2` và `punch`, vật phẩm thưởng `i0` (cỏ), `i1` (sương), `i3` (huy hiệu). Khung, thanh máu, cần điều khiển và hiệu ứng chiêu được vẽ bằng code theo `arena.js`, `skills.js` của kit (`godot/duel_view.gd`).
 
+**Lối về Chợ Lá** (`Loi_Ve_Cho_La_Kit`): trong `godot/art/road` có hai cảnh isometric `market.webp`, `road.webp` và các ảnh tĩnh nền trong suốt: khách đi chợ `moth`, `bee`, `ant`, `lady`; nhện `spider` (đứng), `leap` (nhảy), `queen` (Mụ Tơ Sắt). Nhện vẽ hướng trái, neo giữa đáy. Khung, bảng thoại, mạng tơ và hiệu ứng vẽ bằng code theo `arena.js` của kit (`godot/road_view.gd`).
+
 ## Sprite chạy còn thiếu (thư mục `godot/art/`)
 
 Chiều rộng là kích thước khi vẽ trong game (màn hình thiết kế 960 × 540). Neo tính theo tỉ lệ (rộng, cao) của ảnh, gốc ở góc trên-trái.

@@ -345,25 +345,33 @@ func foe_frame() -> int:
 
 ## Dáng của Dế Mèn khi không tung chiêu: [bảng, khung].
 func hero_pose() -> Array:
-	if guard:
+	return stance(guard, action, action_ms, combo, walking, t)
+
+
+static func stance(guarding: bool, act: int, act_ms: float, punches: int, moving: bool, now: float) -> Array:
+	if guarding:
 		return ["sit_right", 4]
-	if action == 3:
-		return ["kick_right" if combo % 2 == 0 else "punch_right", mini(5, int(floor(action_ms / 70.0)))]
-	if walking:
-		return ["walk_right", int(floor(t * 12.0)) % 6]
+	if act == 3:
+		return ["kick_right" if punches % 2 == 0 else "punch_right", mini(5, int(floor(act_ms / 70.0)))]
+	if moving:
+		return ["walk_right", int(floor(now * 12.0)) % 6]
 	return ["punch_right", 0]
 
 
 ## Dáng của Dế Mèn khi đang tung chiêu 0..2: [bảng, khung, độ nhảy lên (px của kit)].
 func skill_pose() -> Array:
-	var d: Dictionary = SKILLS[action]
-	var u := clampf(action_ms / float(d["total"]), 0.0, 0.99999)
+	return pose_of(action, action_ms)
+
+
+static func pose_of(act: int, act_ms: float) -> Array:
+	var d: Dictionary = SKILLS[act]
+	var u := clampf(act_ms / float(d["total"]), 0.0, 0.99999)
 	var poses := String(d["poses"]).split(" ")
 	var tok: String = poses[mini(int(floor(u * float(d["frames"]))), poses.size() - 1)]
 	var sheet: String = {"p": "punch", "k": "kick", "j": "jump", "s": "sit", "w": "walk"}[tok[0]]
 	var lift := 0.0
-	if action == 1:
+	if act == 1:
 		lift = maxf(0.0, 1.0 - pow((u - 0.506) / 0.30, 2.0)) * 95.0
-	elif action == 2:
+	elif act == 2:
 		lift = maxf(0.0, 1.0 - pow((u - 0.477) / 0.253, 2.0)) * 104.0
 	return ["%s_right" % sheet, int(tok.substr(1)), lift]

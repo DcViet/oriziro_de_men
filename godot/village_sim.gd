@@ -15,7 +15,7 @@ const NEED := 3
 ## ("plain", dựng từ nền phòng nhạc) và đồ mẫu, chờ họa sĩ vẽ.
 ## spots: chỗ bấm bàn tay; x theo hệ 1280 x 720. grass/dew là nguồn cỏ và sương, exit ra khỏi hang,
 ## cave vào hang, duelN đối thủ thứ N ngoài hang, adventure đi phiêu lưu, read xem huy hiệu.
-## left/right rỗng nghĩa là vách, đi tới đó thì dừng.
+## left/right rỗng nghĩa là vách, đi tới đó thì dừng; "road" là lối sang màn Lối về Chợ Lá.
 const EXTRA_ROOMS := {
 	"home": {"name": "Hang của tôi", "floor": 494, "pin": [135, 250], "item": "", "label": "", "x": 0,
 		"left": "", "right": "music", "bg": "plain",
@@ -29,8 +29,8 @@ const EXTRA_ROOMS := {
 	"pantry": {"name": "Kho thức ăn", "floor": 494, "pin": [317, 584], "item": "", "label": "", "x": 0,
 		"left": "", "right": "cellar", "bg": "plain"},
 	"banyan": {"name": "Gốc Đa", "floor": 500, "pin": [1150, 170], "item": "", "label": "", "x": 0,
-		"left": "meadow", "right": "", "bg": "banyan",
-		"spots": [{"id": "duel2", "x": 420}, {"id": "duel3", "x": 830}, {"id": "adventure", "x": 1140}]},
+		"left": "meadow", "right": "road", "bg": "banyan",
+		"spots": [{"id": "duel2", "x": 420}, {"id": "duel3", "x": 830}, {"id": "adventure", "x": 625}]},
 }
 ## Đổi lối đi của bốn phòng gốc: đồi cỏ nằm ngoài hang, chỉ vào hang qua cửa hang.
 const LINKS := {
@@ -56,6 +56,8 @@ var won := false
 ## Kho cỏ, sương và XP ở hang; số sao từng chương (để vẽ huy hiệu).
 var home := HomeSim.new()
 var stars: Array[int] = []
+## Đã mở đường về Chợ Lá (để gắn huy chương ở biển chỉ đường).
+var road_open := false
 ## Đối thủ đã thắng (để gắn huy chương) và đối thủ vừa bị thách đấu.
 var beaten: Array[bool] = [false, false, false, false]
 var rival := 0
@@ -70,7 +72,7 @@ var now := 0.0
 var msg := ""
 var msg_args: Array = []
 var until := 0.0
-## Sự kiện của bước vừa chạy: pickup, win, swing, room, climb, click, duel, adventure và của kho
+## Sự kiện của bước vừa chạy: pickup, win, swing, room, climb, click, duel, adventure, road và của kho
 ## hang (start, grass, dew, full, level).
 var events: Array[String] = []
 
@@ -326,9 +328,12 @@ func step(dt: float, held: Dictionary) -> void:
 		walk += ms
 		x += float(v) * float(cfg["speed"]) * dt
 		if x < 38.0 or x > 1242.0:
-			if String(cur()[dir]) == "":
+			var to := String(cur()[dir])
+			if to == "" or to == "road":
 				x = clampf(x, 38.0, 1242.0)
 				walk = 0.0
+				if to == "road":
+					events.append("road")
 			else:
 				enter(String(cur()[dir]), 70.0 if v > 0 else 1210.0)
 				events.append("room")

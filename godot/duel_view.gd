@@ -39,6 +39,11 @@ static func _font(base: Font) -> Font:
 	return _bold
 
 
+## Màn khác (Lối về Chợ Lá) gọi trước khi dùng lại nút và hiệu ứng chiêu ở đây.
+static func begin(xform: Transform2D) -> void:
+	_screen = xform
+
+
 static func _set_local(ci: CanvasItem, local: Transform2D) -> void:
 	ci.draw_set_transform_matrix(_screen * local)
 
@@ -169,10 +174,10 @@ static func draw(ci: CanvasItem, font: Font, d: DuelSim, held: Dictionary, hits:
 	var secs := ceili(d.clock)
 	_text(ci, font, "%02d:%02d" % [secs / 60, secs % 60], 640, 47, 34)
 	if d.page == "fight":
-		_controls(ci, font, d, held, hits)
+		_controls(ci, font, d.cd, d.charge, d.energy, held, hits)
 		_fight_extras(ci, font, d, hits)
 	elif d.page == "ready":
-		_controls(ci, font, d, held, hits)
+		_controls(ci, font, d.cd, d.charge, d.energy, held, hits)
 		_ready(ci, font, hits)
 	else:
 		_panel(ci, font, d, hits)
@@ -226,7 +231,7 @@ static func _top(ci: CanvasItem, font: Font, d: DuelSim, right: bool) -> void:
 	_text(ci, font, str(DuelSim.LEVELS[d.sel] if right else d.level), hx, 99, 16)
 
 
-static func _controls(ci: CanvasItem, font: Font, d: DuelSim, held: Dictionary, hits: Array) -> void:
+static func _controls(ci: CanvasItem, font: Font, cd: Array, charge: int, energy: float, held: Dictionary, hits: Array) -> void:
 	# Cần điều khiển.
 	_ellipse(ci, STICK.x, STICK.y, 100, 100, Color("0b2d32a8"), Color("ffe3a4cc"), 3.0)
 	_ellipse(ci, STICK.x, STICK.y, 77, 77, Color("ffffff0d"), Color("fff4db78"))
@@ -255,11 +260,11 @@ static func _controls(ci: CanvasItem, font: Font, d: DuelSim, held: Dictionary, 
 				shield.append(Vector2(x, y) + p)
 			ci.draw_polyline(shield, IVORY, 4.0, true)
 			_petal(ci, x, y, -1.25, 14.0, MINT)
-			_bar(ci, x - 29.0, y + 51.0, 58, 6, d.energy / 100.0, MINT)
-		var locked := (i == 2 and d.charge < 100) or (i < 3 and d.cd[i] > 0.0)
+			_bar(ci, x - 29.0, y + 51.0, 58, 6, energy / 100.0, MINT)
+		var locked: bool = (i == 2 and charge < 100) or (i < 3 and float(cd[i]) > 0.0)
 		if locked:
 			_ellipse(ci, x, y, r - 2.0, r - 2.0, Color("071422b8"))
-			_text(ci, font, "%d%%" % d.charge if i == 2 else "%.1f" % d.cd[i], x, y, 24)
+			_text(ci, font, "%d%%" % charge if i == 2 else "%.1f" % float(cd[i]), x, y, 24)
 		elif i == 2:
 			_ellipse(ci, x, y, r + 4.0, r + 4.0, Color.TRANSPARENT, Color("ffda46"), 5.0)
 		if bool(held.get(id, false)):
@@ -288,7 +293,7 @@ static func _hero(ci: CanvasItem, d: DuelSim) -> void:
 	var base := Transform2D(0.0, Vector2(-1.0 if d.flipped() else 1.0, 1.0), 0.0, u)
 	if d.action >= 0 and d.action < 3:
 		_set_local(ci, base * Transform2D(0.0, Vector2(0.74, 0.74), 0.0, Vector2.ZERO))
-		_skill(ci, d)
+		_skill(ci, d.action, d.action_ms)
 	else:
 		_set_local(ci, base)
 		var p := d.hero_pose()
@@ -333,11 +338,10 @@ static func _ribbon(ci: CanvasItem, fn: Callable, w: float, col: Color, n: int =
 
 ## Chiêu Q, E, R: dáng Dế Mèn cùng gió lá, sóng nước, bão lá vàng (theo skills.js của kit).
 ## Vẽ trong tọa độ riêng của Dế Mèn (gốc ở chân, quay mặt sang phải).
-static func _skill(ci: CanvasItem, d: DuelSim) -> void:
-	var id := d.action
+static func _skill(ci: CanvasItem, id: int, ms: float) -> void:
 	var sk: Dictionary = DuelSim.SKILLS[id]
-	var u := clampf(d.action_ms / float(sk["total"]), 0.0, 0.99999)
-	var pose := d.skill_pose()
+	var u := clampf(ms / float(sk["total"]), 0.0, 0.99999)
+	var pose := DuelSim.pose_of(id, ms)
 	var f := int(pose[1])
 	var lift := float(pose[2])
 	var s := sin(PI * u)
@@ -389,7 +393,7 @@ static func _skill(ci: CanvasItem, d: DuelSim) -> void:
 	var tints := [Color("69c73d"), Color("55e4ff"), Color("ff9124")]
 	var marks: Array = sk["hits"]
 	for i in marks.size():
-		var k := (d.action_ms - float(marks[i])) / 210.0
+		var k := (ms - float(marks[i])) / 210.0
 		if k < 0.0 or k >= 1.0:
 			continue
 		var big := id == 2 and i == 2

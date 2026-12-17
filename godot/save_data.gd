@@ -17,6 +17,8 @@ var dew := 0
 var xp := 0
 ## Đã thắng đối thủ nào ở màn giao đấu (4 đối thủ), mỗi bên một huy hiệu.
 var duel_won: Array[bool] = [false, false, false, false]
+## Đã mở đường về Chợ Lá (huy chương Người mở lối).
+var road_open := false
 ## Tắt khi kiểm thử để không ghi đè dữ liệu thật.
 var persist := true
 
@@ -72,6 +74,7 @@ func load_file() -> void:
 	grass = maxi(0, int(d.get("grass", 0)))
 	dew = maxi(0, int(d.get("dew", 0)))
 	xp = maxi(0, int(d.get("xp", 0)))
+	road_open = bool(d.get("road_open", false))
 	var dw: Variant = d.get("duel_won", [])
 	if typeof(dw) == TYPE_ARRAY:
 		for i in mini((dw as Array).size(), 4):
@@ -95,4 +98,5 @@ func save() -> void:
 		"dew": dew,
 		"xp": xp,
 		"duel_won": duel_won,
+		"road_open": road_open,
 	}))

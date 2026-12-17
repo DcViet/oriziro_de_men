@@ -23,6 +23,7 @@ func _init() -> void:
 	_test_village()
 	_test_home()
 	_test_duel()
+	_test_road()
 	print("Kiểm thử: %d ca, %d sai" % [_checks, _fails])
 	quit(1 if _fails > 0 else 0)
 
@@ -386,7 +387,7 @@ func _test_village() -> void:
 	for id in cfg["rooms"]:
 		var rm: Dictionary = cfg["rooms"][id]
 		for side in ["left", "right"]:
-			_check(String(rm[side]) == "" or cfg["rooms"].has(rm[side]), "%s: lối %s dẫn tới phòng có thật" % [id, side])
+			_check(String(rm[side]) in ["", "road"] or cfg["rooms"].has(rm[side]), "%s: lối %s dẫn tới phòng có thật" % [id, side])
 		_check(Lang.has_key("room_%s" % id), "%s có tên phòng" % id)
 	# Trong hang không có đối thủ; bốn đối thủ đều đứng ngoài hang.
 	var met := {}
@@ -570,7 +571,8 @@ func _test_home() -> void:
 	v.x = v.spot_x("cave")
 	v.press("hand")
 	_check(v.room == "home", "đứng ở cửa hang bấm E thì vào lại hang")
-	v.enter("banyan", 1140.0)
+	v.enter("banyan")
+	v.x = v.spot_x("adventure")
 	v.press("hand")
 	_check(v.events.has("adventure"), "biển chỉ đường ở Gốc Đa: đi phiêu lưu")
 	v.press("badges")
@@ -737,3 +739,93 @@ func _test_duel() -> void:
 	e.won = [false, false, false, true]
 	e.open_arena(v.rival)
 	_check(e.sel == 3 and e.ehp == 160, "vào võ đài đúng đối thủ vừa gặp, kể cả đã thắng")
+
+
+## Chơi trọn Lối về Chợ Lá bằng một bot: đi qua chợ, gỡ bẫy, nghe thoại rồi đánh tới khi thắng.
+func _road_to_talk(r: RoadSim) -> void:
+	var idle := {}
+	r.open()
+	r.press("go")
+	for i in 80:
+		r.step(0.05, idle)
+	r.press("go")
+	for i in 40:
+		r.step(0.05, idle)
+	for k in ["knot1", "knot2", "knot0"]:
+		r.press(k)
+	for i in 30:
+		r.step(0.05, idle)
+
+
+func _road_fight(r: RoadSim) -> void:
+	r.press("s0")
+	var steps := 0
+	while r.mode == "live" and steps < 5000:
+		steps += 1
+		if r.charge >= 100:
+			r.press("s2")
+		var near := r.nearest()
+		if not near.is_empty() and r.distance(near["pos"]) < 240.0:
+			r.press("s1")
+		r.step(0.02, {"punch": true})
+
+
+func _test_road() -> void:
+	for n in ["market.webp", "road.webp", "moth.png", "bee.png", "ant.png", "lady.png", "spider.png", "leap.png", "queen.png"]:
+		_check(ResourceLoader.exists("res://art/road/" + n), "có ảnh Lối về Chợ Lá %s" % n)
+
+	# Gốc Đa: đi hết mép phải thì sang Chợ Lá.
+	var v := VillageSim.new()
+	v.enter("banyan", 1200.0)
+	var seen := false
+	for i in 30:
+		v.step(1.0 / 60.0, {"right": true})
+		seen = seen or v.events.has("road")
+		if seen:
+			break
+	_check(seen and v.room == "banyan", "đi qua mép phải Gốc Đa thì sang Chợ Lá")
+	v.enter("banyan")
+	v.x = v.spot_x("adventure")
+	v.press("hand")
+	_check(v.events.has("adventure"), "biển đi phiêu lưu ở Gốc Đa vẫn dùng được")
+
+	for choice in ["call", "dare"]:
+		var r := RoadSim.new()
+		_road_to_talk(r)
+		_check(r.mode == "talk" and r.page == 0 and r.enemies.size() == 3, "tháo đủ ba nút thì nhện nhảy ra đối thoại (%s)" % r.mode)
+		for i in 3:
+			r.press("next")
+		r.press("next")
+		_check(r.page == 3, "trang chọn lời không bỏ qua bằng Tiếp theo")
+		r.press(choice)
+		r.press("next")
+		r.press("next")
+		_check(r.mode == "live" and r.enemies.size() == (2 if choice == "call" else 3), "%s: số lính đúng kit" % choice)
+		_check(r.charge == (0 if choice == "call" else 50) and r.hp == 130, "%s: nộ và máu đầu trận" % choice)
+		_road_fight(r)
+		_check(r.mode == "free" and r.wave == 2, "%s: hạ băng nhện rồi tới Mụ Tơ Sắt (%s, lượt %d)" % [choice, r.mode, r.wave])
+		r.press("report")
+		r.press("next")
+		r.press("next")
+		for i in 60:
+			r.step(0.05, {})
+		_check(r.mode == "won", "%s: báo tin xong đoàn khách đi qua" % choice)
+
+	var lost := RoadSim.new()
+	_road_to_talk(lost)
+	lost.press("skip")
+	_check(lost.mode == "live" and lost.peace and lost.enemies.size() == 2, "Bỏ qua thì theo nhánh gọi dân chợ")
+	for i in 3900:
+		lost.step(0.02, {})
+	_check(lost.mode == "lost", "đứng yên thì thua")
+	lost.press("retry")
+	_check(lost.mode == "live" and lost.hp == lost.hp_max and lost.clock == RoadSim.TIME, "thua thì thử lại được từ đầu trận")
+	lost.press("pause")
+	var before := lost.clock
+	lost.step(0.5, {})
+	_check(lost.mode == "pause" and lost.clock == before, "tạm dừng thì đồng hồ đứng")
+
+	_check(RoadSim.hp_of(1) == 130 and RoadSim.hp_of(10) == 170, "máu không thấp hơn kit, lên cấp thì tăng")
+	var hm := HomeSim.new()
+	hm.reward_road()
+	_check(hm.xp == 40, "thông đường lần đầu được 40 XP")

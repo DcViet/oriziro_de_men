@@ -117,6 +117,11 @@ func reward_duel(grass_n: int, dew_n: int, first: bool) -> void:
 	_gain_xp(12 + (40 if first else 0))
 
 
+## Thưởng XP lần đầu mở đường về Chợ Lá.
+func reward_road() -> void:
+	_gain_xp(40)
+
+
 ## Thưởng sau một lượt chạy: sương nhặt được vào kho (vừa chứa), XP theo sương và số sao.
 func reward_run(dew_picked: int, star_count: int) -> void:
 	dew = mini(dew + dew_picked, maxi(dew, cap()))

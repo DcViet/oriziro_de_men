@@ -25,10 +25,12 @@ godot --path godot
 
 **Võ đài Gốc Đa (giao đấu 1 chọi 1):** đối thủ đứng chờ **ngoài hang** (Dế đồng, Dế chũi ở Đồi cỏ; Bọ ngựa, Xén tóc ở Gốc Đa); đứng trước đối thủ rồi bấm E (hoặc nút bàn tay) để thách đấu, rời sân thì về đúng chỗ cũ. Đi tự do trên sân bằng cần điều khiển (hoặc WASD, mũi tên), giữ J để đấm đá liên tiếp, giữ K hoặc Space để đỡ, ba chiêu Q (Lướt Gió), E (Cước Sóng), R (Bão Lá Vàng, cần 100% nộ), Esc tạm dừng. Đối thủ đánh dấu vùng đỏ trước khi ra đòn: chạy ra khỏi đó để né. Hạ đối thủ trong 60 giây để nhận cỏ, sương, XP; thắng lần đầu được huy hiệu và thêm 40 XP. Máu Dế Mèn = 70 + 10 × cấp. Giao diện và luật theo kit của họa sĩ (De_Men_1v1_Kit, ảnh mẫu ở [docs/reference/arena](docs/reference/arena/)).
 
+**Lối về Chợ Lá (màn mới):** ở Gốc Đa đi tiếp sang phải. Đi qua Chợ Lá, tới Dốc Dương Xỉ chạm ba nút tơ (hoặc phím 1, 2, 3) để tháo bẫy, đọc thoại (Enter) rồi chọn **gọi dân chợ** (bớt một lính) hoặc **thách đấu** (50% nộ). Đánh 75 giây, điều khiển như ở võ đài: phá vòng vây nhện rồi đẩy lui Mụ Tơ Sắt. Thắng lần đầu được huy chương Người mở lối và 40 XP; thua thì thử lại. Máu = 70 + 10 × cấp nhưng không dưới 130 như kit. Cốt truyện, tranh và luật theo kit của họa sĩ (Loi_Ve_Cho_La_Kit, ảnh mẫu ở [docs/reference/road](docs/reference/road/)).
+
 **Làng Dế (đi bộ):** ← → (hoặc A D) đi, Space/↑ nhảy, giữ ↓ ngồi (↓ ở chân thang thì leo), E dùng hoặc nhặt, M bản đồ, B túi đồ, J đấm, K đá (chỉ trình diễn), Esc tạm nghỉ. Trên điện thoại dùng các nút vẽ sẵn trên màn hình.
 
 - **Trong hang:** Hang của tôi → Phòng nhạc → Xưởng may → Phòng trà → Phòng ngủ → Phòng đọc; Hầm đèn (leo thang từ phòng nhạc) → Kho thức ăn (bày đúng số cỏ, sương đang có).
-- **Ngoài hang:** Đồi cỏ → Gốc Đa; biển "Đi phiêu lưu" ở Gốc Đa (và nút trên bản đồ làng) dẫn tới các chương chạy.
+- **Ngoài hang:** Đồi cỏ → Gốc Đa → Chợ Lá (đi quá mép phải); biển "Đi phiêu lưu" ở giữa Gốc Đa (và nút trên bản đồ làng) dẫn tới các chương chạy.
 - Nhặt sáo (phòng nhạc), cuộn chỉ (xưởng may), giọt sương (đồi cỏ), rồi xuống hầm đèn mở rương.
 
 Các phòng mới dùng **nền trống tạm** (`art/village/bg/plain.webp`, dựng bằng `tools/art/make_plain_room.gd`) và đồ mẫu, chờ họa sĩ vẽ.
@@ -43,13 +45,14 @@ Bản debug có phím tắt: F1 đến F5 vào thẳng từng chương, F9 mở 
 godot --headless --path godot -s tests/test_sim.gd
 ```
 
-532 ca (cùng tests/touch_village.gd và tests/touch_arena.gd cho cảm ứng: giữ, trượt, kéo cần, hai ngón): vật lý nhảy, đấm đá, Làng Dế (đi bộ, nhặt, leo thang, mở rương), từng loại vật cản, luật đuổi bắt và thắng thua, bản dịch, font đủ ký tự tiếng Việt, lưu game. Có một bot chơi thử mỗi chương với nhiều seed để chắc chắn mọi chương vượt được gần như không vấp.
+606 ca (cùng tests/touch_village.gd, touch_arena.gd và touch_road.gd cho cảm ứng: giữ, trượt, kéo cần, hai ngón): vật lý nhảy, đấm đá, Làng Dế (đi bộ, nhặt, leo thang, mở rương), từng loại vật cản, luật đuổi bắt và thắng thua, bản dịch, font đủ ký tự tiếng Việt, lưu game. Có một bot chơi thử mỗi chương với nhiều seed để chắc chắn mọi chương vượt được gần như không vấp.
 
 ## Cấu trúc
 
 | Tệp | Vai trò |
 |---|---|
 | `godot/village_sim.gd`, `village_view.gd` | Làng Dế: tám phòng trong hang và hai khu ngoài hang đi bộ nhìn ngang, vật phẩm, thang, bản đồ chọn điểm; ảnh của họa sĩ ở `godot/art/village` |
+| `godot/road_sim.gd`, `road_view.gd` | Lối về Chợ Lá: đoạn đi, bẫy tơ, đối thoại, đánh băng nhện; ảnh của họa sĩ ở `godot/art/road`, dùng chung chiêu và nút với `duel_sim.gd`, `duel_view.gd` |
 | `godot/sim.gd` | Lõi mô phỏng một lượt chạy: nhảy, va chạm, sinh vật cản, Chị Cốc. Không đụng đồ họa |
 | `godot/chapters.gd` | Dữ liệu 5 chương: tốc độ, vật cản, bảng màu. Thêm chương mới ở đây |
 | `godot/art.gd` | Vẽ sprite (PNG trong `godot/art/`), nền phần chạy bằng code |

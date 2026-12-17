@@ -197,6 +197,7 @@ static func _mark(ci: CanvasItem, font: Font, s: VillageSim, x: float, y: float)
 
 ## Chỗ tương tác: cỏ, sương trong hang; cửa hang; đối thủ và biển chỉ đường ngoài hang.
 static func _spots(ci: CanvasItem, font: Font, s: VillageSim) -> void:
+	_road_sign(ci, font, s)
 	var fl: float = s.cur()["floor"]
 	for sp in s.spots():
 		var sx: float = sp["x"]
@@ -220,6 +221,16 @@ static func _spots(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 			_tag(ci, font, Lang.t(DOOR_TAGS[id]), Vector2(clampf(sx, 80.0, W - 90.0), fl - 150.0 + 4.0 * sin(s.now / 220.0)))
 		else:
 			_mark(ci, font, s, sx, fl - 150.0)
+
+
+## Biển ở mép phải Gốc Đa: đi tiếp sang là tới Chợ Lá.
+static func _road_sign(ci: CanvasItem, font: Font, s: VillageSim) -> void:
+	if String(s.cur()["right"]) != "road":
+		return
+	var c := Vector2(W - 108.0, float(s.cur()["floor"]) - 262.0 + 4.0 * sin(s.now / 260.0))
+	_tag(ci, font, Lang.t("h_road") + "  ›", c)
+	if s.road_open:
+		ico(ci, "medal", c + Vector2(0, -48.0), 44.0)
 
 
 const DOOR_TAGS := {"exit": "h_out", "cave": "h_cave", "adventure": "h_adventure"}

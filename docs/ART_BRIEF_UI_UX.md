@@ -28,6 +28,7 @@ flowchart TD
     D0 <--> D1["Chọn đối thủ [08]"]
     D0 --> D2["Trận đấu [09], tạm dừng"] --> D3["Kết quả đấu [10]"] --> O
     O -- "biển Đi phiêu lưu" --> C1["Bản đồ chương [11]"]
+    O -- "Gốc Đa, đi tiếp sang phải" --> L1["Chợ Lá [22]"] --> L2["Dốc Dương Xỉ: bẫy tơ [23], đối thoại"] --> L3["Đánh nhện và Mụ Tơ Sắt [24]"] --> O
     C1 --> C2["Giới thiệu chương [12]"] --> C3["Chạy [13]"]
     C3 -- "tạm dừng" --> C4["Tạm dừng chạy [14]"]
     C3 --> C5["Kết thúc chương [15]"] --> C1
@@ -93,6 +94,8 @@ Các ảnh [16]–[21] dùng **nền trống tạm** (ghép đối xứng từ t
 | Phòng đọc | giá sách, bàn viết | **giá sách**, bàn, đèn bàn (sách mở dùng để xem huy hiệu) |
 | Kho thức ăn | kệ gỗ nhiều tầng | **kệ**, hũ, bao, giỏ rỗng, bình rỗng |
 | Gốc Đa (nhìn ngang) | bãi đất dưới gốc đa, cùng kiểu với Đồi cỏ | **biển chỉ đường** "phiêu lưu", cửa hang |
+
+**Màn Lối về Chợ Lá** đã dùng đúng kit của họa sĩ. Còn thiếu, đang làm bằng code hoặc dùng ảnh tĩnh: hoạt ảnh đi cho bốn khách đi chợ (đang trượt và nhún), hoạt ảnh đi, đánh, bại cho nhện và Mụ Tơ Sắt (đang dùng một đến hai ảnh), mạng tơ (đang vẽ bằng code).
 
 Đối thủ ngoài hang hiện dùng khung thủ thế của bảng đấu; nếu có **hoạt ảnh đứng chờ** (vẫy tay, khoanh tay) thì đẹp hơn.
 
