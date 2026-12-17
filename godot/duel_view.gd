@@ -232,7 +232,12 @@ static func _top(ci: CanvasItem, font: Font, d: DuelSim, right: bool) -> void:
 
 
 static func _controls(ci: CanvasItem, font: Font, cd: Array, charge: int, energy: float, held: Dictionary, hits: Array) -> void:
-	# Cần điều khiển.
+	_stick(ci, held, hits)
+	_buttons(ci, font, cd, charge, energy, held, hits)
+
+
+## Cần điều khiển ở góc dưới bên trái.
+static func _stick(ci: CanvasItem, held: Dictionary, hits: Array) -> void:
 	_ellipse(ci, STICK.x, STICK.y, 100, 100, Color("0b2d32a8"), Color("ffe3a4cc"), 3.0)
 	_ellipse(ci, STICK.x, STICK.y, 77, 77, Color("ffffff0d"), Color("fff4db78"))
 	for a in 4:
@@ -244,7 +249,10 @@ static func _controls(ci: CanvasItem, font: Font, cd: Array, charge: int, energy
 	_ellipse(ci, knob.x, knob.y, 34, 34, Color("24625f"), MINT)
 	_petal(ci, knob.x, knob.y, -0.76, 24.0, Color("d7e88b"))
 	hits.append({"id": "joy", "circle": STICK, "r": STICK_GRAB})
-	# Nút đánh, đỡ và ba chiêu.
+
+
+## Nút đánh, đỡ và ba chiêu.
+static func _buttons(ci: CanvasItem, font: Font, cd: Array, charge: int, energy: float, held: Dictionary, hits: Array) -> void:
 	for i in CONTROLS.size():
 		var b: Array = CONTROLS[i]
 		var x := float(b[0])

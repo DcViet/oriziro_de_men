@@ -10,6 +10,8 @@ const H := 720.0
 const PEOPLE := ["moth", "bee", "ant", "lady"]
 const BOX := Color("102630f7")
 const NAME_BOX := Color("83362c")
+## Nút bàn tay, cùng chỗ với nút đánh.
+const HAND := Vector2(1157, 592)
 
 static var _cache := {}
 
@@ -26,9 +28,9 @@ static func draw(ci: CanvasItem, font: Font, r: RoadSim, held: Dictionary, hits:
 	ci.draw_texture_rect(tex("market.webp" if r.mode == "market" else "road.webp"), Rect2(0, 0, W, H), false)
 	match r.mode:
 		"market":
-			_market(ci, font, r, hits)
+			_market(ci, font, r, held, hits)
 		"road", "trap", "rush":
-			_slope(ci, font, r, hits)
+			_slope(ci, font, r, held, hits)
 		_:
 			_stage(ci, font, r, held, hits)
 
@@ -48,29 +50,61 @@ static func _anywhere(hits: Array, id: String) -> void:
 	hits.append({"id": id, "rect": Rect2(0, 0, W, H)})
 
 
-static func _market(ci: CanvasItem, font: Font, r: RoadSim, hits: Array) -> void:
-	_anywhere(hits, "go")
+## Biển chỉ lối ra, nhấp nhô.
+static func _exit_sign(ci: CanvasItem, font: Font, r: RoadSim, key: String, at: Vector2) -> void:
+	VillageView._tag(ci, font, Lang.t(key) + "  ›", at + Vector2(0, 4.0 * sin(r.elapsed * 4.5)))
+
+
+## Cần điều khiển; khi có thứ để bấm thì thêm nút bàn tay và dòng gợi ý.
+static func _walk_controls(ci: CanvasItem, font: Font, r: RoadSim, held: Dictionary, hits: Array) -> void:
+	DuelView._stick(ci, held, hits)
+	if r.mode != "trap" and r.mode != "free":
+		return
+	var what := r.target()
+	ci.draw_texture_rect(VillageView.tex("ui/hand.png"), Rect2(HAND - Vector2(84, 84), Vector2(168, 168)), false, Color(1, 1, 1, 1.0 if what != "" else 0.45))
+	if what != "":
+		DuelView._ellipse(ci, HAND.x, HAND.y, 82, 82, Color.TRANSPARENT, Color("ffda46"), 4.0)
+		var hint := Lang.t("road_use_report" if what == "report" else "road_use_knot")
+		DuelView._rect(ci, 640, 662, 420, 46, 22)
+		DuelView._text(ci, font, hint, 640, 662, 20)
+	hits.append({"id": "use", "circle": HAND, "r": 90.0})
+
+
+## Dòng thông báo ngắn (chưa đủ gần).
+static func _toast(ci: CanvasItem, font: Font, r: RoadSim) -> void:
+	if r.msg_until > r.t:
+		DuelView._rect(ci, 640, 600, 420, 42)
+		DuelView._text(ci, font, Lang.t(r.msg), 640, 600, 19)
+
+
+## Vẽ theo chiều sâu đoàn khách và Dế Mèn: ai đứng thấp hơn thì vẽ sau.
+static func _walkers(ci: CanvasItem, r: RoadSim, spots: Array, size: float) -> void:
+	var order := [0, 1, 2, 3]
+	order.sort_custom(func(a: int, b: int) -> bool: return (spots[a] as Vector2).y < (spots[b] as Vector2).y)
+	var hero_drawn := false
+	for i in order:
+		if not hero_drawn and (spots[i] as Vector2).y >= r.pos.y:
+			_hero(ci, r)
+			hero_drawn = true
+		_traveler(ci, r, i, spots[i], size)
+	if not hero_drawn:
+		_hero(ci, r)
+
+
+static func _market(ci: CanvasItem, font: Font, r: RoadSim, held: Dictionary, hits: Array) -> void:
+	_walkers(ci, r, [Vector2(330, 307), Vector2(608, 397), Vector2(845, 166), Vector2(979, 258)], 104.0)
+	_exit_sign(ci, font, r, "road_exit_market", Vector2(1150, 205))
 	_heading(ci, font, Lang.t("road_h1"))
-	var at := [Vector2(330, 307), Vector2(608, 397), Vector2(845, 166), Vector2(979, 258)]
-	for i in 4:
-		_traveler(ci, r, i, at[i])
-	_hero(ci, r)
-	if not r.move:
-		DuelView._rect(ci, 640, 574, 560, 49, 21)
-		DuelView._text(ci, font, Lang.t("road_task"), 640, 574, 21)
-		DuelView._btn(ci, font, hits, "go", Lang.t("road_go_market"), 640, 638, 340, true)
+	DuelView._rect(ci, 640, 53, 440, 49, 21)
+	DuelView._text(ci, font, Lang.t("road_task"), 640, 53, 19)
 	_back(ci, font, hits)
+	_walk_controls(ci, font, r, held, hits)
 
 
-static func _slope(ci: CanvasItem, font: Font, r: RoadSim, hits: Array) -> void:
-	if r.mode == "road":
-		_anywhere(hits, "go")
-	_heading(ci, font, Lang.t("road_h2"))
-	var at := [Vector2(330, 313), Vector2(249, 346), Vector2(205, 418), Vector2(302, 452)]
-	for i in 4:
-		_traveler(ci, r, i, at[i], 96.0)
+static func _slope(ci: CanvasItem, font: Font, r: RoadSim, held: Dictionary, hits: Array) -> void:
 	if r.mode == "rush":
 		# Nhện từ bốn phía nhảy bổ vào.
+		_walkers(ci, r, RoadSim.WAIT_SPOTS, 96.0)
 		var a := minf(1.0, r.timer / 0.85)
 		var leaps := [[Vector2(25, 228), Vector2(595, 342)], [Vector2(1300, 520), Vector2(736, 460)], [Vector2(1070, 130), Vector2(924, 383)], [Vector2(1210, 60), Vector2(812, 287)]]
 		for i in 4:
@@ -78,43 +112,40 @@ static func _slope(ci: CanvasItem, font: Font, r: RoadSim, hits: Array) -> void:
 			var to: Vector2 = leaps[i][1]
 			var p := from.lerp(to, a) + Vector2(0, -78.0 * sin(PI * a))
 			_enemy(ci, r, {"pos": p, "boss": i == 3, "zone": {"age": a}, "hurt": 0.0, "hp": 1, "max": 1})
-	else:
-		_web(ci, Vector2(710, 377), 174.0, 0.51, 0.36 + r.knots.size() * 0.21)
-		for i in r.knots:
-			var k: Vector2 = RoadSim.KNOTS[i]
-			var rad := 24.0 + 3.0 * sin(r.elapsed * 5.0)
-			DuelView._ellipse(ci, k.x, k.y, rad, rad, Color("9b3b22"), DuelView.IVORY, 3.0)
-			DuelView._text(ci, font, str(i + 1), k.x, k.y, 22)
-			if r.mode == "trap":
-				hits.append({"id": "knot%d" % i, "circle": k, "r": 55.0})
-		if r.mode == "road" and not r.move:
-			DuelView._rect(ci, 640, 563, 780, 60, 22)
-			DuelView._text(ci, font, Lang.t("road_warn"), 640, 563, 21)
-			DuelView._btn(ci, font, hits, "go", Lang.t("road_go_trap"), 640, 636, 320, true)
+		_heading(ci, font, Lang.t("road_h2"))
+		return
+	_web(ci, RoadSim.WEB_AT, 174.0, 0.51, 0.36 + r.knots.size() * 0.21)
+	var what := r.target()
+	for i in r.knots:
+		var k: Vector2 = RoadSim.KNOTS[i]
+		var rad := 24.0 + 3.0 * sin(r.elapsed * 5.0)
+		if what == "knot%d" % i:
+			DuelView._ellipse(ci, k.x, k.y, rad + 9.0, rad + 9.0, Color("4aebca33"), DuelView.MINT, 4.0)
+		DuelView._ellipse(ci, k.x, k.y, rad, rad, Color("9b3b22"), DuelView.IVORY, 3.0)
+		DuelView._text(ci, font, str(i + 1), k.x, k.y, 22)
 		if r.mode == "trap":
-			DuelView._rect(ci, 640, 631, 610, 65, 24)
-			DuelView._text(ci, font, Lang.tf("road_untie", [3 - r.knots.size()]), 640, 631, 22)
-	_hero(ci, r)
-	if r.mode != "rush":
-		_back(ci, font, hits)
+			hits.append({"id": "knot%d" % i, "circle": k, "r": 55.0})
+	_walkers(ci, r, RoadSim.WAIT_SPOTS, 96.0)
+	_heading(ci, font, Lang.t("road_h2"))
+	DuelView._rect(ci, 640, 122, 780, 52, 22)
+	DuelView._text(ci, font, Lang.t("road_warn") if r.mode == "road" else Lang.tf("road_untie", [3 - r.knots.size()]), 640, 122, 20)
+	_back(ci, font, hits)
+	_walk_controls(ci, font, r, held, hits)
+	_toast(ci, font, r)
 
 
 # ---------------------------------------------------------------- đối thoại và trận đánh
 
 static func _stage(ci: CanvasItem, font: Font, r: RoadSim, held: Dictionary, hits: Array) -> void:
-	var freed := r.page >= 6 and r.mode in ["talk", "cross", "won"]
-	if freed:
-		# Đoàn khách đi tiếp qua quãng đường đã thông.
-		var a := minf(1.0, r.exit_time / 2.6) if r.mode != "talk" else 0.0
-		for i in 4:
-			_traveler(ci, r, i, Vector2(902.0 - 101.0 * i + 410.0 * a, 295.0 + 47.0 * i - 192.0 * a), 127.0)
-	elif r.mode == "talk":
+	# Sau trận: nhện đã chạy, đoàn khách ở lại cho tới khi được dẫn đi.
+	var freed := r.mode in ["free", "cross", "won"] or (r.mode == "talk" and r.page >= 6)
+	if r.mode == "talk" and not freed:
 		_enemy(ci, r, {"pos": Vector2(812, 287), "boss": true, "zone": {}, "hurt": 0.0, "hp": 1, "max": 1})
 		for i in 4:
 			_traveler(ci, r, i, Vector2(157.0 + i * 75.0, 413.0 - i * 28.0), 92.0)
 	var fighting := r.mode in ["live", "pause", "lost"]
 	for u in r.enemies:
-		if freed or r.mode in ["free", "cross", "won"]:
+		if freed:
 			break
 		var z: Dictionary = u["zone"]
 		if not z.is_empty():
@@ -127,19 +158,20 @@ static func _stage(ci: CanvasItem, font: Font, r: RoadSim, held: Dictionary, hit
 	if r.action >= 0 and fighting:
 		var reach: float = DuelSim.SKILLS[r.action]["range"]
 		DuelView._ellipse(ci, r.pos.x, r.pos.y, reach, reach / 1.45, Color("2beed014"), Color("21887388"))
-	# Vẽ theo chiều sâu: ai đứng thấp hơn thì vẽ sau.
-	var order: Array = []
-	if not (freed or r.mode in ["free", "cross", "won"]):
-		order = r.enemies.duplicate()
-	order.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a["pos"] as Vector2).y < (b["pos"] as Vector2).y)
-	var hero_drawn := false
-	for u in order:
-		if not hero_drawn and (u["pos"] as Vector2).y >= _hero_at(r).y:
+	if freed:
+		_walkers(ci, r, r.followers, 112.0)
+	else:
+		# Vẽ theo chiều sâu: ai đứng thấp hơn thì vẽ sau.
+		var order: Array = r.enemies.duplicate()
+		order.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a["pos"] as Vector2).y < (b["pos"] as Vector2).y)
+		var hero_drawn := false
+		for u in order:
+			if not hero_drawn and (u["pos"] as Vector2).y >= r.pos.y:
+				_hero(ci, r)
+				hero_drawn = true
+			_enemy(ci, r, u)
+		if not hero_drawn:
 			_hero(ci, r)
-			hero_drawn = true
-		_enemy(ci, r, u)
-	if not hero_drawn:
-		_hero(ci, r)
 	for f in r.fx:
 		var age: float = r.t - float(f["t"])
 		var at: Vector2 = f["pos"]
@@ -153,8 +185,16 @@ static func _stage(ci: CanvasItem, font: Font, r: RoadSim, held: Dictionary, hit
 			_talk(ci, font, r, hits)
 		"live":
 			_hud(ci, font, r, held, hits)
-		"free":
-			DuelView._btn(ci, font, hits, "report", Lang.t("road_report"), 640, 601, 390, true)
+		"free", "cross":
+			if r.mode == "free":
+				var lady: Vector2 = r.followers[3]
+				VillageView._tag(ci, font, "!", lady + Vector2(0, -148.0 + 4.0 * sin(r.elapsed * 5.0)))
+			else:
+				_exit_sign(ci, font, r, "road_exit_slope", Vector2(1120, 190))
+			DuelView._rect(ci, 640, 53, 640, 52, 22)
+			DuelView._text(ci, font, Lang.t("road_goal_report" if r.mode == "free" else "road_goal_lead"), 640, 53, 20)
+			_back(ci, font, hits)
+			_walk_controls(ci, font, r, held, hits)
 		"pause", "lost", "won":
 			if r.mode == "pause":
 				_hud(ci, font, r, held, [])
@@ -234,7 +274,7 @@ static func _panel(ci: CanvasItem, font: Font, r: RoadSim, hits: Array) -> void:
 # ---------------------------------------------------------------- nhân vật
 
 ## Chị Phấn, Ong Mật, Cụ Kiến và Bướm đêm: ảnh tĩnh, nhún nhẹ theo thời gian.
-static func _traveler(ci: CanvasItem, r: RoadSim, i: int, at: Vector2, h: float = 104.0) -> void:
+static func _traveler(ci: CanvasItem, r: RoadSim, i: int, at: Vector2, h: float) -> void:
 	var a := tex("%s.png" % PEOPLE[i])
 	var w := h * a.get_width() / float(a.get_height())
 	DuelView._ellipse(ci, at.x, at.y, 32, 10, Color("31182345"))
@@ -253,7 +293,7 @@ static func _enemy(ci: CanvasItem, r: RoadSim, u: Dictionary) -> void:
 	var a := tex("queen.png" if boss else ("leap.png" if not z.is_empty() else "spider.png"))
 	var h := size * a.get_height() / float(a.get_width())
 	var jolt := 8.0 if float(u["hurt"]) > r.t else 0.0
-	var hero := _hero_at(r)
+	var hero := r.pos
 	DuelView._set_local(ci, Transform2D(0.0, Vector2(-1.0 if hero.x > at.x else 1.0, 1.0), 0.0, at + Vector2(jolt, -up)))
 	ci.draw_texture_rect(a, Rect2(-size * 0.5, -h, size, h), false)
 	DuelView._set_local(ci, Transform2D.IDENTITY)
@@ -261,15 +301,8 @@ static func _enemy(ci: CanvasItem, r: RoadSim, u: Dictionary) -> void:
 		DuelView._bar(ci, at.x - 43.0, at.y - size * (0.94 if boss else 0.78) - up, 86, 9, float(u["hp"]) / float(u["max"]), DuelView.RED)
 
 
-## Chỗ Dế Mèn đứng khi vẽ: lúc đối thoại sau trận đứng ở giữa dốc.
-static func _hero_at(r: RoadSim) -> Vector2:
-	if r.page >= 6 and r.mode in ["talk", "cross", "won"]:
-		return Vector2(470, 435)
-	return r.pos
-
-
 static func _hero(ci: CanvasItem, r: RoadSim) -> void:
-	var u := _hero_at(r)
+	var u := r.pos
 	var fighting := r.mode in ["live", "pause", "lost"]
 	DuelView._ellipse(ci, u.x, u.y, 56, 16, Color("34181f55"), DuelView.MINT if r.mode == "live" else Color.TRANSPARENT, 3.0)
 	var base := Transform2D(0.0, Vector2(-0.78 if r.flipped() else 0.78, 0.78), 0.0, u)
@@ -278,7 +311,7 @@ static func _hero(ci: CanvasItem, r: RoadSim) -> void:
 		DuelView._skill(ci, r.action, r.action_ms)
 	else:
 		DuelView._set_local(ci, base)
-		var moving := r.walking and r.mode in ["market", "road", "live", "pause"]
+		var moving := r.walking and (r.strolling() or r.mode in ["live", "pause"])
 		var p := DuelSim.stance(r.guard, r.action if fighting else -1, r.action_ms, r.combo, moving, r.t)
 		var f := int(p[1])
 		ci.draw_texture_rect_region(VillageView.tex("hero/%s.webp" % p[0]), Rect2(-115, -221.0 + 2.0 * sin(r.t * 4.0), 230, 230), Rect2(320.0 * float(f % 3), 320.0 * float(f / 3), 320, 320))

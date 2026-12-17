@@ -5,8 +5,9 @@ extends RefCounted
 ## phỏng, không đụng đồ họa, nên kiểm thử được. Tọa độ theo hệ 1280 x 720; thời gian tính bằng giây.
 ## Ba chiêu và đòn thường dùng chung bảng với võ đài (DuelSim.SKILLS).
 ##
-## Khác kit: máu theo cấp ở hang nhưng không thấp hơn 130 của kit, thắng lần đầu được XP (bên ngoài
-## trao), và có nút "Về Gốc Đa" để rời màn.
+## Khác kit: người chơi tự điều khiển Dế Mèn đi qua chợ, tới từng nút tơ, lại chỗ đoàn khách và dẫn
+## họ ra khỏi dốc (kit tự đi theo đường định sẵn); máu theo cấp ở hang nhưng không thấp hơn 130 của
+## kit; thắng lần đầu được XP (bên ngoài trao); có nút "Về Gốc Đa" để rời màn.
 
 const TIME := 75.0
 const START := Vector2(398, 435)
@@ -15,13 +16,27 @@ const BOSS_AT := Vector2(785, 316)
 const KNOTS := [Vector2(592, 388), Vector2(748, 324), Vector2(820, 411)]
 ## Nhện nhảy ra mất bấy nhiêu giây sau khi tháo nút cuối.
 const RUSH_TIME := 0.91
-const EXIT_TIME := 2.65
+## Mặt đường đi được (vị trí chân) trên tranh chợ và tranh dốc dương xỉ.
+const MARKET_FLOOR: Array[Vector2] = [Vector2(100, 480), Vector2(250, 390), Vector2(420, 320), Vector2(600, 255), Vector2(800, 188), Vector2(1000, 128), Vector2(1150, 92), Vector2(1262, 72), Vector2(1262, 150), Vector2(1190, 205), Vector2(1050, 282), Vector2(900, 362), Vector2(760, 425), Vector2(640, 470), Vector2(500, 535), Vector2(380, 585), Vector2(260, 600), Vector2(140, 560)]
+const SLOPE_FLOOR: Array[Vector2] = [Vector2(80, 345), Vector2(300, 190), Vector2(520, 135), Vector2(700, 120), Vector2(850, 165), Vector2(985, 205), Vector2(1095, 128), Vector2(1200, 70), Vector2(1245, 92), Vector2(1145, 165), Vector2(1092, 235), Vector2(1225, 330), Vector2(1060, 438), Vector2(900, 530), Vector2(750, 610), Vector2(640, 640), Vector2(500, 585), Vector2(380, 522), Vector2(280, 545), Vector2(120, 628), Vector2(25, 692), Vector2(0, 665), Vector2(95, 598), Vector2(255, 498), Vector2(200, 455), Vector2(95, 388)]
+const MARKET_START := Vector2(330, 470)
+const SLOPE_START := Vector2(320, 515)
+const WALK := Vector2(300, 225)
+const WEB_AT := Vector2(710, 377)
+## Tới gần mạng tơ trong khoảng này thì thấy bẫy.
+const WEB_SIGHT := 270.0
+const KNOT_REACH := 95.0
+const TALK_REACH := 120.0
+## Khoảng cách giữa người đi trước và người theo sau lúc dẫn đoàn.
+const GAP := 70.0
+## Đoàn khách (theo thứ tự ảnh: bướm, ong, kiến, chị Phấn): chỗ chờ ở dốc và chỗ đứng sau trận.
+const WAIT_SPOTS: Array[Vector2] = [Vector2(330, 313), Vector2(249, 346), Vector2(205, 418), Vector2(302, 452)]
+const SAFE_SPOTS: Array[Vector2] = [Vector2(175, 405), Vector2(245, 380), Vector2(315, 356), Vector2(385, 334)]
 ## Người nói của từng trang thoại.
 const SPEAKERS := ["boss", "hero", "ant", "spider", "hero", "boss", "lady", "bee"]
 
 ## "market", "road", "trap", "rush", "talk", "live", "pause", "free", "cross", "won", "lost".
 var mode := "market"
-var move := false
 var timer := 0.0
 var knots: Array[int] = [0, 1, 2]
 var page := 0
@@ -32,11 +47,15 @@ var t := 0.0
 ## Đồng hồ chạy cho chuyển động nhỏ (người đi chợ nhún, nút tơ phập phồng).
 var elapsed := 0.0
 var clock := TIME
-var exit_time := 0.0
 var level := 1
 
 var pos := Vector2(215, 542)
 var walking := false
+## Đang quay mặt sang trái khi đi tự do.
+var face_left := false
+## Đoàn khách đứng đâu (cùng thứ tự với WAIT_SPOTS).
+var followers: Array[Vector2] = WAIT_SPOTS.duplicate()
+var _rush_from := START
 var hp := 1
 var hp_max := 1
 var charge := 0
@@ -55,7 +74,8 @@ var msg := ""
 var msg_until := 0.0
 ## Vừa thắng lần đầu (bên ngoài điền) để bảng kết quả ghi XP thưởng.
 var first_win := false
-## click, fight, swing, hit, hurt, boss, cleared, won, lose, leave (cho âm thanh và chuyển màn).
+## click, knot, scene, talk, fight, swing, hit, hurt, boss, cleared, won, lose, leave (cho âm thanh
+## và chuyển màn).
 var events: Array[String] = []
 
 
@@ -65,7 +85,6 @@ static func hp_of(lv: int) -> int:
 
 func open() -> void:
 	mode = "market"
-	move = false
 	timer = 0.0
 	knots = [0, 1, 2]
 	page = 0
@@ -73,8 +92,10 @@ func open() -> void:
 	wave = 1
 	t = 0.0
 	first_win = false
-	pos = Vector2(215, 542)
+	pos = MARKET_START
 	walking = false
+	face_left = false
+	followers = WAIT_SPOTS.duplicate()
 	enemies.clear()
 	fx.clear()
 	_reset_hero()
@@ -95,7 +116,6 @@ func _reset_hero() -> void:
 	msg_until = 0.0
 	clock = TIME
 	wave = 1
-	exit_time = 0.0
 	fx.clear()
 
 
@@ -129,26 +149,62 @@ func distance(p: Vector2) -> float:
 	return Vector2(pos.x - p.x, (pos.y - p.y) * 1.45).length()
 
 
-## Nút bấm và chạm: go, knot0..knot2, knot (phím: nút tơ còn lại đầu tiên), next, call, dare, skip,
-## pause, resume, report, retry, again, leave, punch, s0..s2.
+## Chế độ Dế Mèn đi tự do (không đánh).
+func strolling() -> bool:
+	return mode in ["market", "road", "trap", "free", "cross"]
+
+
+## Thứ bàn tay đang với tới: "knot0".."knot2", "report", hoặc "".
+func target() -> String:
+	if mode == "trap":
+		var best := ""
+		var best_d := KNOT_REACH
+		for i in knots:
+			if distance(KNOTS[i]) <= best_d:
+				best_d = distance(KNOTS[i])
+				best = "knot%d" % i
+		return best
+	if mode == "free":
+		for p in followers:
+			if distance(p) <= TALK_REACH:
+				return "report"
+	return ""
+
+
+func _untie(i: int) -> void:
+	if not knots.has(i):
+		return
+	if distance(KNOTS[i]) > KNOT_REACH:
+		_tell("road_near_knot", 1.4)
+		return
+	knots.erase(i)
+	events.append("knot")
+	if knots.is_empty():
+		mode = "rush"
+		timer = 0.0
+		walking = false
+		_rush_from = pos
+
+
+## Nút bấm và chạm: use (bàn tay), knot0..knot2 (chạm vào nút tơ), next, call, dare, skip, pause,
+## resume, retry, again, leave, punch, s0..s2.
 func press(k: String) -> void:
 	match k:
-		"go":
-			if (mode == "market" or mode == "road") and not move:
-				move = true
-				timer = 0.0
-				events.append("click")
-		"knot", "knot0", "knot1", "knot2":
-			if mode != "trap":
-				return
-			var i := int(k.substr(4)) if k != "knot" else knots[0]
-			if not knots.has(i):
-				return
-			knots.erase(i)
-			events.append("click")
-			if knots.is_empty():
-				mode = "rush"
-				timer = 0.0
+		"use":
+			var what := target()
+			if what.begins_with("knot"):
+				_untie(int(what.substr(4)))
+			elif what == "report":
+				mode = "talk"
+				page = 6
+				walking = false
+				face_left = followers[3].x < pos.x
+				events.append("talk")
+			elif mode == "trap":
+				_tell("road_near_knot", 1.4)
+		"knot0", "knot1", "knot2":
+			if mode == "trap":
+				_untie(int(k.substr(4)))
 		"next":
 			if mode != "talk" or page == 3:
 				return
@@ -157,7 +213,6 @@ func press(k: String) -> void:
 				_begin()
 			elif page == 7:
 				mode = "cross"
-				exit_time = 0.0
 			else:
 				page += 1
 		"call", "dare":
@@ -176,11 +231,6 @@ func press(k: String) -> void:
 		"resume":
 			if mode == "pause":
 				mode = "live"
-				events.append("click")
-		"report":
-			if mode == "free":
-				mode = "talk"
-				page = 6
 				events.append("click")
 		"retry":
 			if mode == "lost":
@@ -247,44 +297,83 @@ func step(dt: float, held: Dictionary) -> void:
 	events.clear()
 	elapsed += dt
 	match mode:
-		"market", "road", "trap", "rush":
-			_advance(dt)
-		"cross":
-			t += dt
-			exit_time += dt
-			if exit_time >= EXIT_TIME:
-				mode = "won"
-				events.append("won")
+		"market", "road", "trap", "free", "cross":
+			_stroll(dt, held.get("dir", Vector2.ZERO))
+		"rush":
+			_rush(dt)
 		"live":
 			_fight(dt, held)
 
 
-## Đoạn đi theo đường định sẵn và lúc nhện nhảy ra.
-func _advance(dt: float) -> void:
+## Điểm gần nhất nằm trong đa giác: đi vào mép thì trượt dọc theo mép.
+static func keep_inside(p: Vector2, poly: Array[Vector2]) -> Vector2:
+	if Geometry2D.is_point_in_polygon(p, PackedVector2Array(poly)):
+		return p
+	var best := p
+	var best_d := INF
+	for i in poly.size():
+		var q := Geometry2D.get_closest_point_to_segment(p, poly[i], poly[(i + 1) % poly.size()])
+		if p.distance_to(q) < best_d:
+			best_d = p.distance_to(q)
+			best = q
+	return best
+
+
+func floor_poly() -> Array[Vector2]:
+	return MARKET_FLOOR if mode == "market" else SLOPE_FLOOR
+
+
+## Đi tự do: qua chợ, lại bẫy tơ, lại chỗ đoàn khách, rồi dẫn đoàn ra khỏi dốc.
+func _stroll(dt: float, dir: Vector2) -> void:
+	t += dt
+	walking = dir != Vector2.ZERO
+	if walking:
+		var d := dir / maxf(1.0, dir.length())
+		pos = keep_inside(pos + d * WALK * dt, floor_poly())
+		if absf(d.x) > 0.15:
+			face_left = d.x < 0.0
+	match mode:
+		"market":
+			if pos.x > 1150.0 and pos.y < 200.0:
+				mode = "road"
+				pos = SLOPE_START
+				events.append("scene")
+		"road":
+			if distance(WEB_AT) < WEB_SIGHT:
+				mode = "trap"
+		"cross":
+			_follow(dt)
+			if pos.x > 1130.0 and pos.y < 170.0:
+				mode = "won"
+				walking = false
+				events.append("won")
+
+
+## Đoàn khách nối đuôi theo Dế Mèn: chị Phấn đi đầu, rồi cụ Kiến, Ong Mật, Bướm đêm.
+func _follow(dt: float) -> void:
+	var lead := pos
+	for i in [3, 2, 1, 0]:
+		var p := followers[i]
+		var gap := p.distance_to(lead)
+		if gap > GAP:
+			followers[i] = keep_inside(p.move_toward(lead, minf(gap - GAP, WALK.x * dt)), SLOPE_FLOOR)
+		lead = followers[i]
+
+
+## Lúc nhện nhảy ra: Dế Mèn lùi về chỗ thủ thế rồi vào đối thoại.
+func _rush(dt: float) -> void:
 	timer += dt
 	t += dt
-	if mode == "rush" and timer >= RUSH_TIME:
-		mode = "talk"
-		page = 0
-		enemies.clear()
-		for at in [Vector2(595, 342), Vector2(736, 460), Vector2(924, 383)]:
-			enemies.append(_enemy(at, 42))
+	pos = _rush_from.lerp(Vector2(479, 435), minf(1.0, timer / RUSH_TIME))
+	face_left = false
+	if timer < RUSH_TIME:
 		return
-	if not move:
-		return
-	var market := mode == "market"
-	var a := minf(1.0, timer / (3.6 if market else 1.35))
-	walking = true
-	pos = Vector2(215, 542).lerp(Vector2(1121, 195), a) if market else Vector2(174, 608).lerp(Vector2(479, 435), a)
-	if a >= 1.0:
-		walking = false
-		move = false
-		timer = 0.0
-		if market:
-			mode = "road"
-			pos = Vector2(174, 608)
-		else:
-			mode = "trap"
+	mode = "talk"
+	page = 0
+	events.append("talk")
+	enemies.clear()
+	for at in [Vector2(595, 342), Vector2(736, 460), Vector2(924, 383)]:
+		enemies.append(_enemy(at, 42))
 
 
 func _fight(dt: float, held: Dictionary) -> void:
@@ -302,6 +391,7 @@ func _fight(dt: float, held: Dictionary) -> void:
 	_move_hero(dt, held.get("dir", Vector2.ZERO))
 	if action >= 0:
 		_step_action(dt)
+	var flipped_from_last := flipped()
 	var left: Array[Dictionary] = []
 	for u in enemies:
 		if int(u["hp"]) > 0:
@@ -315,6 +405,9 @@ func _fight(dt: float, held: Dictionary) -> void:
 			events.append("boss")
 		else:
 			mode = "free"
+			followers = SAFE_SPOTS.duplicate()
+			face_left = flipped_from_last
+			walking = false
 			action = -1
 			guard = false
 			slow_until = 0.0
@@ -396,7 +489,9 @@ func _step_enemies(dt: float) -> void:
 
 # ---------------------------------------------------------------- tạo dáng để vẽ
 
-## Dế Mèn quay sang trái khi đối thủ gần nhất ở bên trái.
+## Trong trận, Dế Mèn quay về phía đối thủ gần nhất; lúc đi tự do thì quay theo hướng đi.
 func flipped() -> bool:
+	if not (mode == "live" or mode == "pause" or mode == "lost"):
+		return face_left
 	var near := nearest()
-	return (mode == "live" or mode == "pause" or mode == "lost") and not near.is_empty() and pos.x > (near["pos"] as Vector2).x
+	return not near.is_empty() and pos.x > (near["pos"] as Vector2).x

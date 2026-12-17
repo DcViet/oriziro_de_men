@@ -1,6 +1,7 @@
 extends SceneTree
-## Chơi Lối về Chợ Lá bằng sự kiện chạm giả: từ Gốc Đa đi sang, qua chợ, chạm ba nút tơ, chọn lời,
-## kéo cần và giữ đấm (hai ngón), tạm dừng, thắng trận, nhận XP rồi về Gốc Đa.
+## Chơi Lối về Chợ Lá bằng sự kiện chạm giả: từ Gốc Đa đi sang, kéo cần qua chợ, đi tới ba nút tơ
+## và bấm bàn tay, chọn lời, vừa kéo cần vừa đấm (hai ngón), tạm dừng, thắng trận, lại chỗ đoàn
+## khách, dẫn họ đi, nhận XP rồi về Gốc Đa.
 ##   godot --path godot --resolution 1280x720 -s tests/touch_road.gd -- --nosave
 
 var main: Node
@@ -10,6 +11,10 @@ var fails := 0
 var f: Array
 var mark := Vector2.ZERO
 var xp0 := 0
+
+
+func _has_touch() -> bool:
+	return main._has_role("joy")
 
 
 func _initialize() -> void:
@@ -58,14 +63,29 @@ func _drag(i: int, p: Vector2) -> void:
 	main._input(e)
 
 
+## Kéo cần (ngón 0 đang giữ) về phía `to`; trả về true khi đã tới.
+func _steer(to: Vector2, near: float) -> bool:
+	var r: RoadSim = main.road
+	if r.pos.distance_to(to) <= near:
+		_drag(0, _screen(DuelView.STICK))
+		return true
+	_drag(0, _screen(DuelView.STICK + (to - r.pos).normalized() * 62.0))
+	return false
+
+
+func _grab() -> void:
+	_touch(0, _at("joy", main._rhits), true)
+
+
 ## Đợi tới khi `ready` đúng; quá `limit` giây thì báo sai và đi tiếp.
 var _waited := 0.0
+var _elapsed := 0.25
 
 func _until(ready: bool, limit: float, what: String) -> bool:
 	if ready:
 		_waited = 0.0
 		return true
-	_waited += 0.25
+	_waited += _elapsed
 	if _waited > limit:
 		_ok(false, "chờ quá lâu: " + what)
 		_waited = 0.0
@@ -75,8 +95,13 @@ func _until(ready: bool, limit: float, what: String) -> bool:
 
 func _process(delta: float) -> bool:
 	t += delta
-	if t < 0.25:
+	var wait := 0.25
+	# Lúc đang lái thì chỉnh cần liên tục cho khỏi đi quá.
+	if step in [4, 6, 7, 8, 9, 26, 29, 30, 31]:
+		wait = 0.03
+	if t < wait:
 		return false
+	_elapsed = wait
 	t = 0.0
 	f = VillageView.fit(Vector2(main.W, main.H))
 	var r: RoadSim = main.road
@@ -97,22 +122,32 @@ func _process(delta: float) -> bool:
 			_ok(r.mode == "market", "vào màn ở chợ (%s)" % r.mode)
 			_touch(0, Vector2.ZERO, false)
 		3:
-			_tap("go")
+			_grab()
 		4:
-			if not _until(r.mode == "road", 6.0, "đi qua chợ"):
+			_steer(Vector2(1200, 160), 5.0)
+			if not _until(r.mode == "road", 10.0, "đi qua chợ"):
 				return false
+			_ok(r.pos.distance_to(RoadSim.SLOPE_START) < 30.0, "sang dốc vẫn giữ được cần")
 		5:
-			_tap("go")
+			_ok(main._djoy != Vector2.ZERO or _has_touch(), "ngón trên cần không bị mất khi đổi cảnh")
 		6:
-			if not _until(r.mode == "trap", 4.0, "tới bẫy"):
+			_steer(RoadSim.WEB_AT, 5.0)
+			if not _until(r.mode == "trap", 6.0, "tới bẫy"):
 				return false
 		7:
-			_tap("knot2")
+			if not _until(_steer(RoadSim.KNOTS[2], 30.0), 8.0, "tới nút 3"):
+				return false
+			_tap("use")
 		8:
-			_tap("knot0")
+			_ok(r.knots == [0, 1], "bấm bàn tay tháo đúng nút đang đứng (%s)" % str(r.knots))
+			if not _until(_steer(RoadSim.KNOTS[0], 30.0), 8.0, "tới nút 1"):
+				return false
+			_tap("use")
 		9:
-			_ok(r.knots == [1], "chạm đúng nút tơ nào thì tháo nút đó (%s)" % str(r.knots))
-			_tap("knot1")
+			if not _until(_steer(RoadSim.KNOTS[1], 30.0), 8.0, "tới nút 2"):
+				return false
+			_tap("use")
+			_touch(0, Vector2.ZERO, false)
 		10:
 			if not _until(r.mode == "talk", 3.0, "nhện nhảy ra"):
 				return false
@@ -154,19 +189,37 @@ func _process(delta: float) -> bool:
 		23:
 			_ok(r.mode == "free", "hạ nhện chúa (%s)" % r.mode)
 			xp0 = v.home.xp
-			_tap("report")
-		24:
-			_tap("next")
-		25:
-			_tap("next")
+			_grab()
+		24, 25:
+			pass
 		26:
-			if not _until(r.mode == "won", 5.0, "đoàn khách đi qua"):
+			if not _until(_steer(r.followers[3], 70.0), 8.0, "lại chỗ đoàn khách"):
 				return false
+			_tap("use")
+			_touch(0, Vector2.ZERO, false)
 		27:
+			_ok(r.mode == "talk" and r.page == 6, "bấm bàn tay thì báo tin (%s)" % r.mode)
+			_tap("next")
+			_tap("next")
+		28:
+			_ok(r.mode == "cross", "dẫn đoàn đi (%s)" % r.mode)
+			_grab()
+		29:
+			if not _until(_steer(Vector2(900, 300), 25.0), 8.0, "ra lối trên"):
+				return false
+		30:
+			if not _until(_steer(Vector2(1040, 200), 25.0), 8.0, "lên lối trên"):
+				return false
+		31:
+			_steer(Vector2(1200, 90), 5.0)
+			if not _until(r.mode == "won", 8.0, "hết lối"):
+				return false
+			_touch(0, Vector2.ZERO, false)
+		32:
 			_ok(r.first_win and main.save.road_open and v.road_open, "ghi huy chương Người mở lối")
 			_ok(v.home.xp == xp0 + 40, "thưởng 40 XP lần đầu (%d -> %d)" % [xp0, v.home.xp])
 			_tap("leave")
-		28:
+		33:
 			_ok(main.screen == main.Scr.VILLAGE and v.room == "banyan", "về lại Gốc Đa")
 			print("Cảm ứng Chợ Lá: ", "OK" if fails == 0 else "%d SAI" % fails)
 			quit(1 if fails > 0 else 0)

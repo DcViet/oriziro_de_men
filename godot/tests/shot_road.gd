@@ -7,7 +7,7 @@ const STILL := 0.25
 
 var main: Node
 var out_dir := "."
-var names := ["banyan", "market", "road", "trap", "rush", "talk", "choice", "battle", "skill", "boss", "pause", "freed", "cross", "won", "lost"]
+var names := ["banyan", "market", "walk", "road", "trap", "rush", "talk", "choice", "battle", "skill", "boss", "pause", "free", "freed", "cross", "won", "lost"]
 var at := -1
 var t := 0.0
 
@@ -27,6 +27,15 @@ func _run(secs: float, held: Dictionary = {}) -> void:
 		r.step(0.02, held)
 
 
+func _walk(to: Vector2) -> void:
+	var r: RoadSim = main.road
+	var mode := r.mode
+	for i in 900:
+		if r.mode != mode or r.pos.distance_to(to) <= 12.0:
+			return
+		r.step(0.02, {"dir": (to - r.pos).normalized()})
+
+
 func _set_up(n: String) -> void:
 	var r: RoadSim = main.road
 	match n:
@@ -37,15 +46,17 @@ func _set_up(n: String) -> void:
 		"market":
 			r.open()
 			main.screen = main.Scr.ROAD
+		"walk":
+			_walk(Vector2(760, 330))
 		"road":
-			r.press("go")
-			_run(3.8)
+			_walk(Vector2(1200, 160))
+			_walk(Vector2(420, 470))
 		"trap":
-			r.press("go")
-			_run(1.5)
+			_walk(RoadSim.KNOTS[0] + Vector2(-30, 10))
 		"rush":
-			for k in ["knot1", "knot2", "knot0"]:
-				r.press(k)
+			for i in [0, 1, 2]:
+				_walk(RoadSim.KNOTS[i])
+				r.press("use")
 			_run(0.45)
 		"talk":
 			_run(0.6)
@@ -71,18 +82,21 @@ func _set_up(n: String) -> void:
 			_run(1.0)
 		"pause":
 			r.press("pause")
-		"freed":
+		"free":
 			r.press("resume")
 			for u in r.enemies:
 				u["hp"] = 0
 			_run(0.1)
-			r.press("report")
+			_walk(r.followers[3] + Vector2(75, 25))
+		"freed":
+			r.press("use")
 		"cross":
 			r.press("next")
 			r.press("next")
-			_run(1.2)
+			_walk(Vector2(880, 310))
 		"won":
-			_run(1.8)
+			_walk(Vector2(1040, 200))
+			_walk(Vector2(1200, 90))
 		"lost":
 			r.press("again")
 			r.open()

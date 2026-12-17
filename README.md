@@ -25,7 +25,7 @@ godot --path godot
 
 **Võ đài Gốc Đa (giao đấu 1 chọi 1):** đối thủ đứng chờ **ngoài hang** (Dế đồng, Dế chũi ở Đồi cỏ; Bọ ngựa, Xén tóc ở Gốc Đa); đứng trước đối thủ rồi bấm E (hoặc nút bàn tay) để thách đấu, rời sân thì về đúng chỗ cũ. Đi tự do trên sân bằng cần điều khiển (hoặc WASD, mũi tên), giữ J để đấm đá liên tiếp, giữ K hoặc Space để đỡ, ba chiêu Q (Lướt Gió), E (Cước Sóng), R (Bão Lá Vàng, cần 100% nộ), Esc tạm dừng. Đối thủ đánh dấu vùng đỏ trước khi ra đòn: chạy ra khỏi đó để né. Hạ đối thủ trong 60 giây để nhận cỏ, sương, XP; thắng lần đầu được huy hiệu và thêm 40 XP. Máu Dế Mèn = 70 + 10 × cấp. Giao diện và luật theo kit của họa sĩ (De_Men_1v1_Kit, ảnh mẫu ở [docs/reference/arena](docs/reference/arena/)).
 
-**Lối về Chợ Lá (màn mới):** ở Gốc Đa đi tiếp sang phải. Đi qua Chợ Lá, tới Dốc Dương Xỉ chạm ba nút tơ (hoặc phím 1, 2, 3) để tháo bẫy, đọc thoại (Enter) rồi chọn **gọi dân chợ** (bớt một lính) hoặc **thách đấu** (50% nộ). Đánh 75 giây, điều khiển như ở võ đài: phá vòng vây nhện rồi đẩy lui Mụ Tơ Sắt. Thắng lần đầu được huy chương Người mở lối và 40 XP; thua thì thử lại. Máu = 70 + 10 × cấp nhưng không dưới 130 như kit. Cốt truyện, tranh và luật theo kit của họa sĩ (Loi_Ve_Cho_La_Kit, ảnh mẫu ở [docs/reference/road](docs/reference/road/)).
+**Lối về Chợ Lá (màn mới):** ở Gốc Đa đi tiếp sang phải. Tự điều khiển Dế Mèn (cần bên trái, hoặc WASD / mũi tên) đi qua Chợ Lá, sang Dốc Dương Xỉ, đi tới từng nút tơ và bấm bàn tay (E) để tháo bẫy, đọc thoại (Enter) rồi chọn **gọi dân chợ** (bớt một lính) hoặc **thách đấu** (50% nộ). Đánh 75 giây, điều khiển như ở võ đài: phá vòng vây nhện rồi đẩy lui Mụ Tơ Sắt. Nhện chạy thì lại chỗ đoàn khách báo tin, rồi dẫn họ (đi nối đuôi) theo lối phía trên ra khỏi dốc. Thắng lần đầu được huy chương Người mở lối và 40 XP; thua thì thử lại. Máu = 70 + 10 × cấp nhưng không dưới 130 như kit. Cốt truyện, tranh và luật theo kit của họa sĩ (Loi_Ve_Cho_La_Kit, ảnh mẫu ở [docs/reference/road](docs/reference/road/)).
 
 **Làng Dế (đi bộ):** ← → (hoặc A D) đi, Space/↑ nhảy, giữ ↓ ngồi (↓ ở chân thang thì leo), E dùng hoặc nhặt, M bản đồ, B túi đồ, J đấm, K đá (chỉ trình diễn), Esc tạm nghỉ. Trên điện thoại dùng các nút vẽ sẵn trên màn hình.
 
@@ -45,7 +45,7 @@ Bản debug có phím tắt: F1 đến F5 vào thẳng từng chương, F9 mở 
 godot --headless --path godot -s tests/test_sim.gd
 ```
 
-606 ca (cùng tests/touch_village.gd, touch_arena.gd và touch_road.gd cho cảm ứng: giữ, trượt, kéo cần, hai ngón): vật lý nhảy, đấm đá, Làng Dế (đi bộ, nhặt, leo thang, mở rương), từng loại vật cản, luật đuổi bắt và thắng thua, bản dịch, font đủ ký tự tiếng Việt, lưu game. Có một bot chơi thử mỗi chương với nhiều seed để chắc chắn mọi chương vượt được gần như không vấp.
+634 ca (cùng tests/touch_village.gd, touch_arena.gd và touch_road.gd cho cảm ứng: giữ, trượt, kéo cần, hai ngón): vật lý nhảy, đấm đá, Làng Dế (đi bộ, nhặt, leo thang, mở rương), từng loại vật cản, luật đuổi bắt và thắng thua, bản dịch, font đủ ký tự tiếng Việt, lưu game. Có một bot chơi thử mỗi chương với nhiều seed để chắc chắn mọi chương vượt được gần như không vấp.
 
 ## Cấu trúc
 

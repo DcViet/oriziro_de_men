@@ -741,20 +741,25 @@ func _test_duel() -> void:
 	_check(e.sel == 3 and e.ehp == 160, "vào võ đài đúng đối thủ vừa gặp, kể cả đã thắng")
 
 
-## Chơi trọn Lối về Chợ Lá bằng một bot: đi qua chợ, gỡ bẫy, nghe thoại rồi đánh tới khi thắng.
+## Đi về phía `to` như người giữ cần, tới khi còn cách `near` hoặc chế độ đổi.
+func _road_go(r: RoadSim, to: Vector2, near: float = 40.0, limit: int = 600) -> void:
+	var mode := r.mode
+	for i in limit:
+		if r.mode != mode or r.pos.distance_to(to) <= near:
+			return
+		r.step(0.02, {"dir": (to - r.pos).normalized()})
+
+
+## Đi qua chợ, tới từng nút tơ và tháo.
 func _road_to_talk(r: RoadSim) -> void:
-	var idle := {}
 	r.open()
-	r.press("go")
-	for i in 80:
-		r.step(0.05, idle)
-	r.press("go")
-	for i in 40:
-		r.step(0.05, idle)
-	for k in ["knot1", "knot2", "knot0"]:
-		r.press(k)
+	_road_go(r, Vector2(1200, 160))
+	_road_go(r, RoadSim.WEB_AT)
+	for i in [1, 2, 0]:
+		_road_go(r, RoadSim.KNOTS[i], 30.0)
+		r.press("use")
 	for i in 30:
-		r.step(0.05, idle)
+		r.step(0.05, {})
 
 
 func _road_fight(r: RoadSim) -> void:
@@ -792,6 +797,7 @@ func _test_road() -> void:
 	for choice in ["call", "dare"]:
 		var r := RoadSim.new()
 		_road_to_talk(r)
+		_check(r.pos.distance_to(Vector2(479, 435)) < 1.0, "lúc đối thoại Dế Mèn lùi về chỗ thủ thế")
 		_check(r.mode == "talk" and r.page == 0 and r.enemies.size() == 3, "tháo đủ ba nút thì nhện nhảy ra đối thoại (%s)" % r.mode)
 		for i in 3:
 			r.press("next")
@@ -804,12 +810,44 @@ func _test_road() -> void:
 		_check(r.charge == (0 if choice == "call" else 50) and r.hp == 130, "%s: nộ và máu đầu trận" % choice)
 		_road_fight(r)
 		_check(r.mode == "free" and r.wave == 2, "%s: hạ băng nhện rồi tới Mụ Tơ Sắt (%s, lượt %d)" % [choice, r.mode, r.wave])
-		r.press("report")
+		r.press("use")
+		if r.target() == "":
+			_check(r.mode == "free", "%s: xa đoàn khách thì bấm không có gì xảy ra" % choice)
+		_road_go(r, r.followers[3], 60.0)
+		_check(r.target() == "report", "%s: lại gần đoàn khách thì báo tin được" % choice)
+		r.press("use")
+		_check(r.mode == "talk" and r.page == 6, "%s: báo tin" % choice)
 		r.press("next")
 		r.press("next")
-		for i in 60:
+		_check(r.mode == "cross", "%s: nhận thưởng xong thì dẫn đoàn đi" % choice)
+		var start: Vector2 = r.followers[3]
+		for i in 100:
 			r.step(0.05, {})
-		_check(r.mode == "won", "%s: báo tin xong đoàn khách đi qua" % choice)
+		_check(r.mode == "cross", "%s: đứng yên thì chưa qua được" % choice)
+		for way in [Vector2(900, 300), Vector2(1040, 200), Vector2(1200, 90)]:
+			_road_go(r, way, 25.0)
+		_check(r.mode == "won", "%s: đi hết lối trên thì xong (%s ở %s)" % [choice, r.mode, str(r.pos)])
+		_check(r.followers[3].distance_to(start) > 200.0 and r.followers[0].distance_to(r.pos) < 420.0, "%s: đoàn khách đi theo" % choice)
+
+	# Đi tự do: chỉ đi trên mặt đường, và phải đứng sát mới tháo được nút tơ.
+	var w := RoadSim.new()
+	w.open()
+	for dir in [Vector2.LEFT, Vector2.DOWN, Vector2.RIGHT, Vector2.UP]:
+		for i in 300:
+			if w.mode == "market":
+				w.step(0.02, {"dir": dir})
+		_check(w.mode != "market" or RoadSim.keep_inside(w.pos, RoadSim.MARKET_FLOOR).distance_to(w.pos) < 0.5, "không đi ra ngoài đường chợ (%s)" % str(dir))
+	for poly in [RoadSim.MARKET_FLOOR, RoadSim.SLOPE_FLOOR]:
+		var inside := Geometry2D.triangulate_polygon(PackedVector2Array(poly)).size() > 0
+		_check(inside, "đa giác mặt đường hợp lệ")
+	w.open()
+	_check(w.mode == "market" and not w.walking, "mở màn thì đứng chờ người chơi")
+	_road_go(w, Vector2(1200, 160))
+	_check(w.mode == "road" and w.pos == RoadSim.SLOPE_START, "đi hết chợ thì tới dốc")
+	_road_go(w, RoadSim.WEB_AT)
+	_check(w.mode == "trap" and w.knots.size() == 3, "tới gần mạng tơ thì thấy bẫy")
+	w.press("knot2")
+	_check(w.knots.size() == 3 and w.msg == "road_near_knot", "đứng xa thì chưa tháo được")
 
 	var lost := RoadSim.new()
 	_road_to_talk(lost)

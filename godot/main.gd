@@ -224,9 +224,13 @@ func _update_road(delta: float) -> void:
 func _road_events() -> void:
 	for e in road.events:
 		match e:
-			"click", "fight":
+			"click", "scene":
 				sfx.play("click")
-				# Hết đoạn đối thoại thì ngón đang giữ không còn tính.
+			"knot":
+				sfx.play("dew")
+			"talk", "fight":
+				sfx.play("click")
+				# Đổi giữa đi, đối thoại và đánh thì ngón đang giữ không còn tính.
 				_touches.clear()
 			"swing":
 				sfx.play("swing")
@@ -633,20 +637,16 @@ func _on_key(code: Key) -> void:
 				_choose_chapter(code - KEY_1)
 
 
-## Phím ở Lối về Chợ Lá: Enter đi tiếp, 1 2 3 tháo nút tơ, 1 2 chọn lời, J Q E R đánh.
+## Phím ở Lối về Chợ Lá: WASD hoặc mũi tên đi, E bấm bàn tay, Enter đọc tiếp, 1 2 chọn lời,
+## J Q E R đánh.
 func _road_key(code: Key) -> void:
 	var k := ""
 	var confirm := code == KEY_ENTER or code == KEY_SPACE
 	var num := int(code) - int(KEY_1)
 	match road.mode:
-		"market", "road":
-			if confirm:
-				k = "go"
-		"trap":
-			if num >= 0 and num < 3:
-				k = "knot%d" % num
-			elif confirm:
-				k = "knot"
+		"trap", "free":
+			if confirm or code == KEY_E or code == KEY_J:
+				k = "use"
 		"talk":
 			if road.page == 3:
 				if num == 0 or num == 1:
@@ -661,9 +661,6 @@ func _road_key(code: Key) -> void:
 		"pause":
 			if code == KEY_ESCAPE or confirm:
 				k = "resume"
-		"free":
-			if confirm:
-				k = "report"
 		"lost":
 			if confirm:
 				k = "retry"
