@@ -280,11 +280,10 @@ static func _cave(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hit
 	if thrown:
 		_cap(ci, font, Lang.tf("chase_thrown", [s.checkpoint]), 640, 650, 480)
 		return
-	_nest_bird(ci, s, cam)
+	_nest_bird(ci, s)
 	_cap(ci, font, Lang.tf("chase_cave", [s.level]), 208, 55, 342)
 	_cap(ci, font, Lang.tf("chase_mark", [s.checkpoint]), 985, 55, 213)
-	if s.near_mouth():
-		_bird_clock(ci, font, s)
+	_bird_clock(ci, font, s)
 	hits.append({"id": "left", "rect": Rect2(0, 130, 181, 590)})
 	hits.append({"id": "right", "rect": Rect2(181, 130, 299, 590)})
 	hits.append({"id": "jump", "rect": Rect2(480, 130, 800, 590)})
@@ -317,36 +316,24 @@ static func _ledge(ci: CanvasItem, font: Font, s: ChaseSim, i: int, py: float) -
 		DuelView._text(ci, font, str(i) if i > 0 else "·", px, py + 17.0, 15, DuelView.GOLD)
 
 
-## Lão Chả ở miệng hang: bay về từ bên phải, lượn canh khi ở nhà, rồi bay vút đi. Vạch đứt là mức
-## ló ra miệng hang: đổi màu theo Lão, Lão ở nhà thì cả phần trên vạch đỏ lên.
-static func _nest_bird(ci: CanvasItem, s: ChaseSim, cam: float) -> void:
-	var line := 564.0 - ChaseSim.MOUTH + cam
-	if line > 0.0:
-		var col := DuelView.MINT
-		if s.bird == "warn":
-			col = DuelView.GOLD
-		elif s.bird == "home":
-			col = DuelView.RED
-			ci.draw_rect(Rect2(0, 0, W, line), Color(0.75, 0.08, 0.04, 0.24))
-		for i in 24:
-			ci.draw_line(Vector2(268.0 + i * 31.5, line), Vector2(286.0 + i * 31.5, line), Color(col, 0.75), 3.0)
-	# Tổ ở ngay miệng hang: leo còn thấp thì không thấy.
-	var nest := 564.0 - (ChaseSim.TOP + 75.0) + cam
-	if nest < -150.0:
-		return
-	var hover := Vector2(640.0 + 330.0 * sin(s.t * 1.1), nest + 10.0 * sin(s.t * 3.0))
+## Lão Chả nhìn từ đáy hang: bay về từ bên phải, lượn trên đầu khi ở nhà, rồi bay vút đi.
+static func _nest_bird(ci: CanvasItem, s: ChaseSim) -> void:
+	var hover := Vector2(640.0 + 330.0 * sin(s.t * 1.1), 175.0 + 10.0 * sin(s.t * 3.0))
 	var left := cos(s.t * 1.1) < 0.0
 	var at := hover
 	match s.bird:
 		"warn":
 			var k := _ease(1.0 - s.bird_left / ChaseSim.BIRD_WARN)
-			at = Vector2(1520, nest - 135.0).lerp(hover, k)
+			at = Vector2(1520, 40).lerp(hover, k)
 			left = true
+			ci.draw_rect(Rect2(0, 0, W, H), Color(0.02, 0.02, 0.05, 0.22 * k))
+		"home":
+			ci.draw_rect(Rect2(0, 0, W, H), Color(0.55, 0.06, 0.04, 0.2))
 		"away":
 			var gone: float = ChaseSim.BIRD_AWAY[s.bird_round % ChaseSim.BIRD_AWAY.size()] - s.bird_left
 			if s.bird_round == 0 or gone > 0.6:
 				return
-			at = hover.lerp(Vector2(-260, nest - 235.0), _ease(gone / 0.6))
+			at = hover.lerp(Vector2(-260, -60), _ease(gone / 0.6))
 			left = true
 	# Ảnh chim nhìn sang phải; bay sang trái thì lật quanh đầu mỏ.
 	DuelView._set_local(ci, Transform2D(0.0, Vector2(-1.0 if left else 1.0, 1.0), 0.0, at))

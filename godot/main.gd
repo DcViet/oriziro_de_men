@@ -299,11 +299,9 @@ func _chase_events() -> void:
 			"stumble", "respawn", "break":
 				sfx.play("hit")
 			"bird_warn":
-				if chase.near_mouth():
-					sfx.play("swing")
+				sfx.play("swing")
 			"bird_home":
-				if chase.near_mouth():
-					sfx.play("smash")
+				sfx.play("smash")
 			"caught":
 				sfx.play("lost")
 				_touches.clear()

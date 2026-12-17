@@ -82,12 +82,11 @@ func _set_up(n: String) -> void:
 			c.press("jump")
 			_run(0.3, {"right": true})
 		"warn":
-			# Đứng ngay dưới miệng hang, Lão Chả đang bay về.
-			c.level = 11
-			c.highest = 11
-			c.checkpoint = 8
-			c.x = c.ledge_x(11)
-			c.y = 11.0 * ChaseSim.RISE
+			# Đứng trên bậc 2, Lão Chả đang bay về.
+			c.level = 2
+			c.highest = 2
+			c.x = c.ledge_x(2)
+			c.y = 2.0 * ChaseSim.RISE
 			c.v = 0.0
 			c.ground = true
 			c.bird = "warn"
@@ -108,14 +107,14 @@ func _set_up(n: String) -> void:
 			_run(0.02)
 		"thrown":
 			c.crumbled.fill(-1.0)
-			c.level = 11
-			c.checkpoint = 8
-			c.y = 11.0 * ChaseSim.RISE
-			c.x = c.ledge_x(11)
+			c.level = 6
+			c.checkpoint = 4
+			c.y = 6.0 * ChaseSim.RISE
+			c.x = c.ledge_x(6)
 			c.bird = "home"
 			c.bird_left = 2.0
 			c.press("jump")
-			_run(0.75)
+			_run(0.8)
 		"pause":
 			c.mode = "climb"
 			c.ground = true

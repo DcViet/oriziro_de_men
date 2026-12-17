@@ -1074,36 +1074,25 @@ func _test_cave() -> void:
 		seen.append_array(w.events)
 	_check(seen == ["bird_warn", "bird_home", "bird_gone"] and w.mode == "climb" and w.ground, "Lão đi rồi về, đứng yên thì không bị tóm (%s)" % str(seen))
 
-	# Lão ở nhà cũng không bắt được ai đang leo bên dưới, kể cả cú nhảy lên bậc sát miệng hang.
-	for from in [2, 6, 10]:
-		var low := _cave_at(from)
-		low.bird = "home"
-		low.bird_left = 5.0
-		low.press("jump")
-		for i in 60:
-			low.step(0.02, {})
-		_check(low.mode == "climb", "nhảy từ bậc %d lúc Lão ở nhà thì không sao (%s)" % [from, low.mode])
-
-	# Chui ra miệng hang lúc Lão ở nhà thì bị ném về mốc.
-	var c := _cave_at(11)
+	# Nhảy lúc Lão ở nhà thì bị ném về mốc.
+	var c := _cave_at(6)
+	c.checkpoint = 4
+	c.crumbled[6] = -1.0
 	c.bird = "home"
 	c.bird_left = 2.0
 	c.press("jump")
-	for i in 30:
-		c.step(0.02, {})
-		if c.mode == "thrown":
-			break
-	_check(c.mode == "thrown" and c.y > ChaseSim.MOUTH - 20.0, "chui ra lúc Lão ở nhà thì bị tóm (%s)" % c.mode)
+	c.step(0.02, {})
+	_check(c.mode == "thrown" and c.events.has("caught"), "nhảy lúc Lão ở nhà thì bị tóm (%s)" % c.mode)
 	for i in 120:
 		c.step(0.02, {})
-	_check(c.mode == "climb" and c.ground and c.level == 8 and c.bird == "away", "bị ném về mốc 8, Lão lại đi (%s, bậc %d, %s)" % [c.mode, c.level, c.bird])
+	_check(c.mode == "climb" and c.ground and c.level == 4 and c.bird == "away", "bị ném về mốc 4, Lão lại đi (%s, bậc %d, %s)" % [c.mode, c.level, c.bird])
 
-	# Đang chui ra đúng lúc Lão về cũng bị tóm.
-	var late := _cave_at(11)
+	# Đang ở trên không đúng lúc Lão về cũng bị tóm.
+	var late := _cave_at(4)
 	late.bird = "warn"
-	late.bird_left = 0.1
+	late.bird_left = 0.2
 	late.press("jump")
-	for i in 30:
+	for i in 20:
 		late.step(0.02, {})
-	_check(late.mode == "thrown", "chui ra trễ lúc Lão sắp về thì bị tóm (%s)" % late.mode)
+	_check(late.mode == "thrown", "nhảy trễ lúc Lão sắp về thì bị tóm (%s)" % late.mode)
 
