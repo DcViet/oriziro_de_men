@@ -27,7 +27,9 @@ godot --path godot
 
 **Lối về Chợ Lá (màn mới):** ở Gốc Đa đi tiếp sang phải. Tự điều khiển Dế Mèn (cần bên trái, hoặc WASD / mũi tên) đi qua Chợ Lá, sang Dốc Dương Xỉ, đi tới từng nút tơ và bấm bàn tay (E) để tháo bẫy, đọc thoại (Enter) rồi chọn **gọi dân chợ** (bớt một lính) hoặc **thách đấu** (50% nộ). Đánh 75 giây, điều khiển như ở võ đài: phá vòng vây nhện rồi đẩy lui Mụ Tơ Sắt. Nhện chạy thì lại chỗ đoàn khách báo tin, rồi dẫn họ (đi nối đuôi) theo lối phía trên ra khỏi dốc. Thắng lần đầu được huy chương Người mở lối và 40 XP; thua thì thử lại. Máu = 70 + 10 × cấp nhưng không dưới 130 như kit. Cốt truyện, tranh và luật theo kit của họa sĩ (Loi_Ve_Cho_La_Kit, ảnh mẫu ở [docs/reference/road](docs/reference/road/)).
 
-**Đuổi bắt (sau Chợ Lá):** thắng băng nhện rồi bấm **Đi tiếp** (đã thắng một lần thì ở chợ có nút **Đuổi bắt**). Chạy trên đường Gốc Đa qua 16 vật cản: nhảy quả gai (Space / W), giữ cúi tránh ong (S). Vấp 3 lần thì có cảnh Lão Chả sà xuống kẹp khăn, tha đi rồi thả xuống Hang Rễ Đa: leo 12 bậc bằng A / D và nhảy, mốc lưu ở bậc 4 và 8 (chỉ trong lượt đó). Có bậc trượt qua lại (2, 5, 7, 10, 11) và bậc đất đỏ đứng lên 2 giây là sụp, 3,5 giây sau mới hiện lại (3, 6, 9, 11). Lão Chả đi vắng 4 đến 6 giây rồi về nhà 2,4 đến 3 giây (đồng hồ ở giữa phía trên, có báo trước 1,3 giây): chỉ nhảy lúc Lão đi; Lão ở nhà mà Dế Mèn đang trên không thì bị tóm, ném về mốc lưu; đứng yên trên bậc thì Lão không thấy. Qua được bằng đường nào cũng mở màn chương II, Thung lũng Lúa Vàng (chưa có nhiệm vụ tiếp); lần đầu được 40 XP; bảng hướng dẫn có nút **Xem cảnh gắp** (xem rồi leo luôn, không tính thưởng). Nền đường gồm nhiều lớp trượt khác tốc độ. Theo kit Goc_Da_Parallax_Kit, ảnh mẫu ở [docs/reference/chase](docs/reference/chase/).
+**Đuổi bắt (sau Chợ Lá):** thắng băng nhện rồi bấm **Đi tiếp** (đã thắng một lần thì ở chợ có nút **Đuổi bắt**). Chạy trên đường Gốc Đa qua 16 vật cản: nhảy quả gai (Space / W), giữ cúi tránh ong (S). Vấp 3 lần thì có cảnh Lão Chả sà xuống kẹp khăn, tha đi rồi thả xuống Hang Rễ Đa: leo 12 bậc bằng A / D và nhảy, mốc lưu ở bậc 4 và 8 (chỉ trong lượt đó). Có bậc trượt qua lại (2, 5, 7, 10, 11) và bậc đất đỏ đứng lên 2 giây là sụp, 3,5 giây sau mới hiện lại (3, 6, 9, 11). Lão Chả đi vắng 4 đến 6 giây rồi về nhà 2,4 đến 3 giây (đồng hồ ở giữa phía trên, có báo trước 1,3 giây): chỉ nhảy lúc Lão đi; Lão ở nhà mà Dế Mèn đang trên không thì bị tóm, ném về mốc lưu; đứng yên trên bậc thì Lão không thấy. Qua được bằng đường nào cũng mở màn chương II, Thung lũng Lúa Vàng, rồi bấm **Đi qua cánh đồng** và tự đi (A / D) về Gốc Đa đánh trận cuối; lần đầu được 40 XP; bảng hướng dẫn có nút **Xem cảnh gắp** (xem rồi leo luôn, không tính thưởng). Nền đường gồm nhiều lớp trượt khác tốc độ. Theo kit Goc_Da_Parallax_Kit, ảnh mẫu ở [docs/reference/chase](docs/reference/chase/).
+
+**Thủ thành Gốc Đa (trận cuối):** đặt đồng minh và cây vào 12 ô để chặn 5 đợt, 81 kiến đi từ ổ kiến tới cửa hang (10 điểm cửa; kiến đỏ trừ 1, kiến giáp 2, Kiến Vương 10). Dế Mèn chém lan, Dế Chũi làm choáng, Xén Tóc đánh mạnh (đổi chỗ miễn phí); Gai dẻ 35 hạt bắn nhanh, Hoa sương 40 hạt làm chậm, Nấm lửa 55 hạt nổ lan. Chạm quân để nâng tới cấp 3, bán cây thu 70%. Bão lá đánh cả đường, hồi 15 giây; nút ×1 / ×2 đổi tốc độ; phím 1 đến 6, Space, R, P. Thông Chợ Lá được tặng Gai dẻ và Hoa sương, qua đoạn đuổi bắt được Nấm lửa (mỗi loại trồng miễn phí một lần mỗi trận). Thắng là hết truyện, nhận huy chương Vệ binh Gốc Đa và 60 XP lần đầu. Bảng hướng dẫn đuổi bắt có nút **Thủ thành Gốc Đa** để vào thẳng. Theo kit Thu_Thanh_Goc_Da_Kit, ảnh mẫu ở [docs/reference/siege](docs/reference/siege/).
 
 **Làng Dế (đi bộ):** ← → (hoặc A D) đi, Space/↑ nhảy, giữ ↓ ngồi (↓ ở chân thang thì leo), E dùng hoặc nhặt, M bản đồ, B túi đồ, J đấm, K đá (chỉ trình diễn), Esc tạm nghỉ. Trên điện thoại dùng các nút vẽ sẵn trên màn hình.
 
@@ -47,14 +49,15 @@ Bản debug có phím tắt: F1 đến F5 vào thẳng từng chương, F9 mở 
 godot --headless --path godot -s tests/test_sim.gd
 ```
 
-733 ca (cùng tests/touch_village.gd, touch_arena.gd, touch_road.gd và touch_chase.gd cho cảm ứng: giữ, trượt, kéo cần, hai ngón): vật lý nhảy, đấm đá, Làng Dế (đi bộ, nhặt, leo thang, mở rương), từng loại vật cản, luật đuổi bắt và thắng thua, bản dịch, font đủ ký tự tiếng Việt, lưu game. Có một bot chơi thử mỗi chương với nhiều seed để chắc chắn mọi chương vượt được gần như không vấp.
+817 ca (cùng tests/touch_village.gd, touch_arena.gd, touch_road.gd, touch_chase.gd và touch_siege.gd cho cảm ứng: giữ, trượt, kéo cần, hai ngón): vật lý nhảy, đấm đá, Làng Dế (đi bộ, nhặt, leo thang, mở rương), từng loại vật cản, luật đuổi bắt và thắng thua, bản dịch, font đủ ký tự tiếng Việt, lưu game. Có một bot chơi thử mỗi chương với nhiều seed để chắc chắn mọi chương vượt được gần như không vấp.
 
 ## Cấu trúc
 
 | Tệp | Vai trò |
 |---|---|
 | `godot/village_sim.gd`, `village_view.gd` | Làng Dế: tám phòng trong hang và hai khu ngoài hang đi bộ nhìn ngang, vật phẩm, thang, bản đồ chọn điểm; ảnh của họa sĩ ở `godot/art/village` |
-| `godot/chase_sim.gd`, `chase_view.gd` | Đoạn đuổi bắt và leo hang; ảnh ở `godot/art/chase` |
+| `godot/siege_sim.gd`, `siege_view.gd` | Trận thủ thành Gốc Đa; ảnh ở `godot/art/siege` |
+| `godot/chase_sim.gd`, `chase_view.gd` | Đoạn đuổi bắt, leo hang và đi qua cánh đồng; ảnh ở `godot/art/chase` |
 | `godot/road_sim.gd`, `road_view.gd` | Lối về Chợ Lá: đoạn đi, bẫy tơ, đối thoại, đánh băng nhện; ảnh của họa sĩ ở `godot/art/road`, dùng chung chiêu và nút với `duel_sim.gd`, `duel_view.gd` |
 | `godot/sim.gd` | Lõi mô phỏng một lượt chạy: nhảy, va chạm, sinh vật cản, Chị Cốc. Không đụng đồ họa |
 | `godot/chapters.gd` | Dữ liệu 5 chương: tốc độ, vật cản, bảng màu. Thêm chương mới ở đây |

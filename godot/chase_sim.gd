@@ -50,9 +50,13 @@ const BIRD_WARN := 1.3
 const THROW_GRAB := 0.45
 const THROW_TIME := 1.35
 const SUNRISE_TIME := 1.6
+## Cánh đồng: chỗ Dế Mèn bắt đầu, chỗ tới cửa Gốc Đa (hệ thế giới) và tốc độ đi.
+const FIELD_START := 200.0
+const FIELD_END := 2500.0
+const FIELD_SPEED := 270.0
 const TICK := 1.0 / 120.0
 
-## "brief", "run", "snatch", "fall", "climb", "thrown", "sunrise", "chapter".
+## "brief", "run", "snatch", "fall", "climb", "thrown", "sunrise", "chapter", "field".
 var mode := "brief"
 var paused := false
 ## Giây kể từ lúc vào chế độ hiện tại, và đồng hồ chung cho hoạt ảnh.
@@ -85,7 +89,7 @@ var practice := false
 ## Vừa vượt qua lần đầu (bên ngoài điền) để màn chương ghi XP thưởng.
 var first_win := false
 ## click, jump, land, stumble, snatch, grab, fall, checkpoint, respawn, crumble, break, bird_warn,
-## bird_home, bird_gone, caught, won, leave.
+## bird_home, bird_gone, caught, won, arrive, siege, leave.
 var events: Array[String] = []
 
 
@@ -161,11 +165,17 @@ func _bird_away() -> void:
 	bird_left = BIRD_AWAY[bird_round % BIRD_AWAY.size()]
 
 
+## Đã đi tới cửa Gốc Đa.
+func arrived() -> bool:
+	return mode == "field" and x >= FIELD_END
+
+
 func playing() -> bool:
-	return mode == "run" or mode == "climb"
+	return mode == "run" or mode == "climb" or mode == "field"
 
 
-## Nút và phím: run, watch (ở màn mở đầu), jump, pause, resume, again, leave.
+## Nút và phím: run, watch (ở màn mở đầu), jump, pause, resume, again, walk (ở màn chương), siege
+## (tới Gốc Đa, hoặc đi tắt từ màn mở đầu), leave.
 func press(k: String) -> void:
 	match k:
 		"run":
@@ -182,7 +192,7 @@ func press(k: String) -> void:
 				_change("snatch")
 				events.append("snatch")
 		"jump":
-			if playing() and ground and not paused:
+			if (mode == "run" or mode == "climb") and ground and not paused:
 				ground = false
 				duck = false
 				v = CLIMB_JUMP if mode == "climb" else RUN_JUMP
@@ -199,6 +209,17 @@ func press(k: String) -> void:
 			if mode == "chapter":
 				open()
 				events.append("click")
+		"walk":
+			if mode == "chapter":
+				x = FIELD_START
+				face = 1
+				moving = false
+				ground = true
+				_change("field")
+				events.append("click")
+		"siege":
+			if mode == "brief" or arrived():
+				events.append("siege")
 		"leave":
 			events.append("leave")
 
@@ -256,6 +277,8 @@ func _tick(dt: float, held: Dictionary) -> void:
 			_climb(dt, held)
 		"thrown":
 			_thrown(dt)
+		"field":
+			_field(dt, held)
 		"sunrise":
 			if time > SUNRISE_TIME:
 				_change("chapter")
@@ -406,6 +429,18 @@ func _thrown(dt: float) -> void:
 	_bird_away()
 	_change("climb")
 	events.append("respawn")
+
+
+## Đi ngang cánh đồng bằng hai mũi tên.
+func _field(dt: float, held: Dictionary) -> void:
+	var dir := int(bool(held.get("right", false))) - int(bool(held.get("left", false)))
+	var was := x >= FIELD_END
+	x = clampf(x + dir * dt * FIELD_SPEED, FIELD_START, FIELD_END)
+	moving = dir != 0 and x > FIELD_START and x < FIELD_END
+	if dir != 0:
+		face = dir
+	if not was and x >= FIELD_END:
+		events.append("arrive")
 
 
 func _finish() -> void:

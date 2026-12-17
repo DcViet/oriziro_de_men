@@ -3,7 +3,7 @@ extends Node2D
 ## kết quả. Luật chơi nằm trong sim.gd; vẽ nhân vật, nền và bản đồ ở art.gd và
 ## map_art.gd. File này lo đầu vào (chạm, phím), giao diện và hiệu ứng.
 
-enum Scr { MAP, INTRO, PLAY, PAUSE, END, VILLAGE, DUEL, ROAD, CHASE }
+enum Scr { MAP, INTRO, PLAY, PAUSE, END, VILLAGE, DUEL, ROAD, CHASE, SIEGE }
 
 const FIXED_DT := 1.0 / 120.0
 const END_DELAY := 1.0
@@ -58,6 +58,9 @@ var _rheld := {}
 var chase: ChaseSim
 var _chits: Array = []
 var _cheld := {}
+## Trận cuối thủ thành Gốc Đa; vùng chạm cùng hệ 1280 x 720.
+var siege: SiegeSim
+var _ghits: Array = []
 ## Cần điều khiển ở võ đài và ở Lối về Chợ Lá (-1..1).
 var _djoy := Vector2.ZERO
 ## Vùng chạm của nút mũi tên rộng thêm bấy nhiêu khi ngón tay đang trượt (hệ 1280 x 720).
@@ -89,6 +92,7 @@ func _ready() -> void:
 	duel.won.assign(save.duel_won)
 	road = RoadSim.new()
 	chase = ChaseSim.new()
+	siege = SiegeSim.new()
 	village.road_open = save.road_open
 	village.home.grass = save.grass
 	village.home.dew = save.dew
@@ -115,6 +119,10 @@ func _notification(what: int) -> void:
 			_touches.clear()
 			chase.press("pause")
 			chase.events.clear()
+		elif screen == Scr.SIEGE:
+			_touches.clear()
+			siege.press("pause")
+			siege.events.clear()
 
 
 # ------------------------------------------------------------------ vòng lặp
@@ -147,6 +155,9 @@ func _process(delta: float) -> void:
 			_update_road(delta)
 		Scr.CHASE:
 			_update_chase(delta)
+		Scr.SIEGE:
+			siege.step(minf(delta, 0.06))
+			_siege_events()
 		Scr.PLAY:
 			_update_play(delta)
 	queue_redraw()
@@ -317,6 +328,11 @@ func _chase_events() -> void:
 				_touches.clear()
 			"won":
 				_chase_won()
+			"arrive":
+				sfx.play("dew")
+				_touches.clear()
+			"siege":
+				_open_siege()
 			"leave":
 				_to_banyan()
 	chase.events.clear()
@@ -334,6 +350,92 @@ func _chase_won() -> void:
 		save.chase_done = true
 		save.xp = hm.xp
 		save.save()
+
+
+## Vào trận cuối. Cây được tặng theo hành trình: thông Chợ Lá được Gai dẻ và Hoa sương, qua đoạn
+## đuổi bắt được Nấm lửa.
+func _open_siege() -> void:
+	sfx.play("click")
+	_touches.clear()
+	var road_seed := int(save.road_open)
+	siege.open([road_seed, road_seed, int(chase.arrived() or save.chase_done)])
+	_ghits.clear()
+	screen = Scr.SIEGE
+
+
+func _siege_events() -> void:
+	for e in siege.events:
+		match e:
+			"click":
+				sfx.play("click")
+			"build", "sell":
+				sfx.play("land")
+			"upgrade", "cleared":
+				sfx.play("dew")
+			"deny", "leak":
+				sfx.play("hit")
+			"wave":
+				sfx.play("swing")
+			"storm":
+				sfx.play("smash")
+			"won":
+				_siege_won()
+			"lost":
+				sfx.play("lost")
+			"leave":
+				_to_banyan()
+	siege.events.clear()
+
+
+## Giữ được Gốc Đa lần đầu: ghi huy chương và trao XP.
+func _siege_won() -> void:
+	sfx.play("win")
+	siege.first_win = not save.siege_won
+	if siege.first_win:
+		var hm := village.home
+		hm.reward_siege()
+		hm.events.clear()
+		save.siege_won = true
+		save.xp = hm.xp
+		save.save()
+
+
+## Chạm ở trận cuối: nút trên cùng trúng điểm chạm; trượt ra ngoài mọi nút là bỏ chọn.
+func _siege_press(pos: Vector2) -> void:
+	var f := VillageView.fit(Vector2(W, H))
+	var p := (pos - (f[1] as Vector2)) / float(f[0])
+	var id := "none"
+	for i in range(_ghits.size() - 1, -1, -1):
+		if (_ghits[i]["rect"] as Rect2).has_point(p):
+			id = _ghits[i]["id"]
+			break
+	siege.press(id)
+	_siege_events()
+
+
+## Phím ở trận cuối: 1..6 chọn quân, Space gọi đợt, R tung bão, P hoặc Esc tạm dừng.
+func _siege_key(code: Key) -> void:
+	var k := ""
+	var confirm := code == KEY_ENTER or code == KEY_SPACE
+	if siege.playing():
+		if code == KEY_SPACE:
+			k = "wave"
+		elif code == KEY_R:
+			k = "storm"
+		elif code == KEY_ESCAPE or code == KEY_P:
+			k = "pause"
+		elif code >= KEY_1 and code <= KEY_6:
+			k = "card%d" % (code - KEY_1)
+	elif siege.phase == "help" or siege.phase == "pause":
+		if confirm or code == KEY_ESCAPE or code == KEY_P:
+			k = "resume"
+	elif confirm:
+		k = "again"
+	elif code == KEY_ESCAPE:
+		k = "leave"
+	if k != "":
+		siege.press(k)
+		_siege_events()
 
 
 ## Chạm ở đoạn đuổi bắt: giữ cúi và hai mũi tên là giữ, còn lại là bấm.
@@ -362,14 +464,16 @@ func _chase_key(code: Key) -> void:
 		if confirm or code == KEY_ESCAPE or code == KEY_P:
 			k = "resume"
 	elif chase.playing():
-		if code == KEY_SPACE or code == KEY_W or code == KEY_UP:
+		if chase.arrived() and confirm:
+			k = "siege"
+		elif code == KEY_SPACE or code == KEY_W or code == KEY_UP:
 			k = "jump"
 		elif code == KEY_ESCAPE or code == KEY_P:
 			k = "pause"
 	elif chase.mode == "brief" and confirm:
 		k = "run"
 	elif chase.mode == "chapter" and confirm:
-		k = "again"
+		k = "walk"
 	elif code == KEY_ESCAPE:
 		k = "leave"
 	if k != "":
@@ -742,6 +846,8 @@ func _on_key(code: Key) -> void:
 			_road_key(code)
 		Scr.CHASE:
 			_chase_key(code)
+		Scr.SIEGE:
+			_siege_key(code)
 		Scr.VILLAGE:
 			var k := ""
 			match code:
@@ -839,6 +945,8 @@ func _on_press(index: int, pos: Vector2) -> void:
 				_road_events()
 		Scr.CHASE:
 			_chase_press(index, pos)
+		Scr.SIEGE:
+			_siege_press(pos)
 		Scr.INTRO:
 			_start_run()
 		Scr.MAP:
@@ -932,6 +1040,14 @@ func _draw() -> void:
 			ChaseView.draw(self, font, chase, _cheld, _chits, Transform2D(0.0, Vector2(cf[0], cf[0]), 0.0, cf[1]))
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			_draw_letterbox(cf)
+		Scr.SIEGE:
+			var sf := VillageView.fit(Vector2(W, H))
+			draw_rect(Rect2(0, 0, W, H), Color.BLACK)
+			draw_set_transform(sf[1], 0.0, Vector2(sf[0], sf[0]))
+			_ghits.clear()
+			SiegeView.draw(self, font, siege, _ghits, Transform2D(0.0, Vector2(sf[0], sf[0]), 0.0, sf[1]))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			_draw_letterbox(sf)
 		Scr.MAP:
 			_draw_map()
 		Scr.INTRO:

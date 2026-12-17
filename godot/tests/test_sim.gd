@@ -25,6 +25,8 @@ func _init() -> void:
 	_test_duel()
 	_test_road()
 	_test_chase()
+	_test_field()
+	_test_siege()
 	print("Kiểm thử: %d ca, %d sai" % [_checks, _fails])
 	quit(1 if _fails > 0 else 0)
 
@@ -1095,4 +1097,120 @@ func _test_cave() -> void:
 	for i in 20:
 		late.step(0.02, {})
 	_check(late.mode == "thrown", "nhảy trễ lúc Lão sắp về thì bị tóm (%s)" % late.mode)
+
+
+func _test_field() -> void:
+	var c := ChaseSim.new()
+	c.open()
+	c.press("walk")
+	_check(c.mode == "brief", "chưa qua màn chương thì chưa đi cánh đồng")
+	c.mode = "chapter"
+	c.press("walk")
+	_check(c.mode == "field" and c.x == ChaseSim.FIELD_START and c.playing(), "từ màn chương đi ra cánh đồng")
+	c.press("jump")
+	_check(c.ground, "trên cánh đồng chỉ đi, không nhảy")
+	c.press("siege")
+	_check(not c.events.has("siege"), "chưa tới Gốc Đa thì chưa vào trận")
+	for i in 60:
+		c.step(1.0 / 60.0, {"left": true})
+	_check(c.x == ChaseSim.FIELD_START, "không đi lùi quá điểm đầu")
+	c.events.clear()
+	var secs := 0.0
+	var arrivals := 0
+	while secs < 30.0:
+		c.step(1.0 / 60.0, {"right": true})
+		arrivals += int(c.events.has("arrive"))
+		c.events.clear()
+		secs += 1.0 / 60.0
+	_check(c.arrived() and arrivals == 1, "đi tới Gốc Đa, báo tới nơi một lần (%d)" % arrivals)
+	c.press("siege")
+	_check(c.events.has("siege"), "tới nơi thì vào trận")
+	c.open()
+	c.events.clear()
+	c.press("siege")
+	_check(c.events.has("siege"), "màn mở đầu có lối đi tắt vào trận cuối")
+
+
+## Cách xây của kit (test.js): trồng thêm cây, mỗi đợt nâng cấp, tung bão khi đang đánh. Trả về
+## pha cuối trận.
+func _siege_play(s: SiegeSim, build: bool) -> String:
+	if build:
+		for p in [[3, 4], [6, 5], [2, 3]]:
+			s.press("card%d" % p[1])
+			s.press("spot%d" % p[0])
+	for w in range(1, 6):
+		if build and w > 1:
+			s.press("card5")
+			s.press("spot%d" % [0, 0, 8, 5, 0, 9][w])
+			for m in [4, 7, 6, 1]:
+				if s.cash < 55:
+					break
+				s.press("spot%d" % m)
+				s.press("up")
+				s.press("none")
+		s.press("none")
+		s.press("wave")
+		for j in 4500:
+			if s.phase != "fight":
+				break
+			s.step(0.02)
+			if build and j % 1000 == 450:
+				s.press("storm")
+			s.events.clear()
+		if s.phase == "loss":
+			break
+	return s.phase
+
+
+func _test_siege() -> void:
+	for n in ["fort.webp", "scout.png", "shieldAnt.png", "chief.png", "thorn.png", "dewbell.png", "spore.png"]:
+		_check(ResourceLoader.exists("res://art/siege/" + n), "có ảnh trận thủ thành %s" % n)
+	var total := 0
+	for w in SiegeSim.WAVES:
+		total += w.length()
+	_check(total == 81 and SiegeSim.WAVES.size() == 5, "5 đợt, 81 kiến (%d)" % total)
+
+	var s := SiegeSim.new()
+	s.open()
+	_check(s.phase == "plan" and s.hp == 10 and s.cash == 115, "vào trận: cửa 10, 115 hạt")
+	_check(s.slots[1]["k"] == 0 and s.slots[4]["k"] == 1 and s.slots[7]["k"] == 2, "ba đồng minh đứng sẵn")
+	s.press("card0")
+	s.press("spot0")
+	_check(s.slots[0] != null and s.slots[1] == null and s.cash == 115, "đổi chỗ đồng minh không mất hạt")
+	s.press("card3")
+	s.press("spot2")
+	_check(s.slots[2]["k"] == 3 and s.cash == 80, "trồng Gai dẻ tốn 35 hạt (còn %d)" % s.cash)
+	s.press("spot2")
+	s.press("up")
+	_check(s.slots[2]["lv"] == 2 and s.cash == 45, "nâng cấp 2 tốn 35 hạt (còn %d)" % s.cash)
+	s.press("alt")
+	_check(s.slots[2] == null and s.cash == 94, "bán cây thu 70%% số đã trả (còn %d)" % s.cash)
+	s.press("card5")
+	s.cash = 10
+	s.press("spot2")
+	_check(s.slots[2] == null and s.msg == "td_poor", "thiếu hạt thì không trồng được")
+	s.press("storm")
+	_check(s.storm_wait == 0.0, "chưa đánh thì chưa tung bão")
+	s.press("pause")
+	s.step(1.0)
+	_check(s.phase == "pause" and s.time == 0.0, "tạm dừng thì đứng yên")
+	s.press("resume")
+	_check(s.phase == "plan", "chơi tiếp")
+
+	s.open([1, 1, 1])
+	s.press("card4")
+	s.press("spot0")
+	_check(s.cash == 115 and s.stock == [1, 0, 1], "cây được tặng trồng miễn phí một lần")
+	s.press("card4")
+	s.press("spot2")
+	_check(s.cash == 75, "cây thứ hai cùng loại phải trả hạt (còn %d)" % s.cash)
+
+	s.open()
+	_check(_siege_play(s, false) == "loss" and s.hp == 0, "không xây gì thì vỡ cửa (%s, cửa %d)" % [s.phase, s.hp])
+	s.press("again")
+	_check(s.phase == "plan" and s.hp == 10 and s.wave == 0 and s.army.is_empty(), "đấu lại từ đầu")
+	_check(_siege_play(s, true) == "win", "xây đúng cách thì giữ được (%s, đợt %d, cửa %d)" % [s.phase, s.wave, s.hp])
+	print("  thủ thành: thắng còn cửa %d, hạ %d kiến, dư %d hạt" % [s.hp, s.kills, s.cash])
+	s.open([1, 1, 1])
+	_check(_siege_play(s, true) == "win", "có cây tặng cũng thắng (%s, cửa %d)" % [s.phase, s.hp])
 

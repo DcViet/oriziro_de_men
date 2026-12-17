@@ -21,6 +21,8 @@ var duel_won: Array[bool] = [false, false, false, false]
 var road_open := false
 ## Đã vượt đoạn đuổi bắt, mở chương II.
 var chase_done := false
+## Đã thắng trận thủ thành Gốc Đa (huy chương Vệ binh Gốc Đa).
+var siege_won := false
 ## Tắt khi kiểm thử để không ghi đè dữ liệu thật.
 var persist := true
 
@@ -78,6 +80,7 @@ func load_file() -> void:
 	xp = maxi(0, int(d.get("xp", 0)))
 	road_open = bool(d.get("road_open", false))
 	chase_done = bool(d.get("chase_done", false))
+	siege_won = bool(d.get("siege_won", false))
 	var dw: Variant = d.get("duel_won", [])
 	if typeof(dw) == TYPE_ARRAY:
 		for i in mini((dw as Array).size(), 4):
@@ -103,4 +106,5 @@ func save() -> void:
 		"duel_won": duel_won,
 		"road_open": road_open,
 		"chase_done": chase_done,
+		"siege_won": siege_won,
 	}))

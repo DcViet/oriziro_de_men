@@ -1,0 +1,168 @@
+extends SceneTree
+## Chơi đoạn cuối bằng sự kiện chạm giả: từ màn chương II đi qua cánh đồng, vào trận thủ thành,
+## đặt cây, nâng cấp, tung bão qua đủ 5 đợt tới khi thắng, rồi về Gốc Đa.
+##   godot --path godot --resolution 1280x720 -s tests/touch_siege.gd -- --nosave
+
+var main: Node
+var step := 0
+var t := 0.0
+var fails := 0
+var f: Array
+var xp0 := 0
+var _waited := 0.0
+var _taps: Array[String] = []
+var _wave := 1
+var _storm := 0.0
+
+
+func _initialize() -> void:
+	main = load("res://main.tscn").instantiate()
+	root.add_child(main)
+
+
+func _ok(c: bool, what: String) -> void:
+	if not c:
+		fails += 1
+		print("SAI: ", what)
+
+
+func _screen(p: Vector2) -> Vector2:
+	return p * float(f[0]) + (f[1] as Vector2)
+
+
+func _at(id: String, hits: Array) -> Vector2:
+	for i in range(hits.size() - 1, -1, -1):
+		if String(hits[i]["id"]) == id:
+			return _screen((hits[i]["rect"] as Rect2).get_center())
+	_ok(false, "không thấy nút " + id)
+	return Vector2(-1000, -1000)
+
+
+func _touch(i: int, p: Vector2, down: bool) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = i
+	e.position = p
+	e.pressed = down
+	main._input(e)
+
+
+## Chạm một nút; "none" là chạm chỗ trống trên bản đồ.
+func _tap(id: String, hits: Array) -> void:
+	_touch(1, _screen(Vector2(110, 300)) if id == "none" else _at(id, hits), true)
+	_touch(1, Vector2.ZERO, false)
+
+
+## Đợi tới khi đúng; quá hạn thì báo sai và đi tiếp.
+func _until(ready: bool, delta: float, limit: float, what: String) -> bool:
+	_waited = 0.0 if ready else _waited + delta
+	if _waited > limit:
+		_ok(false, "chờ quá lâu: " + what)
+		_waited = 0.0
+		return true
+	return ready
+
+
+func _process(delta: float) -> bool:
+	t += delta
+	f = VillageView.fit(Vector2(main.W, main.H))
+	var c: ChaseSim = main.chase
+	var s: SiegeSim = main.siege
+	var v: VillageSim = main.village
+	# Mỗi khung chạm một nút, để vùng chạm kịp vẽ lại.
+	if not _taps.is_empty():
+		if t < 0.05:
+			return false
+		t = 0.0
+		_tap(_taps.pop_front(), main._ghits)
+		return false
+	match step:
+		0:
+			if t < 0.3:
+				return false
+			main.save.persist = false
+			main.save.road_open = true
+			main.save.siege_won = false
+			xp0 = v.home.xp
+			c.open()
+			c.mode = "chapter"
+			main.screen = main.Scr.CHASE
+		1:
+			if t < 0.3:
+				return false
+			_tap("walk", main._chits)
+		2:
+			if t < 0.3:
+				return false
+			_ok(c.mode == "field", "đi ra cánh đồng (%s)" % c.mode)
+			_touch(0, _at("right", main._chits), true)
+		3:
+			if not _until(c.arrived(), delta, 20.0, "đi tới Gốc Đa (%d)" % int(c.x)):
+				return false
+			_touch(0, Vector2.ZERO, false)
+		4:
+			if t < 0.3:
+				return false
+			_tap("siege", main._chits)
+		5:
+			if t < 0.3:
+				return false
+			_ok(main.screen == main.Scr.SIEGE and s.phase == "plan", "vào trận cuối")
+			_ok(s.stock == [1, 1, 1], "được tặng đủ ba cây (%s)" % str(s.stock))
+			_tap("pause", main._ghits)
+		6:
+			if t < 0.3:
+				return false
+			_ok(s.phase == "pause", "chạm tạm dừng")
+			_tap("resume", main._ghits)
+		7:
+			if t < 0.3:
+				return false
+			_taps.assign(["card4", "spot3", "card5", "spot6", "card3", "spot2", "speed", "wave"])
+		8:
+			if t < 0.2:
+				return false
+			_ok(s.wave == 1 and s.speed == 2 and s.stock == [0, 0, 0], "đặt cây, chạy nhanh, gọi đợt 1 (%d, %d, %s)" % [s.wave, s.speed, str(s.stock)])
+		9:
+			if s.phase == "fight":
+				_storm -= delta
+				if _storm <= 0.0 and s.storm_wait <= 0.0 and s.army.size() >= 5:
+					_storm = 1.0
+					_tap("storm", main._ghits)
+				if _until(false, delta, 400.0, "giữ hết 5 đợt (đợt %d)" % s.wave):
+					quit(1)
+				return false
+			if s.phase == "plan":
+				# Nghỉ giữa hai đợt: trồng Nấm lửa, nâng cấp, gọi đợt tiếp.
+				_wave = s.wave + 1
+				var spot: int = [0, 0, 8, 5, 0, 9][_wave]
+				_taps.assign(["card5", "spot%d" % spot])
+				for m in [4, 7, 6, 1]:
+					_taps.append_array(["spot%d" % m, "up", "none"])
+				_taps.append_array(["none", "wave"])
+				return false
+		10:
+			if t < 0.3:
+				return false
+			_ok(s.phase == "win" and s.wave == 5, "thắng đủ 5 đợt (%s, đợt %d, cửa %d)" % [s.phase, s.wave, s.hp])
+			_ok(s.first_win and main.save.siege_won and v.home.xp == xp0 + 60, "thưởng 60 XP lần đầu (%d -> %d)" % [xp0, v.home.xp])
+			_tap("again", main._ghits)
+		11:
+			if t < 0.3:
+				return false
+			_ok(s.phase == "plan" and s.wave == 0 and s.hp == 10, "đấu lại từ đầu")
+			_taps.assign(["pause"])
+		12:
+			if t < 0.3:
+				return false
+			_tap("leave", main._ghits)
+		13:
+			if t < 0.3:
+				return false
+			_ok(main.screen == main.Scr.VILLAGE and v.room == "banyan", "về lại Gốc Đa")
+			print("Cảm ứng thủ thành: ", "OK" if fails == 0 else "%d SAI" % fails)
+			quit(1 if fails > 0 else 0)
+			return false
+	step += 1
+	t = 0.0
+	_waited = 0.0
+	return false
