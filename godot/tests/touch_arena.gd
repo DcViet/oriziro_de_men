@@ -69,6 +69,8 @@ func _process(delta: float) -> bool:
 		0:
 			if t > 0.5:
 				main.save.persist = false
+				main.village.home.grass = 12
+				main.village.home.dew = 12
 				main.screen = main.Scr.DUEL
 				d.level = 5
 				d.open_arena()

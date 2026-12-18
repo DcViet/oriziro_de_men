@@ -2,7 +2,7 @@ extends SceneTree
 ## Chụp các màn của võ đài: sân, chọn đối thủ, đang đấu, ba chiêu, tạm dừng, kết quả.
 ##   godot --path godot --resolution 1280x720 -s tests/shot_duel.gd -- <thư-mục-xuất> --nosave
 
-const STILL := {"ready": 0.4, "pick": 0.3, "tele": 0.3, "wind": 0.42, "wave": 0.5, "storm": 0.95, "pause": 0.3, "result": 0.4}
+const STILL := {"ready": 0.4, "pick": 0.3, "tele": 0.3, "wind": 0.42, "wave": 0.5, "storm": 0.95, "pause": 0.3, "result": 0.4, "lack": 0.4}
 
 var main: Node
 var out_dir := "."
@@ -37,6 +37,8 @@ func _set_up(n: String) -> void:
 		"ready":
 			main.save.persist = false
 			main.village.home.xp = 320
+			main.village.home.grass = 12
+			main.village.home.dew = 6
 			d.level = main.village.home.level()
 			main.screen = main.Scr.DUEL
 			d.open_arena()
@@ -64,6 +66,12 @@ func _set_up(n: String) -> void:
 			_fight(150.0)
 			d.ehp = 1
 			d.press("punch")
+		"lack":
+			main.village.home.grass = 1
+			main.village.home.dew = 0
+			d.have = [1, 0]
+			d.press("ready")
+			d.press("start")
 
 
 func _process(delta: float) -> bool:

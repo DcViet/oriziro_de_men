@@ -111,6 +111,8 @@ func _process(delta: float) -> bool:
 			main.save.persist = false
 			main.save.road_open = false
 			v.enter("banyan", 1225.0)
+			v.home.grass = 10
+			v.home.dew = 10
 			main.screen = main.Scr.VILLAGE
 		1:
 			for h in main._vhits:

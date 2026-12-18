@@ -87,6 +87,13 @@ const TEXT := {
 	"h_dew": ["Hứng sương", "Catch dew"],
 	"h_out": ["Ra ngoài", "Go outside"],
 	"h_full_grass": ["Kho cỏ đã đầy.", "The grass store is full."],
+	"cost_fmt": ["Tốn %d cỏ non, %d giọt sương", "Costs %d grass, %d dew"],
+	"v_lack_road": ["Đi Chợ Lá cần %d cỏ, %d sương. Về hang nạp thêm nhé!", "The Chợ Lá trip needs %d grass, %d dew. Refill at the burrow!"],
+	"have_fmt": ["Đang có %d cỏ, %d sương", "You have %d grass, %d dew"],
+	"cost_short": ["-%d cỏ  -%d sương", "-%d grass  -%d dew"],
+	"lack_grass": ["Thiếu cỏ non: cần %d, đang có %d. Về hang hái thêm nhé!", "Not enough grass: need %d, have %d. Gather more at the burrow!"],
+	"lack_dew": ["Thiếu giọt sương: cần %d, đang có %d. Về hang hứng thêm nhé!", "Not enough dew: need %d, have %d. Collect more at the burrow!"],
+	"lack_both": ["Thiếu cỏ non và giọt sương: cần %d cỏ, %d sương. Về hang nạp thêm nhé!", "Not enough grass and dew: need %d grass, %d dew. Refill at the burrow!"],
 	"h_duel": ["Thách đấu %s", "Challenge %s"],
 	"h_cave": ["Vào hang", "Enter the burrow"],
 	"h_adventure": ["Đi phiêu lưu", "Go adventuring"],
@@ -307,3 +314,18 @@ static func t(key: String) -> String:
 
 static func tf(key: String, args: Array) -> String:
 	return t(key) % args
+
+
+## Câu báo thiếu cỏ, sương. kind là kết quả của HomeSim.lack; cost là [cỏ, sương] cần; have_* là đang có.
+static func lack_text(kind: String, cost: Array, have_grass: int, have_dew: int) -> String:
+	match kind:
+		"grass":
+			return tf("lack_grass", [cost[0], have_grass])
+		"dew":
+			return tf("lack_dew", [cost[1], have_dew])
+	return tf("lack_both", [cost[0], cost[1]])
+
+
+## "Tốn 2 cỏ non, 1 giọt sương".
+static func cost_text(cost: Array) -> String:
+	return tf("cost_fmt", [cost[0], cost[1]])

@@ -199,9 +199,20 @@ func _fight_held() -> Dictionary:
 	}
 
 
+## Cất kho cỏ, sương, XP vào file lưu khi có đổi.
+func _save_stock() -> void:
+	var hm := village.home
+	if hm.grass != save.grass or hm.dew != save.dew or hm.xp != save.xp:
+		save.grass = hm.grass
+		save.dew = hm.dew
+		save.xp = hm.xp
+		save.save()
+
+
 func _update_duel(delta: float) -> void:
 	_dheld = _fight_held()
 	duel.level = village.home.level()
+	duel.have = [village.home.grass, village.home.dew]
 	duel.step(minf(delta, 0.06), _dheld)
 	_duel_events()
 
@@ -209,8 +220,16 @@ func _update_duel(delta: float) -> void:
 func _duel_events() -> void:
 	for e in duel.events:
 		match e:
-			"click", "fight":
+			"click":
 				sfx.play("click")
+			"fight":
+				sfx.play("click")
+				# Vào trận là trả cỏ, sương; thắng hay thua cũng không hoàn lại.
+				village.home.pay(duel.paid)
+				village.home.events.clear()
+				_save_stock()
+			"lack":
+				sfx.play("hit")
 			"swing":
 				sfx.play("swing")
 			"hit", "hurt":
@@ -1040,6 +1059,16 @@ func _on_button(id: String) -> void:
 			sfx.enabled = save.sound
 			save.save()
 		"start", "retry":
+			# Mỗi lượt chạy tốn cỏ, sương trả trước; thiếu thì ở lại, về hang nạp.
+			var hm := village.home
+			var cost := HomeSim.run_cost(chapter)
+			if not hm.pay(cost):
+				toast = Lang.lack_text(hm.lack(cost), cost, hm.grass, hm.dew)
+				toast_time = 3.2
+				sfx.play("hit")
+				return
+			hm.events.clear()
+			_save_stock()
 			_start_run()
 		"back", "map":
 			screen = Scr.MAP
@@ -1146,6 +1175,18 @@ func _draw() -> void:
 			_draw_run()
 			draw_rect(Rect2(0, 0, W, H), Color(0.08, 0.04, 0.02, 0.6))
 			_draw_end()
+	if screen in [Scr.MAP, Scr.INTRO, Scr.PAUSE, Scr.END]:
+		_draw_toast()
+
+
+## Dòng báo ngắn giữa màn hình (chương bị khóa, thiếu cỏ, sương để chạy).
+func _draw_toast() -> void:
+	if toast_time <= 0.0:
+		return
+	var a := minf(toast_time, 0.4) / 0.4
+	var w := minf(W - 24.0, font.get_string_size(toast, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 40.0)
+	draw_rect(Rect2(W * 0.5 - w * 0.5, H - 128.0, w, 44.0), Color(0.1, 0.05, 0.02, 0.9 * a))
+	_ctext(W * 0.5, H - 98.0, toast, 22, Color(1, 0.95, 0.8, a))
 
 
 ## Che phần ảnh tràn ra ngoài khung 1280 x 720 (cảnh cuộn, nhân vật bay ra ngoài).
@@ -1220,11 +1261,6 @@ func _draw_map() -> void:
 		_ctext(W * 0.5, H - 22.0, Lang.t("studio"), 17, Color("f0cc92"), 5)
 		_draw_corner_buttons()
 		_button(Rect2(14.0, 14.0, 168.0, 44.0), Lang.t("h_home"), "home")
-		if toast_time > 0.0:
-			var a := minf(toast_time, 0.4) / 0.4
-			var w := font.get_string_size(toast, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x + 40.0
-			draw_rect(Rect2(W * 0.5 - w * 0.5, H * 0.5 - 20.0, w, 44.0), Color(0.1, 0.05, 0.02, 0.85 * a))
-			_ctext(W * 0.5, H * 0.5 + 10.0, toast, 24, Color(1, 0.95, 0.8, a))
 
 
 func _draw_traveler() -> void:
@@ -1262,6 +1298,12 @@ func _draw_intro() -> void:
 	for key in ["how_jump", "how_duck", "how_attack", "how_keys"]:
 		_text(Vector2(r.position.x + 40.0, y), Lang.t(key), 17, Color("7a5a3a"))
 		y += 24.0
+	# Chi phí lượt chạy và kho hiện có (đỏ khi không đủ).
+	var hm := village.home
+	var cost := HomeSim.run_cost(chapter)
+	var lack_col := Color("c4452e") if not hm.can_pay(cost) else Color("7a5a3a")
+	_ctext(r.end.x - 140.0, r.position.y + 40.0, Lang.cost_text(cost), 17, lack_col)
+	_ctext(r.end.x - 140.0, r.position.y + 62.0, Lang.tf("have_fmt", [hm.grass, hm.dew]), 15, Color("8a6a4a"))
 	var bw := 220.0
 	_button(Rect2(W * 0.5 - bw * 0.5, r.end.y - 64.0, bw, 48.0), Lang.t("tap_to_run"), "start", true)
 	_button(Rect2(r.position.x + 14.0, r.position.y + 14.0, 96.0, 40.0), "<", "back")

@@ -333,7 +333,12 @@ func step(dt: float, held: Dictionary) -> void:
 				x = clampf(x, 38.0, 1242.0)
 				walk = 0.0
 				if to == "road":
-					events.append("road")
+					# Đi Chợ Lá tốn hành trang: thiếu thì ở lại Gốc Đa, về hang hái thêm.
+					if home.pay(HomeSim.ROAD_COST):
+						events.append("road")
+						_pull_home()
+					else:
+						tell("v_lack_road", [HomeSim.ROAD_COST[0], HomeSim.ROAD_COST[1]])
 			else:
 				enter(String(cur()[dir]), 70.0 if v > 0 else 1210.0)
 				events.append("room")

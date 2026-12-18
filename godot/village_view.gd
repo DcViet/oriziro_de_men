@@ -98,8 +98,10 @@ static func _button(ci: CanvasItem, hits: Array, held: Dictionary, id: String, c
 static func message(s: VillageSim) -> String:
 	var a := s.msg_args
 	match s.msg:
-		"v_start", "v_need_all", "v_far":
+		"v_start", "v_need_all", "v_far", "h_full_grass", "h_full_dew":
 			return Lang.t(s.msg)
+		"v_lack_road":
+			return Lang.tf("v_lack_road", [a[0], a[1]])
 		"v_have":
 			return Lang.tf("v_have", [Lang.t("item_%s" % a[0]).to_lower()])
 		"v_got":
@@ -317,6 +319,9 @@ static func _hud(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hi
 		else:
 			what = Lang.t({"grass": "h_grass", "dew": "h_dew", "exit": "h_out", "cave": "h_cave", "adventure": "h_adventure", "read": "h_read"}[spot])
 		hint = Lang.tf("v_take", [what])
+		if spot.begins_with("duel"):
+			var c := HomeSim.duel_cost(int(spot.substr(4)))
+			hint += "  (" + Lang.tf("cost_short", [c[0], c[1]]) + ")"
 	elif s.item_visible() and s.near_item():
 		hint = Lang.tf("v_take", [Lang.t("item_%s" % r["item"])])
 	if hint != "" and s.climb == 0:

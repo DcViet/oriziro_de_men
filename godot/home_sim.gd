@@ -7,6 +7,7 @@ extends RefCounted
 ##   Hái cỏ mất 1 giây, được 2 cỏ, 2 XP. Hứng sương mất 2 giây, được 1 sương, 3 XP.
 ##   Mỗi kho chứa Progress.capacity(cấp). Kho đầy thì không làm tiếp loại đó.
 ##   Sương nhặt được khi chạy cũng vào kho (xem reward_run).
+##   Đấu võ đài, chạy chương và đi Chợ Lá đều tiêu hao cỏ, sương (xem duel_cost, run_cost, ROAD_COST).
 
 const GRASS_TIME := 1.0
 const DEW_TIME := 2.0
@@ -31,6 +32,46 @@ var pop_age := -1.0
 var now := 0.0
 ## Sự kiện của bước vừa chạy: start, grass, dew, full, level.
 var events: Array[String] = []
+
+
+## Chi phí mỗi lần ra khỏi hang, dạng [cỏ, sương]. Trả trước khi bắt đầu, thua hay bỏ giữa chừng
+## cũng không hoàn lại; muốn đi tiếp phải về hang hái cỏ, hứng sương. Mức nào cũng nhỏ hơn sức chứa
+## ở cấp 1 (11), nên kho đầy luôn đủ cho mọi lượt.
+const ROAD_COST := [4, 2]
+
+
+## Một trận ở võ đài với đối thủ i: 2 cỏ, 1 sương cho đối thủ đầu, mỗi bậc thêm 1 cỏ, 1 sương.
+static func duel_cost(i: int) -> Array:
+	return [2 + i, 1 + i]
+
+
+## Một lượt chạy chương ch: 2 cỏ, 1 sương ở chương đầu; cỏ tăng 1 mỗi chương, sương tăng 1 mỗi hai chương.
+static func run_cost(ch: int) -> Array:
+	return [2 + ch, 1 + ch / 2]
+
+
+## Đủ cỏ và sương để trả chưa.
+func can_pay(cost: Array) -> bool:
+	return grass >= int(cost[0]) and dew >= int(cost[1])
+
+
+## Thiếu gì: "" (đủ), "grass", "dew" hoặc "both".
+func lack(cost: Array) -> String:
+	var g := grass < int(cost[0])
+	var d := dew < int(cost[1])
+	if g and d:
+		return "both"
+	return "grass" if g else ("dew" if d else "")
+
+
+## Trả chi phí. Không đủ thì không trừ gì, trả false.
+func pay(cost: Array) -> bool:
+	if not can_pay(cost):
+		return false
+	grass -= int(cost[0])
+	dew -= int(cost[1])
+	events.append("spend")
+	return true
 
 
 func level() -> int:

@@ -22,6 +22,7 @@ func _init() -> void:
 	_test_demen_frames()
 	_test_village()
 	_test_home()
+	_test_costs()
 	_test_duel()
 	_test_road()
 	_test_chase()
@@ -587,6 +588,75 @@ func _test_home() -> void:
 		_check(ResourceLoader.exists("res://art/ui/%s.png" % n), "có icon %s" % n)
 
 
+## Đấu, chạy chương và đi Chợ Lá tiêu hao cỏ, sương; thiếu thì không đi, phải về hang nạp.
+func _test_costs() -> void:
+	# Bảng chi phí: tăng dần theo đối thủ và chương, luôn vừa kho đầy ở cấp 1.
+	var cap1 := Progress.capacity(1)
+	for i in 4:
+		var c := HomeSim.duel_cost(i)
+		_check(int(c[0]) >= 1 and int(c[1]) >= 1 and int(c[0]) <= cap1 and int(c[1]) <= cap1, "chi phí đấu đối thủ %d nằm trong sức chứa kho (%s)" % [i, str(c)])
+		if i > 0:
+			_check(int(c[0]) > int(HomeSim.duel_cost(i - 1)[0]) and int(c[1]) > int(HomeSim.duel_cost(i - 1)[1]), "đối thủ %d tốn nhiều hơn đối thủ trước" % i)
+		_check(int(c[0]) < int(DuelSim.loot(i)[0]) and int(c[1]) < int(DuelSim.loot(i)[1]), "thắng đối thủ %d vẫn lời hơn chi phí vào trận" % i)
+	for ch in Chapters.count():
+		var c := HomeSim.run_cost(ch)
+		_check(int(c[0]) >= 1 and int(c[1]) >= 1 and int(c[0]) <= cap1 and int(c[1]) <= cap1, "chi phí chạy chương %d nằm trong sức chứa kho (%s)" % [ch + 1, str(c)])
+	_check(int(HomeSim.ROAD_COST[0]) <= cap1 and int(HomeSim.ROAD_COST[1]) <= cap1, "chi phí đi Chợ Lá nằm trong sức chứa kho")
+
+	# Trả phí: đủ thì trừ, thiếu thì không trừ gì.
+	var h := HomeSim.new()
+	h.grass = 3
+	h.dew = 1
+	_check(h.can_pay([3, 1]) and not h.can_pay([4, 1]) and not h.can_pay([3, 2]), "đủ hay thiếu tính đúng")
+	_check(h.lack([4, 1]) == "grass" and h.lack([3, 2]) == "dew" and h.lack([4, 2]) == "both" and h.lack([3, 1]) == "", "báo đúng thiếu gì")
+	_check(not h.pay([4, 1]) and h.grass == 3 and h.dew == 1, "thiếu thì không trừ gì")
+	_check(h.pay([2, 1]) and h.grass == 1 and h.dew == 0 and h.events.has("spend"), "đủ thì trừ cỏ, sương")
+	_check(not h.pay([1, 1]) and h.grass == 1 and h.dew == 0, "kho không bao giờ âm")
+
+	# Võ đài: thiếu thì không vào trận, đủ thì trả trước.
+	var d := DuelSim.new()
+	d.sel = 1
+	d.have = [0, 0]
+	d.press("start")
+	_check(d.page == "ready" and d.events.has("lack") and not d.events.has("fight") and d.warn == "both" and d.warn_left > 0.0, "kho rỗng thì không vào trận")
+	d.have = [HomeSim.duel_cost(1)[0], 0]
+	d.press("start")
+	_check(d.page == "ready" and d.warn == "dew", "thiếu sương thì báo thiếu sương")
+	d.have = [20, 20]
+	d.press("start")
+	var want := HomeSim.duel_cost(1)
+	_check(d.page == "fight" and d.events.has("fight") and d.paid == want and d.have == [20 - int(want[0]), 20 - int(want[1])], "đủ thì vào trận và trả trước (%s)" % str(d.paid))
+	_check(d.warn == "", "vào trận thì xóa báo thiếu")
+
+	# Gốc Đa: thiếu thì không sang Chợ Lá, đủ thì trả phí đúng một lần.
+	var v := VillageSim.new()
+	v.enter("banyan", 1230.0)
+	v.home.grass = 1
+	v.home.dew = 1
+	var went := false
+	for i in 30:
+		v.step(1.0 / 60.0, {"right": true})
+		went = went or v.events.has("road")
+	_check(not went and v.room == "banyan" and v.msg == "v_lack_road" and v.home.grass == 1 and v.home.dew == 1, "thiếu hành trang thì ở lại Gốc Đa, kho giữ nguyên")
+	v.home.grass = 6
+	v.home.dew = 3
+	went = false
+	for i in 30:
+		v.step(1.0 / 60.0, {"right": true})
+		went = went or v.events.has("road")
+		if went:
+			break
+	_check(went and v.home.grass == 6 - int(HomeSim.ROAD_COST[0]) and v.home.dew == 3 - int(HomeSim.ROAD_COST[1]), "đủ hành trang thì sang Chợ Lá và trả phí (cỏ %d, sương %d)" % [v.home.grass, v.home.dew])
+
+	# Chữ báo thiếu có đủ hai thứ tiếng và không lỗi định dạng.
+	for lang_i in Lang.CODES.size():
+		Lang.current = lang_i
+		for kind in ["grass", "dew", "both"]:
+			_check(Lang.lack_text(kind, [3, 2], 1, 0) != "", "có câu báo thiếu %s (%s)" % [kind, Lang.CODES[lang_i]])
+		_check(Lang.cost_text([2, 1]) != "" and Lang.tf("cost_short", [2, 1]) != "" and Lang.tf("have_fmt", [1, 2]) != "", "có chữ chi phí (%s)" % Lang.CODES[lang_i])
+	Lang.current = 0
+
+
 func _test_duel() -> void:
 	for n in ["arena", "anim0", "anim1", "anim2", "anim3", "r0", "r1", "r2", "r3", "i0", "i1", "i3"]:
 		_check(ResourceLoader.exists("res://art/duel/%s.webp" % n), "có ảnh võ đài %s" % n)
@@ -786,6 +856,8 @@ func _test_road() -> void:
 	# Gốc Đa: đi hết mép phải thì sang Chợ Lá.
 	var v := VillageSim.new()
 	v.enter("banyan", 1200.0)
+	v.home.grass = 10
+	v.home.dew = 10
 	var seen := false
 	for i in 30:
 		v.step(1.0 / 60.0, {"right": true})

@@ -179,8 +179,31 @@ static func draw(ci: CanvasItem, font: Font, d: DuelSim, held: Dictionary, hits:
 	elif d.page == "ready":
 		_controls(ci, font, d.cd, d.charge, d.energy, held, hits)
 		_ready(ci, font, hits)
+		_cost_note(ci, font, d, 204.0, true)
 	else:
 		_panel(ci, font, d, hits)
+		if d.page in ["help", "result"]:
+			_cost_note(ci, font, d, 516.0 if d.page == "result" else 496.0, false)
+	_lack_warn(ci, font, d)
+
+
+## Chi phí trận sắp vào, đỏ khi kho không đủ.
+static func _cost_note(ci: CanvasItem, font: Font, d: DuelSim, y: float, pill: bool) -> void:
+	var c := HomeSim.duel_cost(d.sel)
+	var short := int(d.have[0]) < int(c[0]) or int(d.have[1]) < int(c[1])
+	if pill:
+		_rect(ci, 640, y, 420, 38, 17, NAVY)
+	_text(ci, font, Lang.cost_text(c), 640, y, 19, Color("ff8c7a") if short else GOLD)
+
+
+## Báo thiếu cỏ, sương sau khi bấm vào trận mà kho không đủ.
+static func _lack_warn(ci: CanvasItem, font: Font, d: DuelSim) -> void:
+	if d.warn_left <= 0.0 or d.page == "fight":
+		return
+	var s := Lang.lack_text(d.warn, HomeSim.duel_cost(d.sel), int(d.have[0]), int(d.have[1]))
+	var w := minf(1100.0, maxf(420.0, _font(font).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 48.0))
+	_rect(ci, 640, 332, w, 48, 20, Color("8f281c"))
+	_text(ci, font, s, 640, 332, 20)
 
 
 static func _fight_extras(ci: CanvasItem, font: Font, d: DuelSim, hits: Array) -> void:
@@ -452,7 +475,9 @@ static func _pick(ci: CanvasItem, font: Font, d: DuelSim, hits: Array) -> void:
 		_text(ci, font, Lang.t("duel_n%d" % i), x, 424, 24)
 		_text(ci, font, Lang.tf("duel_card", [DuelSim.LEVELS[i], DuelSim.VITAL[i]]), x, 461, 17, GOLD)
 		var dk := DuelSim.difficulty_of(i, d.level)
-		_text(ci, font, Lang.t(dk), x, 491, 18, MINT if dk in ["duel_easy", "duel_fair"] else RED)
+		_text(ci, font, Lang.t(dk), x, 485, 18, MINT if dk in ["duel_easy", "duel_fair"] else RED)
+		var cc := HomeSim.duel_cost(i)
+		_text(ci, font, Lang.tf("cost_short", [cc[0], cc[1]]), x, 506, 15, IVORY)
 		if d.won[i]:
 			VillageView.ico(ci, "medal", Vector2(x + 68.0, 254.0), 44.0)
 		hits.append({"id": "r%d" % i, "rect": Rect2(x - 97.0, 224, 194, 296)})

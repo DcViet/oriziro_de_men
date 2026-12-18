@@ -67,7 +67,14 @@ var msg_until := 0.0
 var earn: Array = [0, 0, false]
 ## Kho sau khi nhận thưởng: cỏ, sương, sức chứa, phần thực nhận (do bên ngoài điền).
 var stock := {"grass": 0, "dew": 0, "cap": 0, "got_grass": 0, "got_dew": 0}
-## click, fight, swing, hit, hurt, win, lose, home (cho âm thanh và chuyển màn).
+## Cỏ, sương đang có trong kho ([cỏ, sương]); bên ngoài nạp lại mỗi khung hình. Mặc định dư dả cho kiểm thử.
+var have: Array = [999, 999]
+## Chi phí trận vừa vào ([cỏ, sương]) để bên ngoài trừ khỏi kho khi nhận sự kiện "fight".
+var paid: Array = [0, 0]
+## Thiếu gì khi bấm vào trận ("grass", "dew", "both") và thời gian còn hiện báo.
+var warn := ""
+var warn_left := 0.0
+## click, fight, lack, swing, hit, hurt, win, lose, home (cho âm thanh và chuyển màn).
 var events: Array[String] = []
 
 
@@ -149,6 +156,18 @@ func press(k: String) -> void:
 			_reset(k)
 			events.append("click")
 		"start":
+			# Mỗi trận tốn cỏ, sương trả trước (xem HomeSim.duel_cost). Thiếu thì ở lại sân, không vào trận.
+			var c := HomeSim.duel_cost(sel)
+			var short_g := int(have[0]) < int(c[0])
+			var short_d := int(have[1]) < int(c[1])
+			if short_g or short_d:
+				warn = "both" if short_g and short_d else ("grass" if short_g else "dew")
+				warn_left = 3.0
+				events.append("lack")
+				return
+			have = [int(have[0]) - int(c[0]), int(have[1]) - int(c[1])]
+			warn = ""
+			paid = c
 			_reset("fight")
 			events.append("fight")
 		"pause":
@@ -234,6 +253,7 @@ func _limit(p: Vector2) -> Vector2:
 ## Một bước mô phỏng. held: dir (Vector2 từ cần hoặc phím), punch, guard.
 func step(dt: float, held: Dictionary) -> void:
 	events.clear()
+	warn_left = maxf(0.0, warn_left - dt)
 	if page == "ready":
 		t += dt
 	if page != "fight":
