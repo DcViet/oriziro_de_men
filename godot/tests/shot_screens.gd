@@ -41,11 +41,11 @@ func _process(delta: float) -> bool:
 				main.save.stars[0] = 3
 				main.save.stars[1] = 2
 				main.save.stars[2] = 1
-				v.enter("home", 520.0)
+				v.enter("meadow", 225.0)
 				v.mode = ""
 				_go(1)
 		1:
-			_shot("01_hang_cua_toi")
+			_shot("01_doi_co")
 			v.x = v.spot_x("grass")
 			v.press("hand")
 			_go(2, 0.5)

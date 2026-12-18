@@ -156,7 +156,7 @@ static func hero_at(ci: CanvasItem, id: String, i: int, x: float, y: float, shad
 ## Đồ mẫu bày trong các phòng chưa có tranh riêng: [ảnh, x, cỡ, lật]. Đồ đứng ở mép sau của sàn.
 const DECOR := {
 	"home": [["chair", 340, 170, false], ["lamp", 1085, 160, false]],
-	"tea": [["chair", 380, 190, false], ["tea", 560, 180, false], ["chair", 740, 190, true], ["vase", 920, 170, false]],
+	"tea": [["chair", 380, 190, false], ["tea", 560, 180, false], ["chair", 740, 190, true], ["vase", 1090, 170, false]],
 	"bedroom": [["vase", 340, 150, false], ["lamp", 790, 150, false], ["chair", 960, 190, true]],
 	"study": [["chair", 400, 190, false], ["book", 640, 130, false], ["vase", 830, 160, false], ["lamp", 970, 170, false]],
 	"pantry": [["rice", 320, 150, false], ["rice", 440, 140, false], ["lamp", 1040, 150, false]],
@@ -197,7 +197,7 @@ static func _mark(ci: CanvasItem, font: Font, s: VillageSim, x: float, y: float)
 	_text(ci, font, "!", Vector2(x, my), 25)
 
 
-## Chỗ tương tác: cỏ, sương trong hang; cửa hang; đối thủ và biển chỉ đường ngoài hang.
+## Chỗ tương tác ngoài hang: bụi cỏ, lá hứng sương, cửa hang, đối thủ và biển chỉ đường.
 static func _spots(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 	_road_sign(ci, font, s)
 	var fl: float = s.cur()["floor"]
@@ -260,8 +260,6 @@ static func _rival(ci: CanvasItem, font: Font, s: VillageSim, i: int, x: float, 
 
 ## Thanh tiến độ khi đang hái, và số "+n" bay lên sau khi nhận.
 static func _home_effects(ci: CanvasItem, font: Font, s: VillageSim) -> void:
-	if s.room != "home":
-		return
 	var h := s.home
 	if h.busy != "":
 		var r := Rect2(s.x - 48.0, float(s.cur()["floor"]) - 214.0 * HERO_W / BASE_W, 96.0, 14.0)

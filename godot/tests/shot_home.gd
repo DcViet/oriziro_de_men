@@ -1,5 +1,5 @@
 extends SceneTree
-## Chụp Hang của tôi trong Làng Dế: đứng yên, đang hái cỏ, huy hiệu.
+## Chụp chỗ hái cỏ, hứng sương ở Đồi cỏ: đứng yên, đang hái cỏ, huy hiệu.
 ##   godot --path godot --resolution 1280x720 -s tests/shot_home.gd -- <thư-mục-xuất>
 
 var main: Node
@@ -32,9 +32,9 @@ func _process(delta: float) -> bool:
 				main.save.stars[0] = 3
 				main.save.stars[1] = 2
 				main.save.stars[2] = 1
-				v.x = 520.0
+				v.enter("meadow", 225.0)
 				_shot("h0_idle")
-				v.x = 600.0
+				v.x = v.spot_x("grass")
 				v.press("hand")
 				step = 1
 				t = 0.0
@@ -45,7 +45,7 @@ func _process(delta: float) -> bool:
 				t = 0.0
 		2:
 			if t > 0.8:
-				v.x = 860.0
+				v.x = v.spot_x("dew")
 				_shot("h2_after")
 				v.press("badges")
 				step = 3

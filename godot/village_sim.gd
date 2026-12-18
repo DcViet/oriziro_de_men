@@ -16,19 +16,20 @@ const EDGE_GAP := 100.0
 
 ## Các phòng ta thêm ngoài bốn phòng của bộ asset. Phòng chưa có tranh dùng nền trống tạm
 ## ("plain", dựng từ nền phòng nhạc) và đồ mẫu, chờ họa sĩ vẽ.
-## spots: chỗ bấm bàn tay; x theo hệ 1280 x 720. grass/dew là nguồn cỏ và sương, exit ra khỏi hang,
-## cave vào hang, duelN đối thủ thứ N ngoài hang, adventure đi phiêu lưu, read xem huy hiệu.
+## spots: chỗ bấm bàn tay; x theo hệ 1280 x 720. grass/dew là nguồn cỏ và sương (ở Đồi cỏ, ngoài hang),
+## exit ra khỏi hang, cave vào hang, duelN đối thủ thứ N ngoài hang, adventure đi phiêu lưu, read xem huy hiệu.
 ##
 ## Cách bày (có kiểm thử ở test_sim, `_test_spots`): hai chỗ tương tác cách nhau ít nhất MIN_GAP; chỗ đặt cách
-## mép phòng ít nhất EDGE_GAP; đứng ở chỗ vừa tới (qua cửa, qua phòng) không chạm sẵn chỗ nào, nên không bấm
-## nhầm. Ngoài hang xếp từ trái sang phải theo thứ tự dùng: cửa hang, đối thủ dễ, đối thủ khó; ở Gốc Đa là biển
-## đi phiêu lưu ngay lối vào, rồi hai đối thủ, rồi lối sang Chợ Lá.
+## mép phòng ít nhất EDGE_GAP; đứng ở chỗ vừa tới (qua cửa, qua phòng, chọn trên bản đồ) không chạm sẵn chỗ nào,
+## nên không bấm nhầm. Ngoài hang xếp từ trái sang phải theo thứ tự dùng: ở Đồi cỏ là cửa hang, hái cỏ, hứng
+## sương, đối thủ dễ, đối thủ khó (nạp hành trang rồi mới đấu); ở Gốc Đa là biển đi phiêu lưu ngay lối vào,
+## rồi hai đối thủ, rồi lối sang Chợ Lá. Trong hang chỉ còn nghỉ ngơi, nhặt đồ và đọc sách.
 ## left/right rỗng nghĩa là vách, đi tới đó thì dừng; "road" là lối sang màn Lối về Chợ Lá.
 const EXTRA_ROOMS := {
 	"home": {"name": "Hang của tôi", "floor": 494, "pin": [135, 250], "item": "", "label": "", "x": 0,
 		"left": "", "right": "music", "bg": "plain",
-		"spots": [{"id": "exit", "x": 150}, {"id": "grass", "x": 560}, {"id": "dew", "x": 880}]},
-	"tea": {"name": "Phòng trà", "floor": 494, "pin": [728, 292], "item": "", "label": "", "x": 0,
+		"spots": [{"id": "exit", "x": 150}]},
+	"tea": {"name": "Phòng trà", "floor": 494, "pin": [728, 292], "item": "dew", "label": "Giọt sương", "x": 900,
 		"left": "workshop", "right": "bedroom", "bg": "plain"},
 	"bedroom": {"name": "Phòng ngủ", "floor": 494, "pin": [1127, 405], "item": "", "label": "", "x": 0,
 		"left": "tea", "right": "study", "bg": "plain"},
@@ -44,11 +45,16 @@ const EXTRA_ROOMS := {
 const LINKS := {
 	"music": {"left": "home"},
 	"workshop": {"right": "tea"},
-	"meadow": {"left": "", "right": "banyan", "spots": [{"id": "cave", "x": 120}, {"id": "duel0", "x": 430}, {"id": "duel1", "x": 1040}]},
+	# Đồi cỏ chật chỗ (năm chỗ bấm), nên giọt sương nhặt dời sang Phòng trà.
+	"meadow": {"left": "", "right": "banyan", "item": "", "label": "", "spots": [{"id": "cave", "x": 100}, {"id": "grass", "x": 350},
+		{"id": "dew", "x": 570}, {"id": "duel0", "x": 790}, {"id": "duel1", "x": 1010}]},
 	"cellar": {"left": "pantry", "right": ""},
 }
 ## Cửa hang: chỗ đứng sau khi đi qua.
-const DOORS := {"exit": ["meadow", 300.0], "cave": ["home", 340.0]}
+const DOORS := {"exit": ["meadow", 225.0], "cave": ["home", 340.0]}
+## Chỗ đứng khi chọn phòng trên bản đồ (mặc định 350), với phòng mà 350 đang nằm trong tầm với một chỗ bấm.
+const ENTRY := {"meadow": 225.0, "banyan": 405.0}
+const ENTRY_DEFAULT := 350.0
 
 static var _cache: Dictionary = {}
 
@@ -243,7 +249,7 @@ func use() -> void:
 func press(k: String) -> void:
 	if mode != "":
 		if k.begins_with("go-"):
-			enter(k.substr(3))
+			enter(k.substr(3), float(ENTRY.get(k.substr(3), ENTRY_DEFAULT)))
 			events.append("room")
 		elif k == "restart":
 			won = false

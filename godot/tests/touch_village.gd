@@ -90,7 +90,9 @@ func _process(delta: float) -> bool:
 		5:
 			if t > 1.6:
 				v.action = ""
-				v.x = 600.0
+				# Hái cỏ, hứng sương ở Đồi cỏ (ngoài hang).
+				v.enter("meadow")
+				v.x = v.spot_x("grass")
 				_touch(3, _at("hand"), true)
 				_touch(3, Vector2.ZERO, false)
 				step = 6
@@ -103,7 +105,7 @@ func _process(delta: float) -> bool:
 		7:
 			if t > 1.2:
 				_ok(v.home.grass == 2, "hái xong được 2 cỏ (cỏ %d, busy %s, x %.0f)" % [v.home.grass, v.home.busy, v.x])
-				v.x = 860.0
+				v.x = v.spot_x("dew")
 				step = 8
 				t = 0.0
 		8:

@@ -538,20 +538,19 @@ func _test_home() -> void:
 	h.reward_run(99, 0)
 	_check(h.dew == cap_before, "kho sương không vượt sức chứa (có %d, chứa %d)" % [h.dew, cap_before])
 
-	# Phòng nhà trong làng: đi tới chỗ hái, bấm E, ngồi hái rồi nhận cỏ; kho đầy thì từ chối.
+	# Hái cỏ, hứng sương ở Đồi cỏ (ngoài hang): trong hang không còn chỗ hái; ra cửa, đi tới chỗ hái, bấm E, ngồi hái rồi nhận cỏ.
 	var v := VillageSim.new()
-	var gx := 0.0
-	var dx := 0.0
-	var ex := 0.0
 	for sp in v.spots():
-		match String(sp["id"]):
-			"grass":
-				gx = float(sp["x"])
-			"dew":
-				dx = float(sp["x"])
-			"exit":
-				ex = float(sp["x"])
-	v.x = 400.0
+		_check(not String(sp["id"]) in ["grass", "dew"], "trong hang không còn chỗ hái cỏ, hứng sương")
+	var ex := v.spot_x("exit")
+	v.x = ex
+	v.press("hand")
+	_check(v.room == "meadow" and v.events.has("room"), "đứng ở cửa ra bấm E thì ra đồi cỏ")
+	_check(v.spot_near() == "", "vừa ra đồi cỏ không đứng sẵn chỗ nào")
+	var gx := v.spot_x("grass")
+	var dx := v.spot_x("dew")
+	_check(gx > 0.0 and dx > gx and v.spot_x("duel0") > dx, "đồi cỏ: cửa hang, hái cỏ, hứng sương, rồi mới tới đối thủ")
+	v.x = 225.0
 	v.press("hand")
 	_check(v.msg == "v_far" and v.home.busy == "", "xa chỗ hái thì không hái được")
 	v.x = gx
@@ -571,9 +570,6 @@ func _test_home() -> void:
 	v.x = gx
 	v.press("hand")
 	_check(v.msg == "h_full_grass" and v.home.busy == "", "kho đầy thì báo đầy")
-	v.x = ex
-	v.press("hand")
-	_check(v.room == "meadow" and v.events.has("room"), "đứng ở cửa ra bấm E thì ra đồi cỏ")
 	v.x = v.spot_x("cave")
 	v.press("hand")
 	_check(v.room == "home", "đứng ở cửa hang bấm E thì vào lại hang")
@@ -609,7 +605,9 @@ func _test_spots() -> void:
 	for door in VillageSim.DOORS:
 		(arrive[String(VillageSim.DOORS[door][0])] as Array).append(float(VillageSim.DOORS[door][1]))
 	(arrive["banyan"] as Array).append(1100.0)
-	(arrive["home"] as Array).append(350.0)
+	# Chọn phòng trên bản đồ (và nút Hang): chỗ đứng theo ENTRY, mặc định 350.
+	for id in rooms:
+		(arrive[id] as Array).append(float(VillageSim.ENTRY.get(id, VillageSim.ENTRY_DEFAULT)))
 	var count := 0
 	for id in rooms:
 		var spots: Array = (rooms[id] as Dictionary).get("spots", [])
@@ -622,6 +620,18 @@ func _test_spots() -> void:
 			for ax in arrive[id]:
 				_check(absf(float(ax) - x) > reach, "%s: vừa tới x %.0f không chạm sẵn chỗ %s" % [id, ax, spots[i]["id"]])
 	_check(count == 10, "có 10 chỗ tương tác (%d)" % count)
+	# Hái cỏ, hứng sương nằm ở Đồi cỏ (ngoài hang); vật nhặt không đè lên chỗ bấm nào trong cùng phòng.
+	var has_gather := {}
+	for id in rooms:
+		var rm: Dictionary = rooms[id]
+		for sp in rm.get("spots", []):
+			if String(sp["id"]) in ["grass", "dew"]:
+				has_gather[String(sp["id"])] = id
+		if String(rm.get("item", "")) != "":
+			for sp in rm.get("spots", []):
+				_check(absf(float(rm["x"]) - float(sp["x"])) >= VillageSim.MIN_GAP, "%s: vật nhặt cách chỗ %s" % [id, sp["id"]])
+	_check(has_gather.get("grass", "") == "meadow" and has_gather.get("dew", "") == "meadow", "hái cỏ và hứng sương đều ở Đồi cỏ (%s)" % str(has_gather))
+	_check(String((rooms["tea"] as Dictionary)["item"]) == "dew" and String((rooms["meadow"] as Dictionary)["item"]) == "", "giọt sương nhặt nằm ở Phòng trà")
 	# Chỉ có một rương thật (ở Hầm đèn), phòng khác không bày rương giả.
 	var chests := 0
 	for id in rooms:
