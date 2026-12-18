@@ -157,8 +157,8 @@ static func hero_at(ci: CanvasItem, id: String, i: int, x: float, y: float, shad
 const DECOR := {
 	"home": [["chair", 340, 170, false], ["lamp", 1085, 160, false]],
 	"tea": [["chair", 380, 190, false], ["tea", 560, 180, false], ["chair", 740, 190, true], ["vase", 920, 170, false]],
-	"bedroom": [["vase", 340, 150, false], ["lamp", 790, 150, false], ["chest", 950, 170, false]],
-	"study": [["chair", 400, 190, false], ["book", 640, 130, false], ["chest", 830, 160, false], ["lamp", 970, 170, false]],
+	"bedroom": [["vase", 340, 150, false], ["lamp", 790, 150, false], ["chair", 960, 190, true]],
+	"study": [["chair", 400, 190, false], ["book", 640, 130, false], ["vase", 830, 160, false], ["lamp", 970, 170, false]],
 	"pantry": [["rice", 320, 150, false], ["rice", 440, 140, false], ["lamp", 1040, 150, false]],
 }
 ## Phần đáy của hình trong ô 362 (tỉ lệ theo chiều cao), để đặt đồ chạm sàn.

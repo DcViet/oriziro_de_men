@@ -10,11 +10,19 @@ extends RefCounted
 
 const MANIFEST := "res://art/village/manifest.json"
 const NEED := 3
+## Khoảng cách tối thiểu giữa hai chỗ tương tác cùng phòng, và từ chỗ tương tác tới mép phòng (theo x).
+const MIN_GAP := 200.0
+const EDGE_GAP := 100.0
 
 ## Các phòng ta thêm ngoài bốn phòng của bộ asset. Phòng chưa có tranh dùng nền trống tạm
 ## ("plain", dựng từ nền phòng nhạc) và đồ mẫu, chờ họa sĩ vẽ.
 ## spots: chỗ bấm bàn tay; x theo hệ 1280 x 720. grass/dew là nguồn cỏ và sương, exit ra khỏi hang,
 ## cave vào hang, duelN đối thủ thứ N ngoài hang, adventure đi phiêu lưu, read xem huy hiệu.
+##
+## Cách bày (có kiểm thử ở test_sim, `_test_spots`): hai chỗ tương tác cách nhau ít nhất MIN_GAP; chỗ đặt cách
+## mép phòng ít nhất EDGE_GAP; đứng ở chỗ vừa tới (qua cửa, qua phòng) không chạm sẵn chỗ nào, nên không bấm
+## nhầm. Ngoài hang xếp từ trái sang phải theo thứ tự dùng: cửa hang, đối thủ dễ, đối thủ khó; ở Gốc Đa là biển
+## đi phiêu lưu ngay lối vào, rồi hai đối thủ, rồi lối sang Chợ Lá.
 ## left/right rỗng nghĩa là vách, đi tới đó thì dừng; "road" là lối sang màn Lối về Chợ Lá.
 const EXTRA_ROOMS := {
 	"home": {"name": "Hang của tôi", "floor": 494, "pin": [135, 250], "item": "", "label": "", "x": 0,
@@ -30,7 +38,7 @@ const EXTRA_ROOMS := {
 		"left": "", "right": "cellar", "bg": "plain"},
 	"banyan": {"name": "Gốc Đa", "floor": 500, "pin": [1150, 170], "item": "", "label": "", "x": 0,
 		"left": "meadow", "right": "road", "bg": "banyan",
-		"spots": [{"id": "duel2", "x": 420}, {"id": "duel3", "x": 830}, {"id": "adventure", "x": 625}]},
+		"spots": [{"id": "adventure", "x": 250}, {"id": "duel2", "x": 560}, {"id": "duel3", "x": 900}]},
 }
 ## Đổi lối đi của bốn phòng gốc: đồi cỏ nằm ngoài hang, chỉ vào hang qua cửa hang.
 const LINKS := {
@@ -40,7 +48,7 @@ const LINKS := {
 	"cellar": {"left": "pantry", "right": ""},
 }
 ## Cửa hang: chỗ đứng sau khi đi qua.
-const DOORS := {"exit": ["meadow", 200.0], "cave": ["home", 220.0]}
+const DOORS := {"exit": ["meadow", 300.0], "cave": ["home", 340.0]}
 
 static var _cache: Dictionary = {}
 

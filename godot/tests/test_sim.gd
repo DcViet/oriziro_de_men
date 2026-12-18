@@ -23,6 +23,7 @@ func _init() -> void:
 	_test_village()
 	_test_home()
 	_test_costs()
+	_test_spots()
 	_test_duel()
 	_test_road()
 	_test_chase()
@@ -586,6 +587,50 @@ func _test_home() -> void:
 	_check(v.mode == "", "đóng bảng huy hiệu")
 	for n in ["grass", "drop", "basket", "medal", "leaf", "bottle"]:
 		_check(ResourceLoader.exists("res://art/ui/%s.png" % n), "có icon %s" % n)
+
+
+## Bố cục chỗ tương tác: đủ xa nhau, cách mép phòng, và chỗ vừa tới không chạm sẵn chỗ nào (khỏi bấm nhầm).
+func _test_spots() -> void:
+	var v := VillageSim.new()
+	var reach := float(v.cfg["reach"])
+	var rooms := v.rooms()
+	# Chỗ đứng khi vừa tới mỗi phòng: qua phòng bên cạnh (mép trái 70, mép phải 1210), qua cửa hang, về từ Chợ Lá, nút Hang trên bản đồ.
+	var arrive := {}
+	for id in rooms:
+		arrive[id] = []
+	for id in rooms:
+		var r: Dictionary = rooms[id]
+		var right := String(r.get("right", ""))
+		var left := String(r.get("left", ""))
+		if right != "" and rooms.has(right):
+			(arrive[right] as Array).append(70.0)
+		if left != "" and rooms.has(left):
+			(arrive[left] as Array).append(1210.0)
+	for door in VillageSim.DOORS:
+		(arrive[String(VillageSim.DOORS[door][0])] as Array).append(float(VillageSim.DOORS[door][1]))
+	(arrive["banyan"] as Array).append(1100.0)
+	(arrive["home"] as Array).append(350.0)
+	var count := 0
+	for id in rooms:
+		var spots: Array = (rooms[id] as Dictionary).get("spots", [])
+		for i in spots.size():
+			var x := float(spots[i]["x"])
+			count += 1
+			_check(x >= VillageSim.EDGE_GAP and x <= 1280.0 - VillageSim.EDGE_GAP, "%s: chỗ %s cách mép phòng (x %.0f)" % [id, spots[i]["id"], x])
+			for j in range(i + 1, spots.size()):
+				_check(absf(x - float(spots[j]["x"])) >= VillageSim.MIN_GAP, "%s: %s và %s đủ xa nhau" % [id, spots[i]["id"], spots[j]["id"]])
+			for ax in arrive[id]:
+				_check(absf(float(ax) - x) > reach, "%s: vừa tới x %.0f không chạm sẵn chỗ %s" % [id, ax, spots[i]["id"]])
+	_check(count == 10, "có 10 chỗ tương tác (%d)" % count)
+	# Chỉ có một rương thật (ở Hầm đèn), phòng khác không bày rương giả.
+	var chests := 0
+	for id in rooms:
+		if String((rooms[id] as Dictionary).get("item", "")) == "chest":
+			chests += 1
+	_check(chests == 1, "chỉ một rương thật")
+	for room in VillageView.DECOR:
+		for it in VillageView.DECOR[room]:
+			_check(String(it[0]) != "chest", "%s: không bày rương giả" % room)
 
 
 ## Đấu, chạy chương và đi Chợ Lá tiêu hao cỏ, sương; thiếu thì không đi, phải về hang nạp.

@@ -40,7 +40,8 @@ Lúc game đang tải hiện tranh Thung lũng Lúa Vàng bản đầu (`godot/a
 **Làng Dế (đi bộ):** ← → (hoặc A D) đi, Space/↑ nhảy, giữ ↓ ngồi (↓ ở chân thang thì leo), E dùng hoặc nhặt, M bản đồ, B túi đồ, J đấm, K đá (chỉ trình diễn), Esc tạm nghỉ. Trên điện thoại dùng các nút vẽ sẵn trên màn hình.
 
 - **Trong hang:** Hang của tôi → Phòng nhạc → Xưởng may → Phòng trà → Phòng ngủ → Phòng đọc; Hầm đèn (leo thang từ phòng nhạc) → Kho thức ăn (bày đúng số cỏ, sương đang có).
-- **Ngoài hang:** Đồi cỏ → Gốc Đa → Chợ Lá (đi quá mép phải); biển "Đi phiêu lưu" ở giữa Gốc Đa (và nút trên bản đồ làng) dẫn tới các chương chạy.
+- **Ngoài hang:** Đồi cỏ → Gốc Đa → Chợ Lá (đi quá mép phải). Xếp từ trái sang phải theo thứ tự dùng: ở Đồi cỏ là cửa hang (120), Dế đồng (430), Dế chũi (1040); ở Gốc Đa là biển "Đi phiêu lưu" ngay lối vào (250), Bọ ngựa (560), Xén tóc (900), rồi lối sang Chợ Lá. Nút bản đồ trên màn hình cũng dẫn tới các chương chạy.
+- **Luật bố cục chỗ tương tác** (có kiểm thử): hai chỗ cùng phòng cách nhau ít nhất 200 px, cách mép phòng ít nhất 100 px; chỗ đứng khi vừa qua cửa hay vừa sang phòng không chạm sẵn chỗ nào (nên không bấm nhầm quay ra); đồ trang trí không giả làm đồ tương tác (chỉ một rương thật, ở Hầm đèn). Hằng số ở `godot/village_sim.gd` (`EXTRA_ROOMS`, `DOORS`, `MIN_GAP`, `EDGE_GAP`).
 - Nhặt sáo (phòng nhạc), cuộn chỉ (xưởng may), giọt sương (đồi cỏ), rồi xuống hầm đèn mở rương.
 
 Các phòng mới dùng **nền trống tạm** (`art/village/bg/plain.webp`, dựng bằng `tools/art/make_plain_room.gd`) và đồ mẫu, chờ họa sĩ vẽ.
@@ -55,7 +56,7 @@ Bản debug có phím tắt: F1 đến F5 vào thẳng từng chương, F9 mở 
 godot --headless --path godot -s tests/test_sim.gd
 ```
 
-884 ca (cùng tests/touch_village.gd, touch_arena.gd, touch_road.gd, touch_chase.gd và touch_siege.gd cho cảm ứng: giữ, trượt, kéo cần, hai ngón): vật lý nhảy, đấm đá, Làng Dế (đi bộ, nhặt, leo thang, mở rương), từng loại vật cản, luật đuổi bắt và thắng thua, bản dịch, font đủ ký tự tiếng Việt, lưu game. Có một bot chơi thử mỗi chương với nhiều seed để chắc chắn mọi chương vượt được gần như không vấp.
+943 ca (cùng tests/touch_village.gd, touch_arena.gd, touch_road.gd, touch_chase.gd và touch_siege.gd cho cảm ứng: giữ, trượt, kéo cần, hai ngón): vật lý nhảy, đấm đá, Làng Dế (đi bộ, nhặt, leo thang, mở rương), từng loại vật cản, luật đuổi bắt và thắng thua, bản dịch, font đủ ký tự tiếng Việt, lưu game. Có một bot chơi thử mỗi chương với nhiều seed để chắc chắn mọi chương vượt được gần như không vấp.
 
 ## Cấu trúc
 

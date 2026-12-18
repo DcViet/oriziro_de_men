@@ -1076,7 +1076,7 @@ func _on_button(id: String) -> void:
 			screen = Scr.VILLAGE
 		"home":
 			village.mode = ""
-			village.enter("home", 500.0)
+			village.enter("home", 350.0)
 			screen = Scr.VILLAGE
 		"pause":
 			screen = Scr.PAUSE
