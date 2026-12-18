@@ -139,8 +139,18 @@ static func draw(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hi
 	_hud(ci, font, s, held, hits)
 
 
+## Cỡ vẽ ô đứng nghỉ V4 (ô 512, cao khoảng 465 kể cả râu) cho cân với dáng đi trong hang.
+const IDLE_SCALE := 0.46
+
+
 static func _hero(ci: CanvasItem, s: VillageSim) -> void:
 	var pose := s.hero_pose()
+	if String(pose[0]).begins_with("sit_") and s.home.busy == "" and s.action == "" and s.climb == 0:
+		# Đứng yên thì dùng chuyển động đứng nghỉ (thở, ngẩng đầu, chống hông); ngồi hái hay bấm xuống vẫn dáng ngồi.
+		var fl := float(s.cur()["floor"])
+		Art.ellipse(ci, Vector2(s.x, fl), 55.0 * HERO_W / BASE_W, 8.0 * HERO_W / BASE_W, Color(0.31, 0.14, 0.04, 0.33), 0.0, 24)
+		Clip.draw(ci, ChaseView.tex("idle.png"), "idle", Clip.at_time("idle", s.now / 1000.0), Vector2(s.x, fl), IDLE_SCALE, s.dir == "left")
+		return
 	hero_at(ci, pose[0], pose[1], s.x, pose[2], s.climb == 0, float(s.cur()["floor"]))
 
 

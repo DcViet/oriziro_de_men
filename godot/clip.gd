@@ -7,6 +7,10 @@ class_name Clip
 const CELL := 512.0
 ## cols: số cột của atlas; pivot: điểm neo trong ô; fps: nhịp xem mẫu; seq: thứ tự phát các ô.
 const CLIPS := {
+	# V4: đứng nghỉ (chu kỳ 5 giây có nhịp nghỉ, ngẩng đầu, chống hông), hạ và đứng lên khi cúi (dip), chạy cúi (low).
+	"idle": {"cols": 3, "pivot": Vector2(256, 464), "fps": 6.0, "seq": [0, 0, 1, 2, 2, 1, 0, 0, 1, 2, 3, 4, 4, 3, 2, 1, 0, 0, 1, 2, 3, 4, 5, 5, 5, 5, 4, 3, 2, 1]},
+	"low": {"cols": 3, "pivot": Vector2(256, 464), "fps": 18.0, "seq": [0, 1, 4, 5, 3, 2]},
+	"dip": {"cols": 2, "pivot": Vector2(256, 464), "fps": 20.0, "seq": [0, 1]},
 	"sprint": {"cols": 4, "pivot": Vector2(256, 464), "fps": 16.0, "seq": [0, 1, 2, 3, 4, 5, 6, 7]},
 	"wing": {"cols": 3, "pivot": Vector2(498, 256), "fps": 24.0, "seq": [0, 1, 2, 3, 4, 5, 4, 3, 2, 1]},
 	"march0": {"cols": 4, "pivot": Vector2(256, 464), "fps": 10.0, "seq": [0, 1, 2, 3]},

@@ -85,6 +85,9 @@ var crumbled: Array[float] = []
 ## Chỗ bị tóm, để cảnh ném kéo Dế Mèn từ đó về mốc lưu.
 var thrown_from := Vector2.ZERO
 var duck := false
+## Cúi liên tục bao lâu, và đã thả cúi bao lâu (giây; để vẽ hạ người, đứng lên).
+var duck_t := 0.0
+var rise_t := 9.0
 var moving := false
 ## Vào từ nút "xem cảnh gắp" ở màn mở đầu: tới đỉnh không tính thưởng.
 var practice := false
@@ -119,6 +122,8 @@ func _reset() -> void:
 	ground = true
 	face = 1
 	duck = false
+	duck_t = 0.0
+	rise_t = 9.0
 	moving = false
 	practice = false
 	first_win = false
@@ -296,7 +301,13 @@ func _tick(dt: float, held: Dictionary) -> void:
 
 func _run(dt: float, held: Dictionary) -> void:
 	d += dt * (390.0 + 183.0 * d / FINISH)
+	var was_duck := duck
 	duck = ground and bool(held.get("down", false))
+	if duck:
+		duck_t += dt
+	else:
+		duck_t = 0.0
+		rise_t = 0.0 if was_duck else rise_t + dt
 	if not ground:
 		v -= RUN_GRAVITY * dt
 		y += v * dt

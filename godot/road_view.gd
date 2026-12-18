@@ -329,7 +329,11 @@ static func _hero(ci: CanvasItem, r: RoadSim) -> void:
 		var moving := r.walking and (r.strolling() or r.mode in ["live", "pause"])
 		var p := DuelSim.stance(r.guard, r.action if fighting else -1, r.action_ms, r.combo, moving, r.t)
 		var f := int(p[1])
-		ci.draw_texture_rect_region(VillageView.tex("hero/%s.webp" % p[0]), Rect2(-115, -221.0 + 2.0 * sin(r.t * 4.0), 230, 230), Rect2(320.0 * float(f % 3), 320.0 * float(f / 3), 320, 320))
+		if not fighting and not moving:
+			# Ở chợ, lúc hội thoại: đứng nghỉ (idle V4) thay cho thế đấm.
+			Clip.draw(ci, ChaseView.tex("idle.png"), "idle", Clip.at_time("idle", r.elapsed), Vector2.ZERO, 0.46)
+		else:
+			ci.draw_texture_rect_region(VillageView.tex("hero/%s.webp" % p[0]), Rect2(-115, -221.0 + 2.0 * sin(r.t * 4.0), 230, 230), Rect2(320.0 * float(f % 3), 320.0 * float(f / 3), 320, 320))
 	DuelView._set_local(ci, Transform2D.IDENTITY)
 	if r.guard:
 		DuelView._ellipse(ci, u.x, u.y - 73.0, 67, 90, Color("5addff35"), Color("c3ffff"), 3.0)

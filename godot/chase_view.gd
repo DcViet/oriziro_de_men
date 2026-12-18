@@ -29,6 +29,13 @@ const SPRINT_SCALE := 0.375
 const WASP_SCALE := 0.345
 ## Quãng đường (điểm ảnh) cho một vòng chân tám ô: 8 ô mỗi 20 điểm ảnh, khoảng 15,5 ô mỗi giây ở tốc độ 310.
 const SPRINT_STRIDE := 160.0
+## Đứng nghỉ cao khoảng 465 điểm ảnh gốc (kể cả râu), nhỏ hơn một chút để cân với dáng chạy.
+const IDLE_SCALE := 0.35
+## Hạ người 85 ms, đứng lên 115 ms; chạy cúi đổi ô mỗi 24 đơn vị đường; ong cách dưới 300 thì khỏi hạ người.
+const DIP_DOWN := 0.085
+const DIP_UP := 0.115
+const LOW_STRIDE := 24.0
+const WASP_NEAR := 300.0
 
 static var _cache := {}
 
@@ -116,19 +123,7 @@ static func _road(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hit
 	# Lão Chả bay phía sau, mỗi lần vấp lại sát hơn.
 	var tip := 309.0 + mini(2, s.miss) * 37.0 + sin(s.t * 4.0) * 8.0
 	_bird(ci, s, tip, 336.0 + sin(s.t * 5.0) * 19.0, 284.0)
-	var pose := "walk"
-	var frame := int(floor(s.d / 34.0)) % 6
-	var sprint := s.ground and not s.duck
-	if not s.ground:
-		pose = "jump"
-		frame = 1 if s.v > 400.0 else (2 if s.v > 0.0 else (3 if s.v > -460.0 else 4))
-	elif s.duck:
-		pose = "sit"
-		frame = 4
-	if sprint:
-		_sprint(ci, Vector2(ChaseSim.HERO_X, GROUND_Y - s.y), s.d / SPRINT_STRIDE)
-	else:
-		_runner(ci, Vector2(ChaseSim.HERO_X, GROUND_Y - s.y), 163.0, pose, frame)
+	_hero_run(ci, s, Vector2(ChaseSim.HERO_X, GROUND_Y - s.y), brief)
 	if s.flash > 0.0:
 		ci.draw_rect(Rect2(0, 0, W, H), Color(0.92, 0.26, 0.04, s.flash * 0.38))
 		_cap(ci, font, Lang.t("chase_trip"), 406, 249, 170)
@@ -270,12 +265,15 @@ static func _cave(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hit
 	if thrown:
 		_throw(ci, s, hero)
 	else:
-		var frame := 0
-		if not s.ground:
-			frame = 2 if s.v > 0.0 else 4
-		elif s.moving:
-			frame = int(floor(s.t * 10.0)) % 6
-		_runner(ci, hero, 116.0, "walk" if s.ground else "jump", frame, s.face)
+		if s.ground and not s.moving:
+			_idle(ci, hero, IDLE_SCALE * 0.72, s.t, s.face)
+		else:
+			var frame := 0
+			if not s.ground:
+				frame = 2 if s.v > 0.0 else 4
+			elif s.moving:
+				frame = int(floor(s.t * 10.0)) % 6
+			_runner(ci, hero, 116.0, "walk" if s.ground else "jump", frame, s.face)
 	if falling:
 		# Lão Chả nhả khăn rồi bay đi.
 		var away := Vector2(570.0 - 300.0 * s.time, 150.0 - 420.0 * s.time)
@@ -405,7 +403,10 @@ static func _field(ci: CanvasItem, font: Font, s: ChaseSim) -> void:
 	ci.draw_texture_rect_region(a, Rect2(-cam * 0.1, -75.0, 1470.0, 555.0), Rect2(0, 0, a.get_width(), a.get_height() * 0.665))
 	_band(ci, "field.webp", 0.32, 0.79, 0.665, 0.74, 479.0, 54.0, 650.0, cam)
 	_band(ci, "field.webp", 0.0, 1.0, 0.74, 1.0, 532.0, 188.0, 1230.0, cam * NEAR)
-	_runner(ci, Vector2(s.x - cam, 510.0), 160.0, "walk", int(floor(s.t * 10.0)) % 6 if s.moving else 0, s.face)
+	if s.moving:
+		_runner(ci, Vector2(s.x - cam, 510.0), 160.0, "walk", int(floor(s.t * 10.0)) % 6, s.face)
+	else:
+		_idle(ci, Vector2(s.x - cam, 510.0), IDLE_SCALE, s.t, s.face)
 	DuelView._rect(ci, 243, 57, 412, 78, 24)
 	DuelView._text(ci, font, Lang.t("field_name"), 64, 40, 22, DuelView.IVORY, -1)
 	var done := (s.x - ChaseSim.FIELD_START) / (ChaseSim.FIELD_END - ChaseSim.FIELD_START)
@@ -431,6 +432,36 @@ static func _sprite(ci: CanvasItem, file: String, x: float, y: float, w: float) 
 static func _bird(ci: CanvasItem, s: ChaseSim, tip: float, y: float, w: float) -> void:
 	# Atlas wing: mỏ ở điểm neo, cả thân dài khoảng 463 điểm ảnh gốc (kit cũ: 727 / 744 bề rộng ô).
 	Clip.draw(ci, tex("wing.png"), "wing", Clip.at_time("wing", s.t), Vector2(tip, y), w * 0.977 / 463.0)
+
+
+## Dế Mèn trên đường chạy: chờ ở màn giới thiệu thì đứng nghỉ (idle); nhảy dùng ảnh cũ; giữ cúi thì hạ người
+## (dip, 85 ms) rồi chạy cúi (low, đổi ô theo quãng đường); thả cúi thì đứng lên (dip, 115 ms) rồi chạy thẳng.
+## Ong đã ở sát khi vừa bấm cúi thì vào thẳng thế thấp, khỏi chờ hạ người.
+static func _hero_run(ci: CanvasItem, s: ChaseSim, at: Vector2, brief: bool) -> void:
+	if brief:
+		_idle(ci, at, IDLE_SCALE, s.t)
+	elif not s.ground:
+		var frame := 1 if s.v > 400.0 else (2 if s.v > 0.0 else (3 if s.v > -460.0 else 4))
+		_runner(ci, at, 163.0, "jump", frame)
+	elif s.duck:
+		if s.duck_t < DIP_DOWN and not _wasp_close(s):
+			Clip.draw(ci, tex("dip.png"), "dip", mini(1, int(s.duck_t / DIP_DOWN * 2.0)), at, SPRINT_SCALE)
+		else:
+			Clip.draw(ci, tex("low.png"), "low", Clip.at_phase("low", s.d / LOW_STRIDE / 6.0), at, SPRINT_SCALE)
+	elif s.rise_t < DIP_UP:
+		Clip.draw(ci, tex("dip.png"), "dip", 1 - mini(1, int(s.rise_t / DIP_UP * 2.0)), at, SPRINT_SCALE)
+	else:
+		_sprint(ci, at, s.d / SPRINT_STRIDE)
+
+
+static func _wasp_close(s: ChaseSim) -> bool:
+	var i := s.next_obstacle()
+	return i >= 0 and ChaseSim.is_high(i) and ChaseSim.obstacle_x(i) - s.d < WASP_NEAR
+
+
+## Dế Mèn đứng nghỉ (idle V4, quay mặt phải; dir -1 thì lật), chân ở `at`.
+static func _idle(ci: CanvasItem, at: Vector2, scale: float, t: float, dir: int = 1) -> void:
+	Clip.draw(ci, tex("idle.png"), "idle", Clip.at_time("idle", t), at, scale, dir < 0)
 
 
 ## Dế Mèn chạy bằng atlas sprint; `phase` tính theo quãng đường (một vòng chân = 1,0).

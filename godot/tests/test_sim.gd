@@ -588,8 +588,8 @@ func _test_home() -> void:
 
 ## Atlas chuyển động V3 (Clip): có file, đúng kích cỡ ô, chuỗi ô hợp lệ, chạy theo quãng đường và theo giờ.
 func _test_clips() -> void:
-	var files := {"sprint": "chase", "wing": "chase", "buzz": "chase", "crawl0": "road", "crawl1": "road", "march0": "siege", "march1": "siege", "march2": "siege"}
-	_check(Clip.CLIPS.size() == files.size(), "đủ tám bộ chuyển động")
+	var files := {"sprint": "chase", "wing": "chase", "buzz": "chase", "crawl0": "road", "crawl1": "road", "march0": "siege", "march1": "siege", "march2": "siege", "idle": "chase", "low": "chase", "dip": "chase"}
+	_check(Clip.CLIPS.size() == files.size(), "đủ mười một bộ chuyển động")
 	for id in files:
 		var c: Dictionary = Clip.CLIPS[id]
 		var path := "res://art/%s/%s.png" % [files[id], id]
@@ -608,6 +608,17 @@ func _test_clips() -> void:
 		_check(Clip.at_phase(id, (n - 0.5) / n) == int(c["seq"][n - 1]), "%s: cuối vòng là ô cuối" % id)
 		_check(Clip.at_time(id, float(n) / float(c["fps"])) == int(c["seq"][0]), "%s: hết một vòng quay lại ô đầu" % id)
 		_check(Clip.at_phase(id, -0.25) >= 0, "%s: pha âm vẫn hợp lệ" % id)
+	# Đồng hồ cúi ở đường chạy: giữ cúi thì duck_t tăng, thả thì rise_t về 0 rồi tăng, nhảy thì không cúi.
+	var cs := ChaseSim.new()
+	cs.open()
+	cs.press("run")
+	for i in 10:
+		cs.step(0.02, {"down": true})
+	_check(cs.duck and absf(cs.duck_t - 0.2) < 0.001 and cs.rise_t > 1.0, "giữ cúi 0,2 giây (duck_t %.3f)" % cs.duck_t)
+	cs.step(0.02, {})
+	_check(not cs.duck and cs.duck_t == 0.0 and cs.rise_t < 0.03, "thả cúi thì rise_t về gần 0 (%.3f)" % cs.rise_t)
+	cs.step(0.1, {})
+	_check(cs.rise_t > 0.1 and cs.rise_t < 0.13, "rise_t tăng sau khi đứng lên (%.3f)" % cs.rise_t)
 
 
 ## Bố cục chỗ tương tác: đủ xa nhau, cách mép phòng, và chỗ vừa tới không chạm sẵn chỗ nào (khỏi bấm nhầm).
