@@ -37,6 +37,8 @@ Lúc game đang tải hiện tranh Thung lũng Lúa Vàng bản đầu (`godot/a
 
 **Thủ thành Gốc Đa (trận cuối):** đặt đồng minh và cây vào 12 ô để chặn 5 đợt, 81 kiến đi từ ổ kiến tới cửa hang (10 điểm cửa; kiến đỏ trừ 1, kiến giáp 2, Kiến Vương 10). Dế Mèn chém lan, Dế Chũi làm choáng, Xén Tóc đánh mạnh (đổi chỗ miễn phí); Gai dẻ 35 hạt bắn nhanh, Hoa sương 40 hạt làm chậm, Nấm lửa 55 hạt nổ lan. Chạm quân để nâng tới cấp 3, bán cây thu 70%. Bão lá đánh cả đường, hồi 15 giây; nút ×1 / ×2 đổi tốc độ; phím 1 đến 6, Space, R, P. Thông Chợ Lá được tặng Gai dẻ và Hoa sương, qua đoạn đuổi bắt được Nấm lửa (mỗi loại trồng miễn phí một lần mỗi trận). Thắng là hết truyện, nhận huy chương Vệ binh Gốc Đa và 60 XP lần đầu. Bảng hướng dẫn đuổi bắt có nút **Thủ thành Gốc Đa** để vào thẳng. Theo kit Thu_Thanh_Goc_Da_Kit, ảnh mẫu ở [docs/reference/siege](docs/reference/siege/).
 
+**Chuyển động V3 (gói Men_Animation_V3 của họa sĩ):** tám bộ atlas ô 512 x 512 thay ảnh tĩnh hoặc ảnh sáu ô cũ: Dế Mèn chạy (`sprint`, nhịp theo quãng đường, khi đang chạy đua thẳng; nhảy và cúi vẫn dùng ảnh cũ), Lão Chả vỗ cánh (`wing`, neo ở đầu mỏ, ở cả lúc đuổi lẫn lúc lượn trên hang), ong (`buzz`), nhện thường và Nhện Chúa bò (`crawl0`, `crawl1`; nhện đang nhảy vẫn ảnh cũ) và ba loại kiến đi bộ (`march0` trinh sát, `march1` giáp, `march2` Kiến Vương). Điểm neo, nhịp và thứ tự ô nằm trong `godot/clip.gd` (lấy từ clips.json của gói); atlas ở `godot/art/chase`, `art/road`, `art/siege`. Gói nguồn bị bỏ qua khỏi git (`.gitignore`).
+
 **Làng Dế (đi bộ):** ← → (hoặc A D) đi, Space/↑ nhảy, giữ ↓ ngồi (↓ ở chân thang thì leo), E dùng hoặc nhặt, M bản đồ, B túi đồ, J đấm, K đá (chỉ trình diễn), Esc tạm nghỉ. Trên điện thoại dùng các nút vẽ sẵn trên màn hình.
 
 - **Trong hang:** Hang của tôi → Phòng nhạc → Xưởng may → Phòng trà → Phòng ngủ → Phòng đọc; Hầm đèn (leo thang từ phòng nhạc) → Kho thức ăn (bày đúng số cỏ, sương đang có).
@@ -56,7 +58,7 @@ Bản debug có phím tắt: F1 đến F5 vào thẳng từng chương, F9 mở 
 godot --headless --path godot -s tests/test_sim.gd
 ```
 
-959 ca (cùng tests/touch_village.gd, touch_arena.gd, touch_road.gd, touch_chase.gd và touch_siege.gd cho cảm ứng: giữ, trượt, kéo cần, hai ngón): vật lý nhảy, đấm đá, Làng Dế (đi bộ, nhặt, leo thang, mở rương), từng loại vật cản, luật đuổi bắt và thắng thua, bản dịch, font đủ ký tự tiếng Việt, lưu game. Có một bot chơi thử mỗi chương với nhiều seed để chắc chắn mọi chương vượt được gần như không vấp.
+1052 ca (cùng tests/touch_village.gd, touch_arena.gd, touch_road.gd, touch_chase.gd và touch_siege.gd cho cảm ứng: giữ, trượt, kéo cần, hai ngón): vật lý nhảy, đấm đá, Làng Dế (đi bộ, nhặt, leo thang, mở rương), từng loại vật cản, luật đuổi bắt và thắng thua, bản dịch, font đủ ký tự tiếng Việt, lưu game. Có một bot chơi thử mỗi chương với nhiều seed để chắc chắn mọi chương vượt được gần như không vấp.
 
 ## Cấu trúc
 

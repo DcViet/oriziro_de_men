@@ -24,6 +24,12 @@ const BILL := Vector2(694, 306)
 const SWING: Array[int] = [0, 0, 1, 2, 1, 3, 2, 1, 2, 3, 0, 2]
 const KNOT_X: Array[float] = [63.0, 41.0, 60.0, 40.0]
 
+## Kích cỡ vẽ (điểm ảnh màn hình trên điểm ảnh gốc của ô 512): người chạy cao khoảng 150, ong rộng khoảng 137.
+const SPRINT_SCALE := 0.375
+const WASP_SCALE := 0.345
+## Quãng đường (điểm ảnh) cho một vòng chân tám ô: 8 ô mỗi 20 điểm ảnh, khoảng 15,5 ô mỗi giây ở tốc độ 310.
+const SPRINT_STRIDE := 160.0
+
 static var _cache := {}
 
 
@@ -96,7 +102,7 @@ static func _obstacles(ci: CanvasItem, s: ChaseSim, d: float, right: float, bob:
 		if bob:
 			DuelView._ellipse(ci, x, GROUND_Y, 49, 9, Color("56371842"))
 		if ChaseSim.is_high(i):
-			_sprite(ci, "wasp.png", x, 407.0 + (4.0 * sin(s.t * 8.0) if bob else 0.0), 137.0)
+			Clip.draw(ci, tex("buzz.png"), "buzz", Clip.at_time("buzz", s.t + i * 0.13), Vector2(x, 407.0 + (4.0 * sin(s.t * 8.0) if bob else 0.0)), WASP_SCALE)
 		else:
 			_sprite(ci, "burr.png", x, 518.0, 121.0)
 
@@ -112,13 +118,17 @@ static func _road(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hit
 	_bird(ci, s, tip, 336.0 + sin(s.t * 5.0) * 19.0, 284.0)
 	var pose := "walk"
 	var frame := int(floor(s.d / 34.0)) % 6
+	var sprint := s.ground and not s.duck
 	if not s.ground:
 		pose = "jump"
 		frame = 1 if s.v > 400.0 else (2 if s.v > 0.0 else (3 if s.v > -460.0 else 4))
 	elif s.duck:
 		pose = "sit"
 		frame = 4
-	_runner(ci, Vector2(ChaseSim.HERO_X, GROUND_Y - s.y), 163.0, pose, frame)
+	if sprint:
+		_sprint(ci, Vector2(ChaseSim.HERO_X, GROUND_Y - s.y), s.d / SPRINT_STRIDE)
+	else:
+		_runner(ci, Vector2(ChaseSim.HERO_X, GROUND_Y - s.y), 163.0, pose, frame)
 	if s.flash > 0.0:
 		ci.draw_rect(Rect2(0, 0, W, H), Color(0.92, 0.26, 0.04, s.flash * 0.38))
 		_cap(ci, font, Lang.t("chase_trip"), 406, 249, 170)
@@ -148,7 +158,7 @@ static func _brief(ci: CanvasItem, font: Font, replay: bool, hits: Array) -> voi
 	DuelView._text(ci, font, Lang.t("chase_rule1"), 640, 119, 24)
 	DuelView._text(ci, font, Lang.t("chase_rule2"), 640, 158, 19)
 	_sprite(ci, "burr.png", 750, 515, 120.0)
-	_sprite(ci, "wasp.png", 1055, 402, 135.0)
+	Clip.draw(ci, tex("buzz.png"), "buzz", Clip.at_time("buzz", Time.get_ticks_msec() / 1000.0), Vector2(1055, 402), WASP_SCALE)
 	DuelView._btn(ci, font, hits, "leave", Lang.t("road_back"), 258, 628, 220)
 	DuelView._btn(ci, font, hits, "run", Lang.t("chase_run"), 640, 628, 259, true)
 	DuelView._btn(ci, font, hits, "watch", Lang.t("chase_watch"), 1018, 628, 245)
@@ -191,7 +201,7 @@ static func _capture(ci: CanvasItem, s: ChaseSim, xform: Transform2D) -> void:
 	if time < close:
 		var x := ChaseSim.HERO_X + 35.0 * dive
 		DuelView._ellipse(ci, x, GROUND_Y, 43, 8, Color("35211958"))
-		_runner(ci, Vector2(x, GROUND_Y - s.y * (1.0 - dive)), 163.0, "walk", int(floor(time * 12.0)) % 6)
+		_sprint(ci, Vector2(x, GROUND_Y - s.y * (1.0 - dive)), time * 310.0 / SPRINT_STRIDE)
 	_grip(ci, at, w, angle, opening, time, time >= close)
 	if time >= close and time < 0.76:
 		var v := (time - close) / 0.23
@@ -419,9 +429,13 @@ static func _sprite(ci: CanvasItem, file: String, x: float, y: float, w: float) 
 
 ## Lão Chả, neo theo đầu mỏ (727, 306 trên ô 744 x 608 của kit).
 static func _bird(ci: CanvasItem, s: ChaseSim, tip: float, y: float, w: float) -> void:
-	var a := tex("up.png" if sin(s.t * 16.0) > 0.0 else "down.png")
-	var h := w * a.get_height() / float(a.get_width())
-	ci.draw_texture_rect(a, Rect2(tip - w * 727.0 / 744.0, y - h * 306.0 / 608.0, w, h), false)
+	# Atlas wing: mỏ ở điểm neo, cả thân dài khoảng 463 điểm ảnh gốc (kit cũ: 727 / 744 bề rộng ô).
+	Clip.draw(ci, tex("wing.png"), "wing", Clip.at_time("wing", s.t), Vector2(tip, y), w * 0.977 / 463.0)
+
+
+## Dế Mèn chạy bằng atlas sprint; `phase` tính theo quãng đường (một vòng chân = 1,0).
+static func _sprint(ci: CanvasItem, at: Vector2, phase: float) -> void:
+	Clip.draw(ci, tex("sprint.png"), "sprint", Clip.at_phase("sprint", phase), at, SPRINT_SCALE)
 
 
 static func _runner(ci: CanvasItem, at: Vector2, size: float, pose: String, frame: int, dir: int = 1) -> void:

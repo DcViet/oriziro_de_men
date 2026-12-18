@@ -24,6 +24,7 @@ func _init() -> void:
 	_test_home()
 	_test_costs()
 	_test_spots()
+	_test_clips()
 	_test_duel()
 	_test_road()
 	_test_chase()
@@ -583,6 +584,30 @@ func _test_home() -> void:
 	_check(v.mode == "", "đóng bảng huy hiệu")
 	for n in ["grass", "drop", "basket", "medal", "leaf", "bottle"]:
 		_check(ResourceLoader.exists("res://art/ui/%s.png" % n), "có icon %s" % n)
+
+
+## Atlas chuyển động V3 (Clip): có file, đúng kích cỡ ô, chuỗi ô hợp lệ, chạy theo quãng đường và theo giờ.
+func _test_clips() -> void:
+	var files := {"sprint": "chase", "wing": "chase", "buzz": "chase", "crawl0": "road", "crawl1": "road", "march0": "siege", "march1": "siege", "march2": "siege"}
+	_check(Clip.CLIPS.size() == files.size(), "đủ tám bộ chuyển động")
+	for id in files:
+		var c: Dictionary = Clip.CLIPS[id]
+		var path := "res://art/%s/%s.png" % [files[id], id]
+		_check(ResourceLoader.exists(path), "có atlas %s" % id)
+		if not ResourceLoader.exists(path):
+			continue
+		var tx := load(path) as Texture2D
+		var cols: int = c["cols"]
+		_check(tx.get_width() == cols * 512, "%s: rộng %d = %d cột x 512" % [id, tx.get_width(), cols])
+		var cells := (tx.get_width() / 512) * (tx.get_height() / 512)
+		for k in (c["seq"] as Array):
+			_check(int(k) >= 0 and int(k) < cells, "%s: ô %d nằm trong atlas (%d ô)" % [id, int(k), cells])
+		# Quãng đường một vòng lặp đi qua mọi ô theo thứ tự; theo giờ thì một vòng đúng bằng số ô / fps.
+		var n := (c["seq"] as Array).size()
+		_check(Clip.at_phase(id, 0.0) == int(c["seq"][0]) and Clip.at_phase(id, 1.0) == int(c["seq"][0]), "%s: pha 0 và 1 cùng một ô" % id)
+		_check(Clip.at_phase(id, (n - 0.5) / n) == int(c["seq"][n - 1]), "%s: cuối vòng là ô cuối" % id)
+		_check(Clip.at_time(id, float(n) / float(c["fps"])) == int(c["seq"][0]), "%s: hết một vòng quay lại ô đầu" % id)
+		_check(Clip.at_phase(id, -0.25) >= 0, "%s: pha âm vẫn hợp lệ" % id)
 
 
 ## Bố cục chỗ tương tác: đủ xa nhau, cách mép phòng, và chỗ vừa tới không chạm sẵn chỗ nào (khỏi bấm nhầm).

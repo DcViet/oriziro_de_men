@@ -300,12 +300,17 @@ static func _enemy(ci: CanvasItem, r: RoadSim, u: Dictionary) -> void:
 	var size := 184.0 if boss else 117.0
 	var up := sin(float(z["age"]) * 3.14) * 27.0 if not z.is_empty() else sin(r.elapsed * 5.0 + at.x) * 2.0
 	DuelView._ellipse(ci, at.x, at.y, size * 0.41, size * 0.11, Color("3b191e50"))
-	var a := tex("queen.png" if boss else ("leap.png" if not z.is_empty() else "spider.png"))
-	var h := size * a.get_height() / float(a.get_width())
 	var jolt := 8.0 if float(u["hurt"]) > r.t else 0.0
 	var hero := r.pos
 	DuelView._set_local(ci, Transform2D(0.0, Vector2(-1.0 if hero.x > at.x else 1.0, 1.0), 0.0, at + Vector2(jolt, -up)))
-	ci.draw_texture_rect(a, Rect2(-size * 0.5, -h, size, h), false)
+	if z.is_empty():
+		# Đang bò: nhện thường crawl0, Nhện Chúa crawl1 (atlas V3), nhịp bò lệch theo chỗ đứng.
+		var id := "crawl1" if boss else "crawl0"
+		Clip.draw(ci, tex(id + ".png"), id, Clip.at_time(id, r.elapsed + at.x * 0.011), Vector2.ZERO, size / 412.0)
+	else:
+		var a := tex("queen.png" if boss else "leap.png")
+		var h := size * a.get_height() / float(a.get_width())
+		ci.draw_texture_rect(a, Rect2(-size * 0.5, -h, size, h), false)
 	DuelView._set_local(ci, Transform2D.IDENTITY)
 	if r.mode == "live" or r.mode == "pause":
 		DuelView._bar(ci, at.x - 43.0, at.y - size * (0.94 if boss else 0.78) - up, 86, 9, float(u["hp"]) / float(u["max"]), DuelView.RED)

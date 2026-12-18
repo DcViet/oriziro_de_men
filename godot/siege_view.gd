@@ -8,10 +8,13 @@ const H := 720.0
 const PANEL := Color("10282ff5")
 const FX_COLORS: Array[Color] = [Color("ffeb83"), Color("fffccc"), Color("ffc66b"), Color("b8ff6a"), Color("79efff"), Color("ff9329"), Color("fff3a3")]
 const PLANTS: Array[String] = ["thorn.png", "dewbell.png", "spore.png"]
-const ANTS: Array[String] = ["scout.png", "shieldAnt.png", "chief.png"]
-## Bề rộng và tỉ lệ cao trên rộng của ba loại kiến.
-const ANT_W: Array[float] = [48.0, 59.0, 98.0]
-const ANT_H: Array[float] = [1.03, 1.1, 0.81]
+## Atlas đi bộ (Men_Animation_V3) của ba loại kiến, tỉ lệ vẽ, và bề rộng, chiều cao hình khi vẽ (cho bóng, thanh máu).
+const MARCH: Array[String] = ["march0", "march1", "march2"]
+const ANT_SCALE: Array[float] = [0.135, 0.165, 0.225]
+const ANT_W: Array[float] = [48.0, 53.0, 96.0]
+const ANT_H: Array[float] = [1.1, 1.25, 0.93]
+## Quãng đường kiến đi cho một vòng chân (bốn ô).
+const ANT_STRIDE := 52.0
 const BAR_Y := 667.0
 
 static var _cache := {}
@@ -113,12 +116,11 @@ static func _ant(ci: CanvasItem, v: Dictionary) -> void:
 	var w := ANT_W[k]
 	var h := w * ANT_H[k]
 	var p: Vector2 = v["pos"]
-	var bob := sin(float(v["d"]) * 0.12)
 	DuelView._ellipse(ci, p.x, p.y, w * 0.4, 7, Color("28191166"))
-	var a := tex(ANTS[k])
-	var th := w * a.get_height() / float(a.get_width())
-	DuelView._set_local(ci, Transform2D(bob * 0.055, Vector2(int(v["dir"]), 1.0), 0.0, Vector2(p.x, p.y - 3.0 * absf(bob))))
-	ci.draw_texture_rect(a, Rect2(-w * 0.5, -th, w, th), false, Color(1.6, 1.5, 1.1) if float(v["hit"]) > 0.0 else Color.WHITE)
+	var id := MARCH[k]
+	var frame := Clip.at_phase(id, float(v["d"]) / ANT_STRIDE)
+	DuelView._set_local(ci, Transform2D(0.0, Vector2(int(v["dir"]), 1.0), 0.0, p))
+	Clip.draw(ci, tex(id + ".png"), id, frame, Vector2.ZERO, ANT_SCALE[k], false, Color(1.6, 1.5, 1.1) if float(v["hit"]) > 0.0 else Color.WHITE)
 	DuelView._set_local(ci, Transform2D.IDENTITY)
 	DuelView._bar(ci, p.x - w * 0.43, p.y - h - 6.0, w * 0.86, 6, float(v["hp"]) / float(v["max"]), Color("63deff") if float(v["slow"]) > 0.0 else Color("ff6240"))
 
