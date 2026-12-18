@@ -149,18 +149,32 @@ static func _hero(ci: CanvasItem, s: VillageSim) -> void:
 		# Đứng yên thì dùng chuyển động đứng nghỉ (thở, ngẩng đầu, chống hông); ngồi hái hay bấm xuống vẫn dáng ngồi.
 		var fl := float(s.cur()["floor"])
 		Art.ellipse(ci, Vector2(s.x, fl), 55.0 * HERO_W / BASE_W, 8.0 * HERO_W / BASE_W, Color(0.31, 0.14, 0.04, 0.33), 0.0, 24)
-		Clip.draw(ci, ChaseView.tex("idle.png"), "idle", Clip.at_time("idle", s.now / 1000.0), Vector2(s.x, fl), IDLE_SCALE, s.dir == "left")
+		Clip.draw_idle(ci, ChaseView.tex("idle.png"), Vector2(s.x, fl), IDLE_SCALE, s.now / 1000.0, s.dir == "left")
 		return
-	hero_at(ci, pose[0], pose[1], s.x, pose[2], s.climb == 0, float(s.cur()["floor"]))
+	hero_at(ci, pose[0], pose[1], s.x, pose[2], s.climb == 0, float(s.cur()["floor"]), HERO_W, float(pose[3]))
 
 
 ## Vẽ Dế Mèn ô `i` của hoạt ảnh `id`, chân ở (x, y); bóng đổ trên sàn `floor_y` nếu shadow.
-static func hero_at(ci: CanvasItem, id: String, i: int, x: float, y: float, shadow: bool, floor_y: float, w: float = HERO_W) -> void:
+## `pos` >= 0 là vị trí liên tục của hoạt ảnh lặp (đi bộ): ô kế tiếp phủ mờ dần lên ô hiện tại cho mượt.
+static func hero_at(ci: CanvasItem, id: String, i: int, x: float, y: float, shadow: bool, floor_y: float, w: float = HERO_W, pos: float = -1.0) -> void:
 	if shadow:
 		Art.ellipse(ci, Vector2(x, floor_y), 55.0 * w / BASE_W, 8.0 * w / BASE_W, Color(0.31, 0.14, 0.04, 0.33), 0.0, 24)
 	var piv: float = float(VillageSim.data()["hero"]["pivot"][1])
 	var dest := Rect2(x - w * 0.5, y - w * piv, w, w)
-	ci.draw_texture_rect_region(tex("hero/%s.webp" % id), dest, Rect2((i % 3) * CELL, (i / 3) * CELL, CELL, CELL))
+	if pos >= 0.0:
+		cell_blend(ci, tex("hero/%s.webp" % id), pos, int(VillageSim.data()["animations"][id]["count"]), dest)
+	else:
+		ci.draw_texture_rect_region(tex("hero/%s.webp" % id), dest, Rect2((i % 3) * CELL, (i / 3) * CELL, CELL, CELL))
+
+
+## Bảng 3 cột ô CELL, `n` ô lặp vòng: vẽ ô hiện tại đủ đậm rồi phủ ô kế tiếp mờ dần theo phần lẻ của `pos`.
+static func cell_blend(ci: CanvasItem, tx: Texture2D, pos: float, n: int, dest: Rect2) -> void:
+	var i: int = int(floorf(pos)) % n
+	var f: float = pos - floorf(pos)
+	ci.draw_texture_rect_region(tx, dest, Rect2((i % 3) * CELL, (i / 3) * CELL, CELL, CELL))
+	if f > 0.03:
+		var j := (i + 1) % n
+		ci.draw_texture_rect_region(tx, dest, Rect2((j % 3) * CELL, (j / 3) * CELL, CELL, CELL), Color(1, 1, 1, f * f * (3.0 - 2.0 * f)))
 
 
 ## Đồ mẫu bày trong các phòng chưa có tranh riêng: [ảnh, x, cỡ, lật]. Đồ đứng ở mép sau của sàn.

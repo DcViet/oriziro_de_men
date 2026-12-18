@@ -608,6 +608,16 @@ func _test_clips() -> void:
 		_check(Clip.at_phase(id, (n - 0.5) / n) == int(c["seq"][n - 1]), "%s: cuối vòng là ô cuối" % id)
 		_check(Clip.at_time(id, float(n) / float(c["fps"])) == int(c["seq"][0]), "%s: hết một vòng quay lại ô đầu" % id)
 		_check(Clip.at_phase(id, -0.25) >= 0, "%s: pha âm vẫn hợp lệ" % id)
+	# Chuyển ô mượt: vị trí liên tục, đứng nghỉ chậm hơn nhịp gốc, hoạt ảnh đi báo vị trí lẻ.
+	_check(absf(Clip.pos_time("idle", 1.0, Clip.IDLE_SPEED) - 3.0) < 0.001, "idle chạy nửa nhịp gốc (1 giây = 3 ô)")
+	_check(absf(Clip.pos_time("sprint", 0.0625) - 1.0) < 0.001 and absf(Clip.pos_phase("sprint", 0.5) - 4.0) < 0.001, "pos_time, pos_phase theo ô")
+	var anim: Dictionary = VillageSim.data()["animations"]["walk_right"]
+	_check(VillageSim.pos_in(anim, 0.0) == 0.0 and absf(VillageSim.pos_in(anim, 55.0) - 0.5) < 0.001 and absf(VillageSim.pos_in(anim, 110.0) - 1.0) < 0.001 and VillageSim.pos_in(anim, 600.0) == 0.0, "pos_in: phần lẻ là tiến độ trong ô")
+	var wv := VillageSim.new()
+	var still: float = wv.hero_pose()[3]
+	wv.step(0.05, {"right": true})
+	var moving_pose := wv.hero_pose()
+	_check(still < 0.0 and float(moving_pose[3]) >= 0.0 and String(moving_pose[0]) == "walk_right", "đang đi thì có vị trí lẻ, đứng yên thì không")
 	# Đồng hồ cúi ở đường chạy: giữ cúi thì duck_t tăng, thả thì rise_t về 0 rồi tăng, nhảy thì không cúi.
 	var cs := ChaseSim.new()
 	cs.open()

@@ -27,14 +27,21 @@ const KNOT_X: Array[float] = [63.0, 41.0, 60.0, 40.0]
 ## Kích cỡ vẽ (điểm ảnh màn hình trên điểm ảnh gốc của ô 512): người chạy cao khoảng 150, ong rộng khoảng 137.
 const SPRINT_SCALE := 0.375
 const WASP_SCALE := 0.345
-## Quãng đường (điểm ảnh) cho một vòng chân tám ô: 8 ô mỗi 20 điểm ảnh, khoảng 15,5 ô mỗi giây ở tốc độ 310.
-const SPRINT_STRIDE := 160.0
+## Quãng đường (điểm ảnh) cho một vòng chân tám ô: 35 điểm ảnh mỗi ô, khoảng 11 tới 16 ô mỗi giây khi đường chạy tăng tốc (bản đầu 20 điểm ảnh mỗi ô nhanh quá, 15 tới 28 ô mỗi giây).
+const SPRINT_STRIDE := 280.0
 ## Đứng nghỉ cao khoảng 465 điểm ảnh gốc (kể cả râu), nhỏ hơn một chút để cân với dáng chạy.
 const IDLE_SCALE := 0.35
 ## Hạ người 85 ms, đứng lên 115 ms; chạy cúi đổi ô mỗi 24 đơn vị đường; ong cách dưới 300 thì khỏi hạ người.
 const DIP_DOWN := 0.085
 const DIP_UP := 0.115
-const LOW_STRIDE := 24.0
+const LOW_STRIDE := 34.0
+## Nhịp vỗ cánh của Lão Chả và ong so với nhịp gốc của họa sĩ (24 và 30 ô mỗi giây): chậm lại cho đỡ rối mắt.
+const WING_SPEED := 0.75
+const BUZZ_SPEED := 0.65
+## Số ô mỗi giây khi đi bộ (ô 320, sáu ô một vòng chân): bước dài khoảng 0,86 chiều cao vẽ, nên nhịp = 6 x tốc độ / (0,86 x cỡ).
+const WALK_FPS_FIELD := 11.8
+const WALK_FPS_CHAPTER := 8.4
+const WALK_FPS_CAVE := 14.0
 const WASP_NEAR := 300.0
 
 static var _cache := {}
@@ -109,7 +116,7 @@ static func _obstacles(ci: CanvasItem, s: ChaseSim, d: float, right: float, bob:
 		if bob:
 			DuelView._ellipse(ci, x, GROUND_Y, 49, 9, Color("56371842"))
 		if ChaseSim.is_high(i):
-			Clip.draw(ci, tex("buzz.png"), "buzz", Clip.at_time("buzz", s.t + i * 0.13), Vector2(x, 407.0 + (4.0 * sin(s.t * 8.0) if bob else 0.0)), WASP_SCALE)
+			Clip.draw_pos(ci, tex("buzz.png"), "buzz", Clip.pos_time("buzz", s.t + i * 0.13, BUZZ_SPEED), Vector2(x, 407.0 + (4.0 * sin(s.t * 8.0) if bob else 0.0)), WASP_SCALE)
 		else:
 			_sprite(ci, "burr.png", x, 518.0, 121.0)
 
@@ -153,7 +160,7 @@ static func _brief(ci: CanvasItem, font: Font, replay: bool, hits: Array) -> voi
 	DuelView._text(ci, font, Lang.t("chase_rule1"), 640, 119, 24)
 	DuelView._text(ci, font, Lang.t("chase_rule2"), 640, 158, 19)
 	_sprite(ci, "burr.png", 750, 515, 120.0)
-	Clip.draw(ci, tex("buzz.png"), "buzz", Clip.at_time("buzz", Time.get_ticks_msec() / 1000.0), Vector2(1055, 402), WASP_SCALE)
+	Clip.draw_pos(ci, tex("buzz.png"), "buzz", Clip.pos_time("buzz", Time.get_ticks_msec() / 1000.0, BUZZ_SPEED), Vector2(1055, 402), WASP_SCALE)
 	DuelView._btn(ci, font, hits, "leave", Lang.t("road_back"), 258, 628, 220)
 	DuelView._btn(ci, font, hits, "run", Lang.t("chase_run"), 640, 628, 259, true)
 	DuelView._btn(ci, font, hits, "watch", Lang.t("chase_watch"), 1018, 628, 245)
@@ -268,12 +275,10 @@ static func _cave(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hit
 		if s.ground and not s.moving:
 			_idle(ci, hero, IDLE_SCALE * 0.72, s.t, s.face)
 		else:
-			var frame := 0
-			if not s.ground:
-				frame = 2 if s.v > 0.0 else 4
-			elif s.moving:
-				frame = int(floor(s.t * 10.0)) % 6
-			_runner(ci, hero, 116.0, "walk" if s.ground else "jump", frame, s.face)
+			if s.ground:
+				_walker(ci, hero, 116.0, s.t * WALK_FPS_CAVE, s.face)
+			else:
+				_runner(ci, hero, 116.0, "jump", 2 if s.v > 0.0 else 4, s.face)
 	if falling:
 		# Lão Chả nhả khăn rồi bay đi.
 		var away := Vector2(570.0 - 300.0 * s.time, 150.0 - 420.0 * s.time)
@@ -378,7 +383,10 @@ static func _chapter(ci: CanvasItem, font: Font, s: ChaseSim, hits: Array) -> vo
 	ci.draw_texture_rect(tex("field.webp"), Rect2(0, 0, W, H), false)
 	var walking := s.mode == "sunrise"
 	var at := 160.0 + (minf(s.time * 193.0, 310.0) if walking else 310.0)
-	_runner(ci, Vector2(at, 505), 160.0, "walk", int(floor(s.time * 12.0)) % 6 if walking else 0)
+	if walking:
+		_walker(ci, Vector2(at, 505), 160.0, s.time * WALK_FPS_CHAPTER)
+	else:
+		_idle(ci, Vector2(at, 505), IDLE_SCALE, s.t)
 	if walking:
 		return
 	DuelView._rect(ci, 640, 156, 668, 181, 30, DIM, DuelView.GOLD)
@@ -404,7 +412,7 @@ static func _field(ci: CanvasItem, font: Font, s: ChaseSim) -> void:
 	_band(ci, "field.webp", 0.32, 0.79, 0.665, 0.74, 479.0, 54.0, 650.0, cam)
 	_band(ci, "field.webp", 0.0, 1.0, 0.74, 1.0, 532.0, 188.0, 1230.0, cam * NEAR)
 	if s.moving:
-		_runner(ci, Vector2(s.x - cam, 510.0), 160.0, "walk", int(floor(s.t * 10.0)) % 6, s.face)
+		_walker(ci, Vector2(s.x - cam, 510.0), 160.0, s.t * WALK_FPS_FIELD, s.face)
 	else:
 		_idle(ci, Vector2(s.x - cam, 510.0), IDLE_SCALE, s.t, s.face)
 	DuelView._rect(ci, 243, 57, 412, 78, 24)
@@ -431,7 +439,7 @@ static func _sprite(ci: CanvasItem, file: String, x: float, y: float, w: float) 
 ## Lão Chả, neo theo đầu mỏ (727, 306 trên ô 744 x 608 của kit).
 static func _bird(ci: CanvasItem, s: ChaseSim, tip: float, y: float, w: float) -> void:
 	# Atlas wing: mỏ ở điểm neo, cả thân dài khoảng 463 điểm ảnh gốc (kit cũ: 727 / 744 bề rộng ô).
-	Clip.draw(ci, tex("wing.png"), "wing", Clip.at_time("wing", s.t), Vector2(tip, y), w * 0.977 / 463.0)
+	Clip.draw_pos(ci, tex("wing.png"), "wing", Clip.pos_time("wing", s.t, WING_SPEED), Vector2(tip, y), w * 0.977 / 463.0)
 
 
 ## Dế Mèn trên đường chạy: chờ ở màn giới thiệu thì đứng nghỉ (idle); nhảy dùng ảnh cũ; giữ cúi thì hạ người
@@ -447,7 +455,7 @@ static func _hero_run(ci: CanvasItem, s: ChaseSim, at: Vector2, brief: bool) -> 
 		if s.duck_t < DIP_DOWN and not _wasp_close(s):
 			Clip.draw(ci, tex("dip.png"), "dip", mini(1, int(s.duck_t / DIP_DOWN * 2.0)), at, SPRINT_SCALE)
 		else:
-			Clip.draw(ci, tex("low.png"), "low", Clip.at_phase("low", s.d / LOW_STRIDE / 6.0), at, SPRINT_SCALE)
+			Clip.draw_pos(ci, tex("low.png"), "low", Clip.pos_phase("low", s.d / LOW_STRIDE / 6.0), at, SPRINT_SCALE)
 	elif s.rise_t < DIP_UP:
 		Clip.draw(ci, tex("dip.png"), "dip", 1 - mini(1, int(s.rise_t / DIP_UP * 2.0)), at, SPRINT_SCALE)
 	else:
@@ -461,12 +469,19 @@ static func _wasp_close(s: ChaseSim) -> bool:
 
 ## Dế Mèn đứng nghỉ (idle V4, quay mặt phải; dir -1 thì lật), chân ở `at`.
 static func _idle(ci: CanvasItem, at: Vector2, scale: float, t: float, dir: int = 1) -> void:
-	Clip.draw(ci, tex("idle.png"), "idle", Clip.at_time("idle", t), at, scale, dir < 0)
+	Clip.draw_idle(ci, tex("idle.png"), at, scale, t, dir < 0)
 
 
 ## Dế Mèn chạy bằng atlas sprint; `phase` tính theo quãng đường (một vòng chân = 1,0).
 static func _sprint(ci: CanvasItem, at: Vector2, phase: float) -> void:
-	Clip.draw(ci, tex("sprint.png"), "sprint", Clip.at_phase("sprint", phase), at, SPRINT_SCALE)
+	Clip.draw_pos(ci, tex("sprint.png"), "sprint", Clip.pos_phase("sprint", phase), at, SPRINT_SCALE)
+
+
+## Dế Mèn đi bộ (ô 320, sáu ô lặp vòng) với chuyển ô mượt; `pos` là số ô đã đi (lẻ).
+static func _walker(ci: CanvasItem, at: Vector2, size: float, pos: float, dir: int = 1) -> void:
+	DuelView._set_local(ci, Transform2D(0.0, Vector2(dir, 1.0), 0.0, at))
+	VillageView.cell_blend(ci, VillageView.tex("hero/walk_right.webp"), pos, 6, Rect2(-size * 0.5, -size * 0.96, size, size))
+	DuelView._set_local(ci, Transform2D.IDENTITY)
 
 
 static func _runner(ci: CanvasItem, at: Vector2, size: float, pose: String, frame: int, dir: int = 1) -> void:

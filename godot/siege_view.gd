@@ -118,9 +118,9 @@ static func _ant(ci: CanvasItem, v: Dictionary) -> void:
 	var p: Vector2 = v["pos"]
 	DuelView._ellipse(ci, p.x, p.y, w * 0.4, 7, Color("28191166"))
 	var id := MARCH[k]
-	var frame := Clip.at_phase(id, float(v["d"]) / ANT_STRIDE)
+	var pos := Clip.pos_phase(id, float(v["d"]) / ANT_STRIDE)
 	DuelView._set_local(ci, Transform2D(0.0, Vector2(int(v["dir"]), 1.0), 0.0, p))
-	Clip.draw(ci, tex(id + ".png"), id, frame, Vector2.ZERO, ANT_SCALE[k], false, Color(1.6, 1.5, 1.1) if float(v["hit"]) > 0.0 else Color.WHITE)
+	Clip.draw_pos(ci, tex(id + ".png"), id, pos, Vector2.ZERO, ANT_SCALE[k], false, Color(1.6, 1.5, 1.1) if float(v["hit"]) > 0.0 else Color.WHITE)
 	DuelView._set_local(ci, Transform2D.IDENTITY)
 	DuelView._bar(ci, p.x - w * 0.43, p.y - h - 6.0, w * 0.86, 6, float(v["hp"]) / float(v["max"]), Color("63deff") if float(v["slow"]) > 0.0 else Color("ff6240"))
 

@@ -360,14 +360,30 @@ func step(dt: float, held: Dictionary) -> void:
 		walk = 0.0
 
 
-## Thông tin vẽ nhân vật: [id hoạt ảnh, chỉ số ô, độ cao chân y].
+## Vị trí liên tục (số ô lẻ) của hoạt ảnh lặp tại `ms`: phần nguyên là ô hiện tại, phần lẻ là tiến độ trong ô.
+static func pos_in(a: Dictionary, ms: float) -> float:
+	var times: Array = a["ms"]
+	var counts: int = a["count"]
+	var total := 0.0
+	for i in counts:
+		total += float(times[i])
+	ms = fposmod(ms, total)
+	for i in counts:
+		if ms < float(times[i]):
+			return float(i) + ms / float(times[i])
+		ms -= float(times[i])
+	return float(counts - 1)
+
+
+## Thông tin vẽ nhân vật: [id hoạt ảnh, chỉ số ô, độ cao chân y, vị trí liên tục nếu đang đi (để vẽ mượt) hoặc -1].
 func hero_pose() -> Array:
 	var y := float(cur()["floor"])
 	if home.busy != "":
 		var sid := "sit_%s" % dir
-		return [sid, frame(sid, home.t * 1000.0 * 0.78), y]
+		return [sid, frame(sid, home.t * 1000.0 * 0.78), y, -1.0]
 	var id := "%s_%s" % [action if action != "" else ("walk" if walk > 0.0 else "sit"), dir]
 	var t_ms := age if action != "" else walk
+	var smooth := pos_in(anim[id], t_ms) if (action == "" and walk > 0.0 and climb == 0) else -1.0
 	if action == "jump":
 		var t := clampf((age - 130.0) / 420.0, 0.0, 1.0)
 		y -= 4.0 * 126.0 * t * (1.0 - t)
@@ -376,4 +392,4 @@ func hero_pose() -> Array:
 		id = "climb_down" if down else "climb_up"
 		t_ms = age
 		y += ((age if climb == 1 else 1500.0 - age) / 750.0) * (540.0 if room == "music" else -520.0)
-	return [id, frame(id, t_ms), y]
+	return [id, frame(id, t_ms), y, smooth]

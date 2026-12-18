@@ -22,6 +22,26 @@ const CLIPS := {
 }
 
 
+## Đứng nghỉ chạy chậm lại cho đỡ rối mắt (họa sĩ sẽ chỉnh lại bộ idle): 1,0 là nhịp gốc 6 ô mỗi giây.
+const IDLE_SPEED := 0.5
+
+
+## Vẽ Dế Mèn đứng nghỉ (idle) tại giờ `t` giây, chậm theo IDLE_SPEED, chuyển ô mượt.
+static func draw_idle(ci: CanvasItem, tex: Texture2D, at: Vector2, scale: float, t: float, flip: bool = false) -> void:
+	draw_pos(ci, tex, "idle", pos_time("idle", t, IDLE_SPEED), at, scale, flip)
+
+
+## Vị trí liên tục trong chuỗi ô (0 tới số ô) tại thời điểm `t` giây; `speed` < 1 là chậm lại.
+static func pos_time(id: String, t: float, speed: float = 1.0) -> float:
+	var c: Dictionary = CLIPS[id]
+	return fposmod(t * float(c["fps"]) * speed, float((c["seq"] as Array).size()))
+
+
+## Vị trí liên tục trong chuỗi ô tại pha `phase` (một vòng = 1,0).
+static func pos_phase(id: String, phase: float) -> float:
+	return fposmod(phase, 1.0) * float((CLIPS[id]["seq"] as Array).size())
+
+
 ## Ô hình tại thời điểm `t` giây.
 static func at_time(id: String, t: float) -> int:
 	var c: Dictionary = CLIPS[id]
@@ -33,6 +53,21 @@ static func at_time(id: String, t: float) -> int:
 static func at_phase(id: String, phase: float) -> int:
 	var seq: Array = (CLIPS[id] as Dictionary)["seq"]
 	return int(seq[int(floor(fposmod(phase, 1.0) * seq.size())) % seq.size()])
+
+
+## Vẽ mượt giữa hai ô kề nhau: `pos` là vị trí liên tục (pos_time hoặc pos_phase). Ô hiện tại vẽ đủ đậm,
+## ô kế tiếp phủ lên mờ dần theo phần lẻ, nên bước chuyển không bị giật khi nhịp chỉ 10 tới 16 ô mỗi giây.
+static func draw_pos(ci: CanvasItem, tex: Texture2D, id: String, pos: float, at: Vector2, scale: float, flip: bool = false, tint: Color = Color.WHITE) -> void:
+	var seq: Array = (CLIPS[id] as Dictionary)["seq"]
+	var n := seq.size()
+	var i: int = int(floorf(pos)) % n
+	var f: float = pos - floorf(pos)
+	var a := int(seq[i])
+	var b := int(seq[(i + 1) % n])
+	draw(ci, tex, id, a, at, scale, flip, tint)
+	if b != a and f > 0.03:
+		var k := f * f * (3.0 - 2.0 * f)
+		draw(ci, tex, id, b, at, scale, flip, Color(tint.r, tint.g, tint.b, tint.a * k))
 
 
 ## Vẽ ô `cell` của atlas `tex`, điểm neo đặt ở `at`, `scale` là số điểm ảnh màn hình trên một điểm ảnh gốc.
