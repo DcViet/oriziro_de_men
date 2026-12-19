@@ -19,7 +19,7 @@ Chốt: game có **hai nơi tách bạch**, mỗi nơi một góc nhìn và mộ
 | Góc nhìn | Mặt cắt ngang (bản đồ đã có) | **Bản đồ isometric** riêng; các màn chơi nằm trên bản đồ này |
 | Nội dung | Phòng, vật dụng, nhân vật ở nhà, bảng huy hiệu, nhận nhiệm vụ | Vùng, màn chơi, nhiệm vụ, điểm khám phá, đấu 1v1, cảnh chạy trốn |
 | Hình ảnh | **Họa sĩ cung cấp** background và asset | Background riêng cho từng màn + bản đồ isometric, **sau này** |
-| Trạng thái trong code | Có hình tạm vẽ bằng code (`map_art.gd`) | Chưa có |
+| Trạng thái trong code | Bản đồ hang là ảnh họa sĩ (`art/village/bg/village.webp`) trong sổ Nhật ký | Chưa có |
 
 ```
 Hang dế ─ cửa hang ─▶ Bản đồ isometric ─ chọn màn ─┬─ khám phá (điểm khám phá)  ─┐
@@ -108,7 +108,7 @@ Cần sim riêng như `sim.gd`: `duel_sim.gd`, thuần mô phỏng, kiểm thử
 | Cái đã có | Dùng làm |
 |---|---|
 | `village_sim.gd`, `village_view.gd` (mới) | **Hang dế**: hub đi bộ giữa phòng, đã chạy được với 4 phòng của họa sĩ |
-| `map_art.gd`, `map_layer.gd` (bản đồ chương vẽ bằng code, hình tạm) | Chọn chương chạy, tới được từ nút "Ra ngoài phiêu lưu" trên bản đồ làng; sẽ thay bằng bản đồ isometric |
+| `chapter_view.gd` (trang chọn chương kiểu nhật ký trên nền Bãi Cỏ Sương của họa sĩ) | Chọn chương chạy, tới được từ nút "Ra ngoài phiêu lưu" trên bản đồ làng. Bản đồ cắt ngang vẽ bằng code (`map_art.gd`) đã bỏ; chỉ dùng bản đồ của họa sĩ |
 | `chapters.gd` (5 chương) | Dữ liệu các màn chạy trốn gắn với vùng trên bản đồ isometric |
 | `sim.gd` (chạy, đấm, đá) | Giữ nguyên; thêm cách gọi từ nhiệm vụ |
 | `save_data.gd` (sao, kỷ lục) | Mở rộng: XP theo vùng, điểm đã khám phá, nhiệm vụ, huy hiệu, cấp |

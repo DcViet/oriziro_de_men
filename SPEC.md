@@ -60,7 +60,7 @@ Mặt cắt ngang một khu đất, thế giới 1600 x 900. Bố cục lấy c�
 - Phía dưới: đường hầm chính nằm ngang, các nhánh dốc lên mặt đất và xuống phòng sâu, 10 phòng có đồ đạc nhỏ và cư dân (bọ cánh cứng), thang, rễ thõng, đá cuội.
 - Chương 1, 3, 4 ở mặt đất (nút số cắm trên cột gỗ cạnh cửa hang). Chương 2 ở phòng dưới rễ cây, chương 5 ở phòng sâu có tinh thể phát sáng.
 - Chạm nút chương: Dế Mèn đi dọc đường hầm (tìm đường bằng BFS trên các điểm nối) rồi mở màn giới thiệu chương.
-- Lớp tĩnh vẽ một lần (`map_layer.gd`), lớp động (đèn nhấp nháy, bụi, nút, Dế Mèn) vẽ mỗi khung hình.
+- Chọn chương là một trang nhật ký (`chapter_view.gd`) trên ảnh nền của họa sĩ; bản đồ cắt ngang vẽ bằng code đã bỏ.
 - Thu phóng kiểu "cover": lấp đầy màn hình, tâm ở (800, 410), tối đa theo chiều cao 640 để các nút luôn nằm trong khung.
 
 ## 5. Đồ họa phần chạy
@@ -71,6 +71,6 @@ Ba tầng nền cuộn lệch tốc độ (trời và mây, hai lớp đồi, tr
 
 - Xuất Android, iOS, Web; CI chạy kiểm thử.
 - Nhạc nền; thay âm thanh tổng hợp bằng tiếng thật.
-- Thêm chương theo truyện (mỗi chương chỉ cần một mục trong `chapters.gd`, một điểm và đường nối trong `map_art.gd`, hai khóa bản dịch).
+- Thêm chương theo truyện (mỗi chương chỉ cần một mục trong `chapters.gd`, một hàng tự thêm trong `chapter_view.gd`, hai khóa bản dịch).
 - Nhân vật phụ: Dế Choắt, Dế Trũi, Bọ Ngựa xuất hiện ở các phòng trên bản đồ.
 - Xin phép người giữ bản quyền truyện trước khi phát hành thương mại.

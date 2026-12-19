@@ -1,7 +1,6 @@
 extends Node2D
-## Điều phối game: bản đồ du ký, màn giới thiệu chương, phần chạy, tạm dừng và
-## kết quả. Luật chơi nằm trong sim.gd; vẽ nhân vật, nền và bản đồ ở art.gd và
-## map_art.gd. File này lo đầu vào (chạm, phím), giao diện và hiệu ứng.
+## Điều phối game: trang chọn chương, màn giới thiệu chương, phần chạy, tạm dừng và
+## kết quả. Luật chơi nằm trong sim.gd; vẽ nhân vật và nền ở art.gd. File này lo đầu vào (chạm, phím), giao diện và hiệu ứng.
 
 enum Scr { MAP, INTRO, PLAY, PAUSE, END, VILLAGE, DUEL, ROAD, CHASE, SIEGE, ENDING, PASTURE, TITLE }
 
@@ -11,7 +10,6 @@ const END_DELAY := 1.0
 var font: Font = preload("res://ui/Exo2.ttf")
 var save := SaveData.new()
 var sfx: Sfx
-var map_layer: Node2D
 
 var screen := Scr.VILLAGE
 ## Màn mở đầu (ảnh nền + trang nhật ký trượt từ phải); kiểm thử đặt skip_title để vào thẳng làng.
@@ -22,13 +20,8 @@ var sim: RunSim
 var chapter := 0
 var seed_override := -1
 
-## Bản đồ: Dế Mèn đứng ở điểm map_at, đi dọc `route` khi đổi chương.
-var map_at := "home"
-var route := PackedVector2Array()
-var route_len := 0.0
-var route_pos := 0.0
-var travel_to := -1
-var map_scale := 1.0
+## Trang chọn chương: các hàng chạm được (hệ 1280 x 720).
+var _cphits: Array = []
 var toast := ""
 var toast_time := 0.0
 ## Chuyển cảnh vào, ra điểm đến riêng (màn 2,5D, Chợ Lá): tối dần, đổi màn, sáng dần. Pha 1 là đang tối dần (màn cũ đứng yên).
@@ -92,9 +85,6 @@ func _ready() -> void:
 	sfx = Sfx.new()
 	sfx.enabled = save.sound
 	add_child(sfx)
-	map_layer = preload("res://map_layer.gd").new()
-	map_layer.z_index = -1
-	add_child(map_layer)
 	# Cho phép chụp thẳng một màn khi kiểm thử: --screen=play --chapter=2
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--chapter="):
@@ -155,10 +145,6 @@ func _layout() -> void:
 	W = size.x
 	H = size.y
 	ground_y = H - 110.0
-	map_scale = clampf(maxf(W / MapArt.W, H / MapArt.H), 0.05, H / 640.0)
-	map_layer.position = size * 0.5 - Vector2(800.0, 410.0) * map_scale
-	map_layer.scale = Vector2(map_scale, map_scale)
-	map_layer.visible = screen == Scr.MAP or screen == Scr.INTRO
 
 
 func _process(delta: float) -> void:
@@ -173,8 +159,6 @@ func _process(delta: float) -> void:
 	_shake = maxf(0.0, _shake - delta * 1.6)
 	_update_particles(delta)
 	match screen:
-		Scr.MAP:
-			_update_travel(delta)
 		Scr.TITLE:
 			title.step(minf(delta, 0.06))
 			_title_events()
@@ -885,17 +869,6 @@ func _village_drag(index: int, pos: Vector2) -> void:
 		_touches[index] = role
 
 
-func _update_travel(delta: float) -> void:
-	if travel_to < 0:
-		return
-	route_pos += 520.0 * delta
-	if route_pos >= route_len:
-		map_at = MapArt.chapter_id(travel_to)
-		chapter = travel_to
-		travel_to = -1
-		screen = Scr.INTRO
-
-
 func _update_play(delta: float) -> void:
 	if sim.status != RunSim.Status.PLAYING:
 		_end_timer += delta
@@ -1219,11 +1192,7 @@ func _on_press(index: int, pos: Vector2) -> void:
 		Scr.INTRO:
 			_start_run()
 		Scr.MAP:
-			var world := (pos - map_layer.position) / map_scale
-			for i in Chapters.count():
-				if world.distance_to(MapArt.token_pos(i)) < MapArt.HIT_R * 1.1:
-					_choose_chapter(i)
-					return
+			_chapter_press(pos)
 
 
 func _on_button(id: String) -> void:
@@ -1262,26 +1231,31 @@ func _on_button(id: String) -> void:
 			screen = Scr.PLAY
 		"next":
 			chapter = mini(chapter + 1, Chapters.count() - 1)
-			map_at = MapArt.chapter_id(chapter)
 			screen = Scr.INTRO
 
 
 func _choose_chapter(i: int) -> void:
-	if travel_to >= 0:
-		return
 	if not save.is_unlocked(i):
 		toast = Lang.t("locked")
 		toast_time = 1.8
 		return
-	var id := MapArt.chapter_id(i)
-	if id == map_at:
-		chapter = i
-		screen = Scr.INTRO
-		return
-	route = MapArt.route(map_at, id)
-	route_len = MapArt.path_length(route)
-	route_pos = 0.0
-	travel_to = i
+	chapter = i
+	screen = Scr.INTRO
+
+
+## Chạm ở trang chọn chương: đổi sang hệ 1280 x 720 rồi tìm hàng.
+func _chapter_press(pos: Vector2) -> void:
+	var f := VillageView.fit(Vector2(W, H))
+	var p := (pos - (f[1] as Vector2)) / float(f[0])
+	for i in range(_cphits.size() - 1, -1, -1):
+		if (_cphits[i]["rect"] as Rect2).has_point(p):
+			sfx.play("click")
+			var id := String(_cphits[i]["id"])
+			if id == "home":
+				_on_button("home")
+			else:
+				_choose_chapter(int(id.substr(2)))
+			return
 
 
 # ------------------------------------------------------------------ vẽ
@@ -1352,9 +1326,9 @@ func _draw() -> void:
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			_draw_letterbox(ef)
 		Scr.MAP:
-			_draw_map()
+			_draw_chapter_page(true)
 		Scr.INTRO:
-			_draw_map()
+			_draw_chapter_page(false)
 			draw_rect(Rect2(0, 0, W, H), Color(0.08, 0.04, 0.02, 0.62))
 			_draw_intro()
 		Scr.PLAY:
@@ -1427,52 +1401,17 @@ func _button(rect: Rect2, label: String, id: String, primary: bool = false) -> v
 	_buttons.append({"rect": rect, "id": id})
 
 
-func _draw_corner_buttons() -> void:
-	_button(Rect2(W - 78.0, 14.0, 64.0, 44.0), Lang.CODES[Lang.current].to_upper(), "lang")
-	var r := Rect2(W - 154.0, 14.0, 64.0, 44.0)
-	draw_style_box(_style(false), r)
-	_buttons.append({"rect": r, "id": "sound"})
-	var c := r.get_center()
-	draw_colored_polygon(PackedVector2Array([c + Vector2(-14, -4), c + Vector2(-8, -4), c + Vector2(0, -11), c + Vector2(0, 11), c + Vector2(-8, 4), c + Vector2(-14, 4)]), Color("4a2a10"))
-	if save.sound:
-		draw_arc(c + Vector2(2, 0), 7.0, -0.9, 0.9, 10, Color("4a2a10"), 2.5, true)
-		draw_arc(c + Vector2(2, 0), 12.0, -0.9, 0.9, 10, Color("4a2a10"), 2.5, true)
-	else:
-		draw_line(c + Vector2(5, -8), c + Vector2(15, 8), Color("b0301e"), 3.0, true)
-		draw_line(c + Vector2(15, -8), c + Vector2(5, 8), Color("b0301e"), 3.0, true)
-
-
-func _draw_map() -> void:
-	var info: Array = []
-	for i in Chapters.count():
-		info.append({"unlocked": save.is_unlocked(i), "stars": save.stars[i], "best": save.best_endless})
-	draw_set_transform(map_layer.position, 0.0, Vector2(map_scale, map_scale))
-	MapArt.draw_dynamic(self, font, t, info, chapter if screen == Scr.INTRO else -1)
-	_draw_traveler()
+## Trang chọn chương trên nền Bãi Cỏ Sương; `page` = false thì chỉ vẽ nền (cho màn giới thiệu chương).
+func _draw_chapter_page(page: bool) -> void:
+	var f := VillageView.fit(Vector2(W, H))
+	draw_rect(Rect2(0, 0, W, H), Color.BLACK)
+	draw_set_transform(f[1], 0.0, Vector2(f[0], f[0]))
+	ChapterView.draw_bg(self)
+	_cphits.clear()
+	if page:
+		ChapterView.draw(self, save.stars, save.best_endless, {}, _cphits)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	## Tên game dài hơn khoảng giữa hai hàng nút: thu chữ cho vừa, không đè lên nút.
-	var title_size := 54
-	while title_size > 30 and font.get_string_size(Lang.t("title"), HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x > 590.0:
-		title_size -= 2
-	_ctext(W * 0.5, 62.0, Lang.t("title"), title_size, Color("fff3c8"), 12)
-	if screen == Scr.MAP:
-		_ctext(W * 0.5, H - 52.0, Lang.t("choose"), 22, Color("fff3c8"), 6)
-		_ctext(W * 0.5, H - 22.0, Lang.t("studio"), 17, Color("f0cc92"), 5)
-		_draw_corner_buttons()
-		_button(Rect2(14.0, 14.0, 168.0, 44.0), Lang.t("h_home"), "home")
-
-
-func _draw_traveler() -> void:
-	var pos := MapArt.point(map_at)
-	var dir := Vector2.RIGHT
-	if travel_to >= 0:
-		var r := MapArt.point_along(route, route_pos)
-		pos = r[0]
-		dir = r[1]
-	var moving := travel_to >= 0
-	Art.base_xf = Transform2D(0.0, Vector2(map_scale, map_scale), 0.0, map_layer.position)
-	Art.player(self, pos.x, pos.y + 14.0, false, false, t if moving else 0.0, 0.85, dir.x < 0.0)
-	Art.base_xf = Transform2D.IDENTITY
+	_draw_letterbox(f)
 
 
 func _draw_intro() -> void:

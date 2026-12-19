@@ -76,8 +76,7 @@ godot --headless --path godot -s tests/test_sim.gd
 | `godot/sprite_spec.gd` | Hợp đồng sprite: chiều rộng, điểm neo, tỉ lệ khung cho họa sĩ |
 | `tools/art/` | Bộ dựng hình tạm (Node + resvg): `npm install && node build.mjs` |
 | `docs/ART_SPEC.md` | Bảng yêu cầu đồ họa cho họa sĩ |
-| `godot/map_art.gd` | Bản đồ cắt ngang: tọa độ đường hầm, phòng, nút chương, đường đi; bản vẽ tạm. Có `art/map/map_bg.png` thì dùng ảnh |
-| `godot/map_layer.gd` | Lớp vẽ tĩnh của bản đồ (vẽ một lần) |
+| `godot/chapter_view.gd` | Trang chọn chương kiểu nhật ký trên nền ảnh Bãi Cỏ Sương |
 | `godot/main.gd` | Màn hình, đầu vào, giao diện, hiệu ứng |
 | `godot/lang.gd` | Tiếng Việt và tiếng Anh |
 | `godot/save_data.gd` | Số sao từng chương, kỷ lục chạy bất tận, ngôn ngữ, âm thanh |

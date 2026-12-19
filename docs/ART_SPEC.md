@@ -61,7 +61,7 @@ Hộp va chạm tính theo đơn vị game, từ chân lên: đá 48 rộng × 4
 
 - **Hoạt ảnh Dế Mèn đầy đủ**: chu kỳ chạy 6–8 khung, nhảy (lấy đà, bay, rơi), lướt/cúi, vấp ngã, thắng. Chị Cốc: 4–6 khung vỗ cánh, mổ.
 - **Nền chạy cho 5 chương** (cỏ, hang rễ, đầm sen, bụi tre, đường du ký), mỗi chương 3 lớp cuộn thị sai, ghép nối liền ngang: trời, đồi xa, cây gần. Cao 540, rộng tối thiểu 1920, cuộn lặp được.
-- **Bản đồ cắt ngang** `godot/art/map/map_bg.png`: tỉ lệ **11 : 6** (ví dụ 2200 × 1200 hoặc 4400 × 2400), phủ vùng thế giới x −300..1900, y −150..1050. Nếu file có mặt, game dùng nó thay bản vẽ tạm. Đường hầm, phòng, cửa hang phải **trùng vị trí** với `docs/reference/map_layout_reference.png` (cùng tọa độ), vì nút chương và Dế Mèn đi dọc các đường hầm đó. Bố cục cắt ngang: mặt đất đồi cỏ, hai cây lớn bên trái, cây xanh xám bên phải, gốc cây gãy giữa bản đồ, 10 phòng ấm đèn nối nhau bằng hầm.
+- **(Đã bỏ)** ~~Bản đồ cắt ngang `godot/art/map/map_bg.png`~~, game không còn dùng bản đồ này; chỉ dùng bản đồ họa sĩ giao. Mô tả cũ: tỉ lệ **11 : 6** (ví dụ 2200 × 1200 hoặc 4400 × 2400), phủ vùng thế giới x −300..1900, y −150..1050. Nếu file có mặt, game dùng nó thay bản vẽ tạm. Đường hầm, phòng, cửa hang phải **trùng vị trí** với `docs/reference/map_layout_reference.png` (cùng tọa độ), vì nút chương và Dế Mèn đi dọc các đường hầm đó. Bố cục cắt ngang: mặt đất đồi cỏ, hai cây lớn bên trái, cây xanh xám bên phải, gốc cây gãy giữa bản đồ, 10 phòng ấm đèn nối nhau bằng hầm.
 - Các phòng có sinh hoạt côn trùng nhỏ: giường, bàn, giá sách, hũ, chậu cây, võng, tinh thể và nấm phát sáng ở phòng sâu nhất.
 - **Giao diện**: nút, khung hội thoại, huy hiệu sao, biểu tượng âm thanh. Làm sau khi chốt nhân vật.
 

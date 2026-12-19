@@ -1,6 +1,6 @@
 class_name Art
 ## Đồ họa vẽ bằng code (không dùng ảnh): hàm vẽ dùng chung, Dế Mèn, Chị Cốc,
-## vật cản và phông nền của phần chạy. Bản đồ nằm ở map_art.gd.
+## vật cản và phông nền của phần chạy.
 ## Mọi hàm gọi `ci.draw_*`, nên chỉ dùng được trong _draw của một CanvasItem.
 
 const OUTLINE := Color("2b1608")
