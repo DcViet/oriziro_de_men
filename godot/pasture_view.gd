@@ -29,7 +29,7 @@ static func kind_icon(k: int) -> Texture2D:
 
 
 static func ground_pic(k: int) -> Texture2D:
-	return ui("leaf" if k == 1 else "grass")
+	return VillageView.kit("items/leaf_cup" if k == 1 else "items/grass")
 
 
 static func ui(name: String) -> Texture2D:
@@ -99,7 +99,7 @@ static func _item(ci: CanvasItem, s: PastureSim, i: int) -> void:
 	var h := w * float(t.get_height()) / float(t.get_width())
 	DuelView._ellipse(ci, x, y, w * 0.43, 8.0, Color("49381650"))
 	DuelView._set_local(ci, Transform2D(0.042 * sin(s.age * 2.0 + float(i)), Vector2.ONE, 0.0, Vector2(x, y + 1.0)))
-	ci.draw_texture_rect(t, Rect2(-w * 0.5, -h, w, h), false)
+	ci.draw_texture_rect(t, Rect2(-w * 0.5, -h * 0.94, w, h), false)
 	DuelView._set_local(ci, Transform2D.IDENTITY)
 	_shine(ci, x + w * 0.26, y - h * 0.89, 5.0 + 3.0 * sin(s.age * 4.0 + float(i) * 3.0))
 

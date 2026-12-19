@@ -19,7 +19,7 @@ static var _duel := {}
 static var _kit := {}
 
 ## Tên icon cũ (art/ui) đã có bản mới trong bộ giao diện 01 của họa sĩ (art/kit).
-const KIT_ICON := {"grass": "items/grass", "drop": "items/dew", "medal": "nav/medal"}
+const KIT_ICON := {"grass": "items/grass", "drop": "items/dew", "medal": "nav/medal", "basket": "items/basket", "bottle": "items/water_jug"}
 ## Tên nút điều khiển (art/village/ui cũ) ứng với icon trong art/kit; không có ở đây thì tên nút chính là tên icon.
 ## Đường kính đĩa nút so với ô đặt nút.
 const DISC := 0.76
