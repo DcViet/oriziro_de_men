@@ -376,6 +376,10 @@ static func _badges(ci: CanvasItem, font: Font, s: VillageSim, hits: Array) -> v
 	_text(ci, font, Lang.t("h_badge_hint"), Vector2(640, 546), 20, Color("fff1ca"))
 
 
+## Chấm Bãi Cỏ Sương trên bản đồ (giữa Đồi cỏ ở (672, 138) và Gốc Đa ở (1150, 170)).
+const PASTURE_PIN := Vector2(910.0, 158.0)
+
+
 static func _modal(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hits: Array, sound_on: bool) -> void:
 	ci.draw_rect(Rect2(0, 0, W, H), Color("141528ad"))
 	if s.mode == "badges":
@@ -392,6 +396,10 @@ static func _modal(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, 
 			_box(ci, Rect2(c.x - 101.0, c.y - 26.0, 202.0, 52.0), 22, Color("993f22") if id == s.room else Color("212237"))
 			_text(ci, font, Lang.t("room_%s" % id) + ("  ✓" if done else ""), c, 23)
 			hits.append({"rect": Rect2(c.x - 104.0, c.y - 33.0, 208.0, 66.0), "id": "go-" + id})
+		# Bãi Cỏ Sương: màn riêng trên đường mòn giữa Đồi cỏ và Gốc Đa, nên chấm nằm giữa hai chấm đó.
+		_box(ci, Rect2(PASTURE_PIN.x - 101.0, PASTURE_PIN.y - 26.0, 202.0, 52.0), 22, Color("212237"))
+		_text(ci, font, Lang.t("h_pasture"), PASTURE_PIN, 23)
+		hits.append({"rect": Rect2(PASTURE_PIN.x - 104.0, PASTURE_PIN.y - 33.0, 208.0, 66.0), "id": "go-pasture"})
 		_box(ci, Rect2(426, 16, 428, 52), 26, Color("202335f5"))
 		_text(ci, font, Lang.t("v_pick"), Vector2(640, 43), 25)
 		var b := Rect2(900, 648, 344, 56)

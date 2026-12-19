@@ -252,7 +252,12 @@ func use() -> void:
 ## Nhận một lệnh bấm: left/right/down/up/hand/punch/kick/map/bag/pause/close/check/restart/go-<phòng>.
 func press(k: String) -> void:
 	if mode != "":
-		if k.begins_with("go-"):
+		if k == "go-pasture":
+			# Bãi Cỏ Sương không phải phòng mà là màn riêng: chọn trên bản đồ thì vào từ lối dưới trái (từ Đồi cỏ).
+			mode = ""
+			pasture_from = "left"
+			events.append("pasture")
+		elif k.begins_with("go-"):
 			enter(k.substr(3), float(ENTRY.get(k.substr(3), ENTRY_DEFAULT)))
 			events.append("room")
 		elif k == "restart":

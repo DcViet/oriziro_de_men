@@ -446,6 +446,13 @@ func _test_village() -> void:
 	_walk(v, 0.3, {"left": true})
 	_check(v.room == "music", "ra mép trái quay về phòng nhạc (phòng %s)" % v.room)
 
+	# Chấm Bãi Cỏ Sương trên bản đồ: chọn thì sang màn bãi (vào từ lối dưới trái), không đổi phòng.
+	v.press("map")
+	var room_before := v.room
+	v.press("go-pasture")
+	_check(v.events.has("pasture") and v.mode == "" and v.room == room_before and v.pasture_from == "left", "chọn Bãi Cỏ Sương trên bản đồ thì sang bãi")
+	v.events.clear()
+
 	# Rương chưa mở được khi chưa đủ ba món; đủ rồi thì thắng.
 	v.press("map")
 	_check(v.mode == "map", "bấm M mở bản đồ")
