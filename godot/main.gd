@@ -386,7 +386,7 @@ func _road_events() -> void:
 func _to_banyan() -> void:
 	sfx.play("click")
 	_touches.clear()
-	village.enter("banyan", 1100.0)
+	village.enter("banyan", 1160.0)
 	village.dir = "left"
 	screen = Scr.VILLAGE
 

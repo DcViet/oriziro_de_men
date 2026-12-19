@@ -43,8 +43,8 @@ Lúc game đang tải hiện tranh Thung lũng Lúa Vàng bản đầu (`godot/a
 
 **Làng Dế (đi bộ):** ← → (hoặc A D) đi, Space/↑ nhảy, giữ ↓ ngồi (↓ ở chân thang thì leo), E dùng hoặc nhặt, M bản đồ, B túi đồ, J đấm, K đá (chỉ trình diễn), Esc tạm nghỉ. Trên điện thoại dùng các nút vẽ sẵn trên màn hình.
 
-- **Trong hang:** Hang của tôi → Phòng nhạc → Xưởng may → Phòng trà → Phòng ngủ → Phòng đọc; Hầm đèn (leo thang từ phòng nhạc) → Kho thức ăn (bày đúng số cỏ, sương đang có).
-- **Ngoài hang:** Đồi cỏ → Bãi Cỏ Sương → Gốc Đa → Chợ Lá (đi quá mép phải). Xếp từ trái sang phải theo thứ tự dùng: ở Đồi cỏ là cửa hang (100), Dế đồng (790), Dế chũi (1010), rồi đường mòn sang Bãi Cỏ Sương; ở Gốc Đa là biển "Đi phiêu lưu" ngay lối vào (250), Bọ ngựa (560), Xén tóc (900), rồi lối sang Chợ Lá. Nút bản đồ trên màn hình cũng dẫn tới các chương chạy.
+- **Trong hang:** Hang của tôi → Phòng nhạc → Xưởng may → Phòng trà → Phòng ngủ → Phòng đọc; cuối Phòng đọc và Phòng trà có lối lên Gốc Đa; Hầm đèn (leo thang từ phòng nhạc) → Kho thức ăn (bày đúng số cỏ, sương đang có).
+- **Ngoài hang:** Đồi cỏ → Bãi Cỏ Sương → Gốc Đa → Chợ Lá (đi quá mép phải). Xếp từ trái sang phải theo thứ tự dùng: ở Đồi cỏ là cửa hang thật (100, vào Hang của tôi), hang nhỏ lối giả (450, vào hang trống), Dế đồng (790), Dế chũi (1010), rồi đường mòn sang Bãi Cỏ Sương; ở Gốc Đa là biển "Đi phiêu lưu" ngay lối vào (220), Bọ ngựa (480), Xén tóc (740), hang nhỏ xuống Phòng trà (1000), rồi lối sang Chợ Lá. Hang trống của lối giả gồm ba đoạn dài, không có gì, đi hoài tới cuối có lối lên Gốc Đa. Nút bản đồ trên màn hình cũng dẫn tới các chương chạy.
 - **Luật bố cục chỗ tương tác** (có kiểm thử): hai chỗ cùng phòng cách nhau ít nhất 200 px, cách mép phòng ít nhất 100 px; chỗ đứng khi vừa qua cửa, vừa sang phòng hay chọn phòng trên bản đồ không chạm sẵn chỗ nào (nên không bấm nhầm quay ra); đồ trang trí không giả làm đồ tương tác (chỉ một rương thật, ở Hầm đèn). Hằng số ở `godot/village_sim.gd` (`EXTRA_ROOMS`, `LINKS`, `DOORS`, `ENTRY`, `MIN_GAP`, `EDGE_GAP`).
 - Nhặt sáo (phòng nhạc), cuộn chỉ (xưởng may), giọt sương (Phòng trà; giọt sương nhặt nằm trong hang từ trước khi có Bãi Cỏ Sương), rồi xuống hầm đèn mở rương.
 
@@ -60,7 +60,7 @@ Bản debug có phím tắt: F1 đến F5 vào thẳng từng chương, F9 mở 
 godot --headless --path godot -s tests/test_sim.gd
 ```
 
-1747 ca (cùng tests/touch_village.gd, touch_arena.gd, touch_road.gd, touch_chase.gd và touch_siege.gd cho cảm ứng: giữ, trượt, kéo cần, hai ngón): vật lý nhảy, đấm đá, Làng Dế (đi bộ, nhặt, leo thang, mở rương), từng loại vật cản, luật đuổi bắt và thắng thua, bản dịch, font đủ ký tự tiếng Việt, lưu game. Có một bot chơi thử mỗi chương với nhiều seed để chắc chắn mọi chương vượt được gần như không vấp.
+1810 ca (cùng tests/touch_village.gd, touch_arena.gd, touch_road.gd, touch_chase.gd và touch_siege.gd cho cảm ứng: giữ, trượt, kéo cần, hai ngón): vật lý nhảy, đấm đá, Làng Dế (đi bộ, nhặt, leo thang, mở rương), từng loại vật cản, luật đuổi bắt và thắng thua, bản dịch, font đủ ký tự tiếng Việt, lưu game. Có một bot chơi thử mỗi chương với nhiều seed để chắc chắn mọi chương vượt được gần như không vấp.
 
 ## Cấu trúc
 

@@ -391,7 +391,7 @@ func _test_village() -> void:
 	var v := VillageSim.new()
 	var cfg: Dictionary = v.cfg
 	_check(v.room == "home" and v.mode == "", "làng bắt đầu ở Hang của tôi")
-	_check(cfg["rooms"].size() == 10, "mười phòng: tám trong hang, hai ngoài hang")
+	_check(cfg["rooms"].size() == 13, "mười ba phòng: tám trong hang, ba hang trống, hai ngoài hang")
 	for id in cfg["rooms"]:
 		var rm: Dictionary = cfg["rooms"][id]
 		for side in ["left", "right"]:
@@ -404,6 +404,34 @@ func _test_village() -> void:
 			if String(sp["id"]).begins_with("duel"):
 				met[sp["id"]] = id
 	_check(met.size() == 4 and met.values().all(func(n: String) -> bool: return n in ["meadow", "banyan"]), "bốn đối thủ gặp ngoài hang (%s)" % str(met))
+	_check(met.size() == 4, "bốn đối thủ")
+	# Lối giả ở Đồi cỏ: hang trống ba đoạn, đi hoài mới tới lối lên Gốc Đa; hang thật có lối lên ở cuối.
+	var vv := VillageSim.new()
+	vv.enter("meadow")
+	vv.x = vv.spot_x("hole")
+	vv.press("hand")
+	_check(vv.room == "tunnel1" and vv.events.has("room"), "lối giả ở Đồi cỏ dẫn vào hang trống")
+	vv.x = vv.spot_x("out")
+	vv.press("hand")
+	_check(vv.room == "meadow", "hang trống có lối quay ra Đồi cỏ")
+	vv.enter("tunnel1", 350.0)
+	var steps := 0
+	while vv.room != "tunnel3" and steps < 4000:
+		vv.step(1.0 / 60.0, {"right": true})
+		steps += 1
+	_check(vv.room == "tunnel3" and steps > 400, "hang trống phải đi hoài mới hết (%d bước)" % steps)
+	vv.x = vv.spot_x("surface")
+	vv.press("hand")
+	_check(vv.room == "banyan" and vv.events.has("room"), "cuối hang trống lên Gốc Đa")
+	for from in ["study", "tea"]:
+		vv.enter(from)
+		vv.x = vv.spot_x("surface")
+		vv.press("hand")
+		_check(vv.room == "banyan", "%s: lối lên Gốc Đa" % from)
+	vv.enter("banyan")
+	vv.x = vv.spot_x("den")
+	vv.press("hand")
+	_check(vv.room == "tea", "hang nhỏ ở Gốc Đa dẫn xuống Phòng trà")
 	# Đi từ Hang của tôi sang phải qua hết các phòng trong hang tới phòng đọc, cuối là vách.
 	var path: Array[String] = ["home"]
 	while String(cfg["rooms"][path[-1]]["right"]) != "" and path.size() < 12:
@@ -759,7 +787,7 @@ func _test_spots() -> void:
 			(arrive[left] as Array).append(1210.0)
 	for door in VillageSim.DOORS:
 		(arrive[String(VillageSim.DOORS[door][0])] as Array).append(float(VillageSim.DOORS[door][1]))
-	(arrive["banyan"] as Array).append(1100.0)
+	(arrive["banyan"] as Array).append(1160.0)
 	# Ra khỏi Bãi Cỏ Sương: về mép phải Đồi cỏ (1210), sang mép trái Gốc Đa (70).
 	(arrive["meadow"] as Array).append(1210.0)
 	(arrive["banyan"] as Array).append(70.0)
@@ -777,7 +805,7 @@ func _test_spots() -> void:
 				_check(absf(x - float(spots[j]["x"])) >= VillageSim.MIN_GAP, "%s: %s và %s đủ xa nhau" % [id, spots[i]["id"], spots[j]["id"]])
 			for ax in arrive[id]:
 				_check(absf(float(ax) - x) > reach, "%s: vừa tới x %.0f không chạm sẵn chỗ %s" % [id, ax, spots[i]["id"]])
-	_check(count == 8, "có 8 chỗ tương tác (%d)" % count)
+	_check(count == 14, "có 14 chỗ tương tác (%d)" % count)
 	# Lối sang Bãi Cỏ Sương nằm ở Đồi cỏ, không còn chỗ hái trong làng; vật nhặt không đè lên chỗ bấm nào trong cùng phòng.
 	var has_gather := {}
 	for id in rooms:
@@ -1019,7 +1047,7 @@ func _test_duel() -> void:
 
 	# Gặp đối thủ ngoài hang thì vào võ đài với đúng đối thủ đó.
 	var v := VillageSim.new()
-	v.enter("banyan", 830.0)
+	v.enter("banyan", 740.0)
 	v.press("hand")
 	_check(v.events.has("duel") and v.rival == 3, "đứng trước Xén tóc bấm E thì thách đấu")
 	var e := DuelSim.new()

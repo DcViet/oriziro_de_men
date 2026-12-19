@@ -26,39 +26,49 @@ const EDGE_GAP := 100.0
 ##
 ## Cách bày (có kiểm thử ở test_sim, `_test_spots`): hai chỗ tương tác cách nhau ít nhất MIN_GAP; chỗ đặt cách
 ## mép phòng ít nhất EDGE_GAP; đứng ở chỗ vừa tới (qua cửa, qua phòng, chọn trên bản đồ) không chạm sẵn chỗ nào,
-## nên không bấm nhầm. Ngoài hang xếp từ trái sang phải theo thứ tự dùng: ở Đồi cỏ là cửa hang, hái cỏ, hứng
-## sương, đối thủ dễ, đối thủ khó (nạp hành trang rồi mới đấu); ở Gốc Đa là biển đi phiêu lưu ngay lối vào,
-## rồi hai đối thủ, rồi lối sang Chợ Lá. Trong hang chỉ còn nghỉ ngơi, nhặt đồ và đọc sách.
+## nên không bấm nhầm. Ngoài hang xếp từ trái sang phải theo thứ tự dùng: ở Đồi cỏ là cửa hang thật, lối giả, đối thủ
+## dễ, đối thủ khó (nạp hành trang rồi mới đấu); ở Gốc Đa là biển đi phiêu lưu ngay lối vào, hai đối thủ, hang nhỏ
+## xuống Phòng trà, rồi lối sang Chợ Lá. Trong hang chỉ còn nghỉ ngơi, nhặt đồ, đọc sách và đi tìm lối lên Gốc Đa.
 ## left/right rỗng nghĩa là vách, đi tới đó thì dừng; "road" là lối sang màn Lối về Chợ Lá.
 const EXTRA_ROOMS := {
 	"home": {"name": "Hang của tôi", "floor": 494, "pin": [135, 250], "item": "", "label": "", "x": 0,
 		"left": "", "right": "music", "bg": "plain",
 		"spots": [{"id": "exit", "x": 150}]},
 	"tea": {"name": "Phòng trà", "floor": 494, "pin": [728, 292], "item": "dew", "label": "Giọt sương", "x": 900,
-		"left": "workshop", "right": "bedroom", "bg": "plain"},
+		"left": "workshop", "right": "bedroom", "bg": "plain", "spots": [{"id": "surface", "x": 600}]},
 	"bedroom": {"name": "Phòng ngủ", "floor": 494, "pin": [1127, 405], "item": "", "label": "", "x": 0,
 		"left": "tea", "right": "study", "bg": "plain"},
 	"study": {"name": "Phòng đọc", "floor": 494, "pin": [1048, 554], "item": "", "label": "", "x": 0,
-		"left": "bedroom", "right": "", "bg": "plain", "spots": [{"id": "read", "x": 640}]},
+		"left": "bedroom", "right": "", "bg": "plain", "spots": [{"id": "read", "x": 640}, {"id": "surface", "x": 1080}]},
+	# Hang trống của lối giả: ba đoạn dài, không có gì, đi hoài mới tới lối lên Gốc Đa. Không có chấm trên bản đồ.
+	"tunnel1": {"name": "Hang trống", "floor": 494, "item": "", "label": "", "x": 0,
+		"left": "", "right": "tunnel2", "bg": "plain", "spots": [{"id": "out", "x": 150}]},
+	"tunnel2": {"name": "Hang trống", "floor": 494, "item": "", "label": "", "x": 0,
+		"left": "tunnel1", "right": "tunnel3", "bg": "plain"},
+	"tunnel3": {"name": "Hang trống", "floor": 494, "item": "", "label": "", "x": 0,
+		"left": "tunnel2", "right": "", "bg": "plain", "spots": [{"id": "surface", "x": 1100}]},
 	"pantry": {"name": "Kho thức ăn", "floor": 494, "pin": [317, 584], "item": "", "label": "", "x": 0,
 		"left": "", "right": "cellar", "bg": "plain"},
 	"banyan": {"name": "Gốc Đa", "floor": 500, "pin": [1150, 170], "item": "", "label": "", "x": 0,
 		"left": "pasture", "right": "road", "bg": "banyan",
-		"spots": [{"id": "adventure", "x": 250}, {"id": "duel2", "x": 560}, {"id": "duel3", "x": 900}]},
+		"spots": [{"id": "adventure", "x": 220}, {"id": "duel2", "x": 480}, {"id": "duel3", "x": 740}, {"id": "den", "x": 1000}]},
 }
 ## Đổi lối đi của bốn phòng gốc: đồi cỏ nằm ngoài hang, chỉ vào hang qua cửa hang.
 const LINKS := {
 	"music": {"left": "home"},
 	"workshop": {"right": "tea"},
 	# Đồi cỏ chật chỗ (năm chỗ bấm), nên giọt sương nhặt dời sang Phòng trà.
-	"meadow": {"left": "", "right": "pasture", "item": "", "label": "", "spots": [{"id": "cave", "x": 100},
+	"meadow": {"left": "", "right": "pasture", "item": "", "label": "", "spots": [{"id": "cave", "x": 100}, {"id": "hole", "x": 450},
 		{"id": "duel0", "x": 790}, {"id": "duel1", "x": 1010}]},
 	"cellar": {"left": "pantry", "right": ""},
 }
 ## Cửa hang: chỗ đứng sau khi đi qua.
-const DOORS := {"exit": ["meadow", 225.0], "cave": ["home", 340.0]}
+## cave là cửa thật (cây gốc, vào Hang của tôi); hole là lối giả ở Đồi cỏ (vào hang trống), out ra lại Đồi cỏ.
+## surface (cuối Phòng đọc, Phòng trà, cuối hang trống) lên Gốc Đa; den là hang nhỏ ở Gốc Đa, dẫn xuống Phòng trà.
+const DOORS := {"exit": ["meadow", 225.0], "cave": ["home", 340.0], "hole": ["tunnel1", 340.0], "out": ["meadow", 575.0],
+	"surface": ["banyan", 870.0], "den": ["tea", 350.0]}
 ## Chỗ đứng khi chọn phòng trên bản đồ (mặc định 350), với phòng mà 350 đang nằm trong tầm với một chỗ bấm.
-const ENTRY := {"meadow": 225.0, "banyan": 405.0}
+const ENTRY := {"meadow": 225.0, "banyan": 350.0}
 const ENTRY_DEFAULT := 350.0
 
 static var _cache: Dictionary = {}

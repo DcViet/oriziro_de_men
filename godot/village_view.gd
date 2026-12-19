@@ -266,7 +266,7 @@ static func _road_sign(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 		ico(ci, "medal", c + Vector2(0, -48.0), 44.0)
 
 
-const DOOR_TAGS := {"exit": "h_out", "cave": "h_cave", "adventure": "h_adventure"}
+const DOOR_TAGS := {"exit": "h_out", "cave": "h_cave", "adventure": "h_adventure", "hole": "h_hole", "out": "h_back", "surface": "h_surface", "den": "h_den"}
 
 
 static func _tag(ci: CanvasItem, font: Font, label: String, c: Vector2) -> void:
@@ -346,7 +346,7 @@ static func _hud(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hi
 			var i := int(spot.substr(4))
 			what = Lang.tf("h_duel", [Lang.t("duel_n%d" % i)])
 		else:
-			what = Lang.t({"exit": "h_out", "cave": "h_cave", "adventure": "h_adventure", "read": "h_read"}[spot])
+			what = Lang.t(DOOR_TAGS.get(spot, "h_read"))
 		hint = Lang.tf("v_take", [what])
 		if spot.begins_with("duel"):
 			var c := HomeSim.duel_cost(int(spot.substr(4)))
@@ -390,6 +390,8 @@ static func _modal(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, 
 		ci.draw_texture_rect(tex("bg/village.webp"), Rect2(0, 0, W, H), false)
 		for id in s.rooms():
 			var room: Dictionary = s.rooms()[id]
+			if not room.has("pin"):
+				continue
 			var pin: Array = room["pin"]
 			var c := Vector2(float(pin[0]), float(pin[1]))
 			var done: bool = s.bag.has(room["item"]) or (id == "cellar" and s.won)
