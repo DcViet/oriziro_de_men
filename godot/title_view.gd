@@ -6,6 +6,9 @@ const W := 1280.0
 const H := 720.0
 ## Chữ viết tay của nhật ký (Patrick Hand, giấy phép OFL, có đủ dấu tiếng Việt).
 static var hand: Font = preload("res://ui/PatrickHand-Regular.ttf")
+## Chữ tiêu đề game (Barriecito) và chữ tiêu đề trang, nút bấm (Bangers); cả hai giấy phép OFL, đủ dấu tiếng Việt.
+static var display: Font = preload("res://ui/Barriecito-Regular.ttf")
+static var head: Font = preload("res://ui/Bangers-Regular.ttf")
 const INK := Color("4a2f17")
 const PAPER := Color("f7e9c6")
 const PAPER_LINE := Color("e2cf9f")
@@ -40,9 +43,10 @@ static func _shadow_text(ci: CanvasItem, f: Font, s: String, c: Vector2, size: i
 	ci.draw_string(f, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
 
 
-static func _ink(ci: CanvasItem, s: String, c: Vector2, size: int, col: Color = INK) -> void:
-	var w := hand.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	ci.draw_string(hand, Vector2(c.x - w * 0.5, c.y + (hand.get_ascent(size) - hand.get_descent(size)) * 0.5), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+static func _ink(ci: CanvasItem, s: String, c: Vector2, size: int, col: Color = INK, f: Font = null) -> void:
+	var ft: Font = f if f != null else hand
+	var w := ft.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	ci.draw_string(ft, Vector2(c.x - w * 0.5, c.y + (ft.get_ascent(size) - ft.get_descent(size)) * 0.5), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
 
 
 static func _row(ci: CanvasItem, hits: Array, held: bool, id: String, r: Rect2, label: String, primary: bool, icon: String = "") -> void:
@@ -59,7 +63,7 @@ static func _row(ci: CanvasItem, hits: Array, held: bool, id: String, r: Rect2, 
 	var col := Color("fff1ca") if primary else INK
 	if icon != "":
 		VillageView.ico(ci, icon, Vector2(rr.position.x + 46.0, rr.get_center().y), 46.0)
-	_ink(ci, label, rr.get_center() + Vector2(18.0 if icon != "" else 0.0, 0.0), 36, col)
+	_ink(ci, label, rr.get_center() + Vector2(18.0 if icon != "" else 0.0, 0.0), 38, col, head)
 	hits.append({"rect": r, "id": id})
 
 
@@ -84,7 +88,7 @@ static func _paper(ci: CanvasItem, x: float) -> void:
 
 
 static func _menu(ci: CanvasItem, hits: Array, held: Dictionary, s: TitleSim, x: float) -> void:
-	_ink(ci, Lang.t("t_diary_title"), Vector2(x + PAGE_W * 0.5 + 8.0, 78.0), 50)
+	_ink(ci, Lang.t("t_diary_title"), Vector2(x + PAGE_W * 0.5 + 8.0, 78.0), 50, INK, head)
 	var cx := x + 64.0
 	var w := PAGE_W - 104.0
 	_row(ci, hits, held.get("play", false), "play", Rect2(cx, 152.0, w, 88.0), Lang.t("t_continue" if s.has_progress else "t_start"), true, "leaf")
@@ -103,7 +107,7 @@ static func _link(ci: CanvasItem, hits: Array, held: Dictionary, x: float, y: fl
 
 
 static func _policy(ci: CanvasItem, hits: Array, held: Dictionary, x: float) -> void:
-	_ink(ci, Lang.t("t_policy_title"), Vector2(x + PAGE_W * 0.5 + 8.0, 78.0), 46)
+	_ink(ci, Lang.t("t_policy_title"), Vector2(x + PAGE_W * 0.5 + 8.0, 78.0), 46, INK, head)
 	var y := 150.0
 	for i in 3:
 		var txt := Lang.t("t_policy_%d" % (i + 1))
@@ -114,7 +118,7 @@ static func _policy(ci: CanvasItem, hits: Array, held: Dictionary, x: float) -> 
 
 
 static func _diary(ci: CanvasItem, hits: Array, held: Dictionary, s: TitleSim, x: float, stars: Array) -> void:
-	_ink(ci, Lang.t("h_badges"), Vector2(x + PAGE_W * 0.5 + 8.0, 78.0), 50)
+	_ink(ci, Lang.t("h_badges"), Vector2(x + PAGE_W * 0.5 + 8.0, 78.0), 50, INK, head)
 	var tints := [Color(0.34, 0.32, 0.3, 0.6), Color("d29a6a"), Color("b4c0da"), Color.WHITE]
 	var n := Chapters.count()
 	for i in n:
@@ -132,7 +136,7 @@ static func _diary(ci: CanvasItem, hits: Array, held: Dictionary, s: TitleSim, x
 
 
 static func _settings(ci: CanvasItem, hits: Array, held: Dictionary, x: float, sound_on: bool) -> void:
-	_ink(ci, Lang.t("t_settings"), Vector2(x + PAGE_W * 0.5 + 8.0, 78.0), 50)
+	_ink(ci, Lang.t("t_settings"), Vector2(x + PAGE_W * 0.5 + 8.0, 78.0), 50, INK, head)
 	var cx := x + 64.0
 	var w := PAGE_W - 104.0
 	_row(ci, hits, held.get("sound", false), "sound", Rect2(cx, 168.0, w, 84.0), Lang.t("v_sound_on" if sound_on else "v_sound_off"), false)
@@ -151,11 +155,11 @@ static func draw(ci: CanvasItem, font: Font, s: TitleSim, held: Dictionary, hits
 	var pan := PAN * s.eased()
 	ci.draw_texture_rect(tex_cover(), Rect2(Vector2(-pan, 0.0) - (zoom - 1.0) * Vector2(W, H) * 0.5, Vector2(W, H) * zoom), false)
 	ci.draw_rect(Rect2(0, 0, W, H), Color(0.08, 0.06, 0.02, 0.05 + 0.1 * s.eased()))
-	_shadow_text(ci, hand, Lang.t("title"), Vector2(300.0, 96.0), 86)
+	_shadow_text(ci, display, Lang.t("title"), Vector2(330.0, 100.0), 84, Color("fff1ca"), 7)
 	_shadow_text(ci, hand, "Oriziro Studio · orizirostudio.com", Vector2(260.0, 692.0), 24, Color("fff1ca"), 5)
 	if not s.open:
 		var a := 0.55 + 0.45 * sin(s.t * 3.0)
-		_shadow_text(ci, hand, Lang.t("t_tap"), Vector2(330.0, 628.0), 36, Color(1, 0.95, 0.8, a), 6)
+		_shadow_text(ci, head, Lang.t("t_tap"), Vector2(330.0, 628.0), 38, Color(1, 0.95, 0.8, a), 6)
 	if s.slide <= 0.0:
 		return
 	var x := _ease_x(s)

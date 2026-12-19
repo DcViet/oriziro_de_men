@@ -660,15 +660,17 @@ func _test_title() -> void:
 	_check(u.open, "tự mở trang sau một lúc")
 	for id in ["t_start", "t_continue", "t_diary", "t_diary_title", "t_settings", "t_back", "t_tap", "t_policy", "t_policy_title", "t_policy_1", "t_policy_2", "t_policy_3", "t_studio"]:
 		_check(Lang.TEXT.has(id), "có chữ " + id)
-	var f: FontFile = load("res://ui/PatrickHand-Regular.ttf")
 	var miss := ""
-	for key in Lang.TEXT:
-		if not String(key).begins_with("t_"):
-			continue
-		for c in String(Lang.TEXT[key][0]):
-			if not f.has_char(c.unicode_at(0)):
-				miss += c
-	_check(miss == "", "phông viết tay có đủ chữ tiếng Việt ở màn mở đầu (thiếu: %s)" % miss)
+	for fp in ["PatrickHand-Regular", "Barriecito-Regular", "Bangers-Regular"]:
+		var f: FontFile = load("res://ui/%s.ttf" % fp)
+		for key in Lang.TEXT:
+			if not String(key).begins_with("t_") and key != "title" and key != "h_badges":
+				continue
+			for lang_i in Lang.CODES.size():
+				for c in String(Lang.TEXT[key][lang_i]):
+					if not f.has_char(c.unicode_at(0)):
+						miss += "%s:%s " % [fp, c]
+	_check(miss == "", "ba phông của màn mở đầu có đủ chữ tiếng Việt và tiếng Anh (thiếu: %s)" % miss)
 
 
 func _test_pasture() -> void:

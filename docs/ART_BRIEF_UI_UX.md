@@ -54,7 +54,7 @@ Phong cách nền của bộ **Làng Dế** và **Hang của tôi**: tranh gouac
 | 12 | Giới thiệu chương | Tạm (hộp màu be, chữ code) | Thiết kế lại theo bộ khung mới |
 | 13 | **Chạy** (HUD, nền) | Tạm: nền 3 lớp vẽ bằng code, thanh Chị Cốc, thanh tiến độ, đếm sương, nút Đánh | Nền 5 chương, HUD, nút Đánh theo bộ mới |
 | 14–15 | Tạm dừng chạy, kết thúc chương | Tạm (hộp màu be, sao bằng code) | Thiết kế lại; ăn khớp bảng kết quả đấu [10] |
-| — | **Tiêu đề / Màn mở game** | **Có bản tạm**: ảnh nền Đồi cỏ + Dế Mèn đứng nghỉ, trang nhật ký trượt từ phải (Bắt đầu/Tiếp tục, Nhật ký, Cài đặt); giấy, gáy lò xo, băng dính vẽ bằng code, phông Patrick Hand | Ảnh nền Dế Mèn chạm giọt sương, trang nhật ký, nút, băng dính, nhãn dán vẽ tay |
+| — | **Tiêu đề / Màn mở game** | **Có bản tạm**: ảnh nền Đồi cỏ + Dế Mèn đứng nghỉ, trang nhật ký trượt từ phải (Bắt đầu/Tiếp tục, Nhật ký, Cài đặt); giấy, gáy lò xo, băng dính vẽ bằng code, phông Patrick Hand, Barriecito (tên game), Bangers (tiêu đề trang, nút) | Ảnh nền Dế Mèn chạm giọt sương, trang nhật ký, nút, băng dính, nhãn dán vẽ tay |
 | — | Cài đặt, hướng dẫn lần đầu, nhật ký nhiệm vụ, hộp thoại, lên cấp | **Chưa có** | Mới (xem mục 4 để biết thứ tự ưu tiên) |
 
 ## 4. Danh sách màn hình cần thiết kế (theo ưu tiên)
