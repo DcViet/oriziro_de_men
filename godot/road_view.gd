@@ -7,6 +7,8 @@ class_name RoadView
 
 const W := 1280.0
 const H := 720.0
+## Bước đi của Dế Mèn ở Chợ Lá mỗi giây (đi theo hướng bất kỳ nên tính theo giờ, không theo quãng đường).
+const ROAD_STEPS := 2.6
 const PEOPLE := ["moth", "bee", "ant", "lady"]
 const BOX := Color("102630f7")
 const NAME_BOX := Color("83362c")
@@ -335,7 +337,7 @@ static func _hero(ci: CanvasItem, r: RoadSim) -> void:
 		else:
 			var dest := Rect2(-115, -221.0 + 2.0 * sin(r.t * 4.0), 230, 230)
 			if String(p[0]) == "walk_right":
-				VillageView.cell_blend(ci, VillageView.tex("hero/walk_right.webp"), r.t * 12.0, 6, dest)
+				VillageView.walk_draw(ci, VillageView.tex("hero/walk_right.webp"), r.t * ROAD_STEPS, dest)
 			else:
 				ci.draw_texture_rect_region(VillageView.tex("hero/%s.webp" % p[0]), dest, Rect2(320.0 * float(f % 3), 320.0 * float(f / 3), 320, 320))
 	DuelView._set_local(ci, Transform2D.IDENTITY)

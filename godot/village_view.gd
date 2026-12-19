@@ -155,26 +155,34 @@ static func _hero(ci: CanvasItem, s: VillageSim) -> void:
 
 
 ## Vẽ Dế Mèn ô `i` của hoạt ảnh `id`, chân ở (x, y); bóng đổ trên sàn `floor_y` nếu shadow.
-## `pos` >= 0 là vị trí liên tục của hoạt ảnh lặp (đi bộ): ô kế tiếp phủ mờ dần lên ô hiện tại cho mượt.
+## `pos` >= 0 là số bước đã đi (lẻ) của dáng đi bộ: chọn ô theo WALK_SEQ, không chồng mờ.
 static func hero_at(ci: CanvasItem, id: String, i: int, x: float, y: float, shadow: bool, floor_y: float, w: float = HERO_W, pos: float = -1.0) -> void:
 	if shadow:
 		Art.ellipse(ci, Vector2(x, floor_y), 55.0 * w / BASE_W, 8.0 * w / BASE_W, Color(0.31, 0.14, 0.04, 0.33), 0.0, 24)
 	var piv: float = float(VillageSim.data()["hero"]["pivot"][1])
 	var dest := Rect2(x - w * 0.5, y - w * piv, w, w)
 	if pos >= 0.0:
-		cell_blend(ci, tex("hero/%s.webp" % id), pos, int(VillageSim.data()["animations"][id]["count"]), dest)
+		walk_draw(ci, tex("hero/%s.webp" % id), pos, dest)
 	else:
 		ci.draw_texture_rect_region(tex("hero/%s.webp" % id), dest, Rect2((i % 3) * CELL, (i / 3) * CELL, CELL, CELL))
 
 
-## Bảng 3 cột ô CELL, `n` ô lặp vòng: vẽ ô hiện tại đủ đậm rồi phủ ô kế tiếp mờ dần theo phần lẻ của `pos`.
-static func cell_blend(ci: CanvasItem, tx: Texture2D, pos: float, n: int, dest: Rect2) -> void:
-	var i: int = int(floorf(pos)) % n
-	var f: float = pos - floorf(pos)
+## Dáng đi bộ gồm sáu ô, hai nửa gần như trùng nhau (chạm gót, qua chân, nhấc gối) nên chỉ lấy ba ô đầu: mỗi bước
+## ba tư thế rõ ràng, giữ lâu hơn, không chồng mờ nên không bị thấy "ba chân".
+const WALK_SEQ := [0, 1, 2]
+## Bước đi dài bằng chừng này lần cỡ vẽ (bước tự nhiên khoảng 0,43; lấy 0,5 để nhịp chậm hơn mà chân chỉ trượt nhẹ).
+const STEP_FRAC := 0.5
+
+
+## Ô dáng đi bộ tại `steps` bước đã đi (một bước = một lượt ba tư thế).
+static func walk_cell(steps: float) -> int:
+	return int(WALK_SEQ[int(floorf(fposmod(steps, 1.0) * float(WALK_SEQ.size()))) % WALK_SEQ.size()])
+
+
+## Vẽ dáng đi bộ (bảng 3 cột ô CELL) tại `steps` bước đã đi.
+static func walk_draw(ci: CanvasItem, tx: Texture2D, steps: float, dest: Rect2) -> void:
+	var i := walk_cell(steps)
 	ci.draw_texture_rect_region(tx, dest, Rect2((i % 3) * CELL, (i / 3) * CELL, CELL, CELL))
-	if f > 0.03:
-		var j := (i + 1) % n
-		ci.draw_texture_rect_region(tx, dest, Rect2((j % 3) * CELL, (j / 3) * CELL, CELL, CELL), Color(1, 1, 1, f * f * (3.0 - 2.0 * f)))
 
 
 ## Đồ mẫu bày trong các phòng chưa có tranh riêng: [ảnh, x, cỡ, lật]. Đồ đứng ở mép sau của sàn.

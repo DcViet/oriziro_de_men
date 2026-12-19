@@ -53,7 +53,7 @@ const SUNRISE_TIME := 1.6
 ## Cánh đồng: chỗ Dế Mèn bắt đầu, chỗ tới cửa Gốc Đa (hệ thế giới) và tốc độ đi.
 const FIELD_START := 200.0
 const FIELD_END := 2800.0
-const FIELD_SPEED := 270.0
+const FIELD_SPEED := 200.0
 ## Tới cuối đường thì màn tối dần trong bấy nhiêu giây rồi chuyển sang trận thủ thành.
 const FIELD_LEAVE := 1.2
 const TICK := 1.0 / 120.0

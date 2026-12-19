@@ -611,8 +611,10 @@ func _test_clips() -> void:
 	# Chuyển ô mượt: vị trí liên tục, đứng nghỉ chậm hơn nhịp gốc, hoạt ảnh đi báo vị trí lẻ.
 	_check(absf(Clip.pos_time("idle", 1.0, Clip.IDLE_SPEED) - 3.0) < 0.001, "idle chạy nửa nhịp gốc (1 giây = 3 ô)")
 	_check(absf(Clip.pos_time("sprint", 0.0625) - 1.0) < 0.001 and absf(Clip.pos_phase("sprint", 0.5) - 4.0) < 0.001, "pos_time, pos_phase theo ô")
-	var anim: Dictionary = VillageSim.data()["animations"]["walk_right"]
-	_check(VillageSim.pos_in(anim, 0.0) == 0.0 and absf(VillageSim.pos_in(anim, 55.0) - 0.5) < 0.001 and absf(VillageSim.pos_in(anim, 110.0) - 1.0) < 0.001 and VillageSim.pos_in(anim, 600.0) == 0.0, "pos_in: phần lẻ là tiến độ trong ô")
+	# Dáng đi: nhịp theo quãng đường (một bước = ba tư thế, không chồng mờ), bước chậm hơn bản gốc.
+	_check(absf(VillageSim.steps_in(1000.0) - VillageSim.WALK_SPEED / VillageSim.STEP_LEN) < 0.001 and VillageSim.WALK_SPEED / VillageSim.STEP_LEN < 2.6, "làng: dưới 2,6 bước mỗi giây")
+	_check(ChaseSim.FIELD_SPEED / (VillageView.STEP_FRAC * 160.0) < 2.6, "cánh đồng: dưới 2,6 bước mỗi giây")
+	_check(VillageView.walk_cell(0.0) == 0 and VillageView.walk_cell(0.4) == 1 and VillageView.walk_cell(0.7) == 2 and VillageView.walk_cell(1.0) == 0 and VillageView.walk_cell(-0.1) == 2, "walk_cell: ba ô lặp theo bước")
 	var wv := VillageSim.new()
 	var still: float = wv.hero_pose()[3]
 	wv.step(0.05, {"right": true})

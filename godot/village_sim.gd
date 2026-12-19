@@ -10,6 +10,10 @@ extends RefCounted
 
 const MANIFEST := "res://art/village/manifest.json"
 const NEED := 3
+## Tốc độ đi trong làng (điểm ảnh mỗi giây; bộ asset gốc 340, chậm lại để bước chân không dồn dập) và độ dài một
+## bước: nhịp chân tính theo quãng đường nên 280 / 118 = 2,4 bước mỗi giây, chân gần như không trượt.
+const WALK_SPEED := 280.0
+const STEP_LEN := 118.0
 ## Khoảng cách tối thiểu giữa hai chỗ tương tác cùng phòng, và từ chỗ tương tác tới mép phòng (theo x).
 const MIN_GAP := 200.0
 const EDGE_GAP := 100.0
@@ -340,7 +344,7 @@ func step(dt: float, held: Dictionary) -> void:
 	if v != 0:
 		dir = "right" if v > 0 else "left"
 		walk += ms
-		x += float(v) * float(cfg["speed"]) * dt
+		x += float(v) * WALK_SPEED * dt
 		if x < 38.0 or x > 1242.0:
 			var to := String(cur()[dir])
 			if to == "" or to == "road":
@@ -360,22 +364,12 @@ func step(dt: float, held: Dictionary) -> void:
 		walk = 0.0
 
 
-## Vị trí liên tục (số ô lẻ) của hoạt ảnh lặp tại `ms`: phần nguyên là ô hiện tại, phần lẻ là tiến độ trong ô.
-static func pos_in(a: Dictionary, ms: float) -> float:
-	var times: Array = a["ms"]
-	var counts: int = a["count"]
-	var total := 0.0
-	for i in counts:
-		total += float(times[i])
-	ms = fposmod(ms, total)
-	for i in counts:
-		if ms < float(times[i]):
-			return float(i) + ms / float(times[i])
-		ms -= float(times[i])
-	return float(counts - 1)
+## Số bước đã đi (lẻ) sau `ms` mili giây đi bộ: nhịp chân theo quãng đường nên chân không trượt.
+static func steps_in(ms: float) -> float:
+	return ms / 1000.0 * WALK_SPEED / STEP_LEN
 
 
-## Thông tin vẽ nhân vật: [id hoạt ảnh, chỉ số ô, độ cao chân y, vị trí liên tục nếu đang đi (để vẽ mượt) hoặc -1].
+## Thông tin vẽ nhân vật: [id hoạt ảnh, chỉ số ô, độ cao chân y, số bước đã đi nếu đang đi bộ hoặc -1].
 func hero_pose() -> Array:
 	var y := float(cur()["floor"])
 	if home.busy != "":
@@ -383,7 +377,7 @@ func hero_pose() -> Array:
 		return [sid, frame(sid, home.t * 1000.0 * 0.78), y, -1.0]
 	var id := "%s_%s" % [action if action != "" else ("walk" if walk > 0.0 else "sit"), dir]
 	var t_ms := age if action != "" else walk
-	var smooth := pos_in(anim[id], t_ms) if (action == "" and walk > 0.0 and climb == 0) else -1.0
+	var smooth := steps_in(t_ms) if (action == "" and walk > 0.0 and climb == 0) else -1.0
 	if action == "jump":
 		var t := clampf((age - 130.0) / 420.0, 0.0, 1.0)
 		y -= 4.0 * 126.0 * t * (1.0 - t)

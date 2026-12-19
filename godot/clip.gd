@@ -26,7 +26,7 @@ const CLIPS := {
 const IDLE_SPEED := 0.5
 
 
-## Vẽ Dế Mèn đứng nghỉ (idle) tại giờ `t` giây, chậm theo IDLE_SPEED, chuyển ô mượt.
+## Vẽ Dế Mèn đứng nghỉ (idle) tại giờ `t` giây, chậm theo IDLE_SPEED.
 static func draw_idle(ci: CanvasItem, tex: Texture2D, at: Vector2, scale: float, t: float, flip: bool = false) -> void:
 	draw_pos(ci, tex, "idle", pos_time("idle", t, IDLE_SPEED), at, scale, flip)
 
@@ -55,19 +55,11 @@ static func at_phase(id: String, phase: float) -> int:
 	return int(seq[int(floor(fposmod(phase, 1.0) * seq.size())) % seq.size()])
 
 
-## Vẽ mượt giữa hai ô kề nhau: `pos` là vị trí liên tục (pos_time hoặc pos_phase). Ô hiện tại vẽ đủ đậm,
-## ô kế tiếp phủ lên mờ dần theo phần lẻ, nên bước chuyển không bị giật khi nhịp chỉ 10 tới 16 ô mỗi giây.
+## Vẽ đúng một ô tại vị trí liên tục `pos` (pos_time hoặc pos_phase). Không chồng mờ hai ô: chồng lên nhau thì
+## chân hai tư thế hiện cùng lúc, trông như dế có ba chân.
 static func draw_pos(ci: CanvasItem, tex: Texture2D, id: String, pos: float, at: Vector2, scale: float, flip: bool = false, tint: Color = Color.WHITE) -> void:
 	var seq: Array = (CLIPS[id] as Dictionary)["seq"]
-	var n := seq.size()
-	var i: int = int(floorf(pos)) % n
-	var f: float = pos - floorf(pos)
-	var a := int(seq[i])
-	var b := int(seq[(i + 1) % n])
-	draw(ci, tex, id, a, at, scale, flip, tint)
-	if b != a and f > 0.03:
-		var k := f * f * (3.0 - 2.0 * f)
-		draw(ci, tex, id, b, at, scale, flip, Color(tint.r, tint.g, tint.b, tint.a * k))
+	draw(ci, tex, id, int(seq[int(floorf(pos)) % seq.size()]), at, scale, flip, tint)
 
 
 ## Vẽ ô `cell` của atlas `tex`, điểm neo đặt ở `at`, `scale` là số điểm ảnh màn hình trên một điểm ảnh gốc.
