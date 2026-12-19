@@ -12,7 +12,6 @@ const TEXT := {
 	"title": ["Cuộc phiêu lưu của Mèn Gió", "The Adventure of Mèn Gió"],
 	"t_logo_1": ["Cuộc phiêu lưu của", "The adventure of"],
 	"t_logo_2": ["MÈN GIÓ", "MÈN GIÓ"],
-	"subtitle": ["Phỏng theo truyện của Tô Hoài", "Inspired by the novel by Tô Hoài"],
 	"chapter": ["Chương %d", "Chapter %d"],
 	"endless_tag": ["Bất tận", "Endless"],
 	"locked": ["Qua chương trước để mở", "Finish the previous chapter"],

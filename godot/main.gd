@@ -1450,8 +1450,11 @@ func _draw_map() -> void:
 	MapArt.draw_dynamic(self, font, t, info, chapter if screen == Scr.INTRO else -1)
 	_draw_traveler()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	_ctext(W * 0.5, 62.0, Lang.t("title"), 54, Color("fff3c8"), 12)
-	_ctext(W * 0.5, 92.0, Lang.t("subtitle"), 20, Color("fff3c8"), 6)
+	## Tên game dài hơn khoảng giữa hai hàng nút: thu chữ cho vừa, không đè lên nút.
+	var title_size := 54
+	while title_size > 30 and font.get_string_size(Lang.t("title"), HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x > 590.0:
+		title_size -= 2
+	_ctext(W * 0.5, 62.0, Lang.t("title"), title_size, Color("fff3c8"), 12)
 	if screen == Scr.MAP:
 		_ctext(W * 0.5, H - 52.0, Lang.t("choose"), 22, Color("fff3c8"), 6)
 		_ctext(W * 0.5, H - 22.0, Lang.t("studio"), 17, Color("f0cc92"), 5)
