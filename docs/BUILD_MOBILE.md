@@ -1,0 +1,74 @@
+# Build bản mobile (APK, IPA)
+
+Game là Godot 4.7.2, ngang màn hình (landscape), bộ dựng GL Compatibility, nén ảnh ETC2/ASTC. Hai preset đã có trong `godot/export_presets.cfg`: **Android** và **iOS**.
+
+| | Android | iOS |
+|---|---|---|
+| Mã gói | `com.orizirostudio.mengio` | `com.orizirostudio.mengio` |
+| Phiên bản | `0.1.0` (mã số tăng mỗi lần build CI) | `0.1.0` |
+| Kiến trúc | arm64-v8a | arm64 |
+| Quyền (permission) | không xin quyền nào | không xin quyền nào |
+| Icon | `godot/icons/icon_192.png` (tạm: cắt từ ảnh bìa) | `godot/icons/icon_1024.png` |
+| Build ở đâu | Windows hoặc Linux hoặc CI | **chỉ macOS** (Windows chỉ xuất được dự án Xcode) |
+
+## Android (APK)
+
+**Trên máy này (Windows):** đã có JDK 17, Android SDK, bản mẫu xuất của Godot.
+
+```powershell
+.\tools\build_android.ps1            # APK debug: godot\build\android\MenGio-debug.apk
+.\tools\build_android.ps1 -Release   # APK release, cần khóa ký (bên dưới)
+```
+
+Cài lên điện thoại: bật gỡ lỗi USB rồi `adb install -r godot\build\android\MenGio-debug.apk`, hoặc chép file sang điện thoại và mở.
+
+**Khóa ký thật (làm một lần, cất kỹ, mất là không cập nhật được bản đã đăng):**
+
+```powershell
+keytool -genkeypair -v -keystore C:\đường\dẫn\an\toàn\mengio-release.keystore -alias mengio -keyalg RSA -keysize 2048 -validity 10000
+```
+
+Đặt file khóa ngoài thư mục repo (hoặc trong `signing/`, đã bị `.gitignore`). Mật khẩu tuyệt đối không ghi vào `export_presets.cfg` (repo công khai). Trước khi chạy `-Release`:
+
+```powershell
+$env:GODOT_ANDROID_KEYSTORE_RELEASE_PATH = "C:\...\mengio-release.keystore"
+$env:GODOT_ANDROID_KEYSTORE_RELEASE_USER = "mengio"
+$env:GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD = "<mật khẩu>"
+```
+
+**Google Play** bắt buộc file `.aab` cho app mới. Preset hiện xuất `.apk` bằng bản mẫu dựng sẵn. Muốn `.aab`: cài "Android build template" trong editor (Project > Install Android Build Template), bật `gradle_build/use_gradle_build`, đặt `export_format` là Android App Bundle, và cần thêm Android cmdline-tools. Chưa làm vì chưa cần đăng cửa hàng.
+
+## iOS (IPA)
+
+Cần **Mac** và **tài khoản Apple Developer** (99 USD/năm): Windows không dựng được IPA, chỉ ra dự án Xcode.
+
+Cách 1, trên Mac có Godot và Xcode: mở project, Project > Export > iOS, điền `App Store Team ID`, `Bundle Identifier`, chứng chỉ và hồ sơ cấp phép (provisioning profile), bấm Export Project rồi Archive trong Xcode (hoặc Godot tự ra `.ipa` trên macOS).
+
+Cách 2, GitHub Actions (không cần Mac): tab Actions > **Build mobile** > Run workflow. Chưa có secret Apple thì ra gói `MenGio-iOS-Xcode-project` (dự án Xcode chưa ký). Có đủ secret thì ra `MenGio-iOS-ipa` đã ký.
+
+## GitHub Actions (`.github/workflows/mobile.yml`)
+
+Chạy tay (Run workflow) hoặc khi đẩy tag `v*` (ví dụ `git tag v0.1.0 && git push --tags`). Chạy kiểm thử trước, rồi dựng Android và iOS.
+
+Secrets (Settings > Secrets and variables > Actions), đều tùy chọn:
+
+| Secret | Nội dung |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | file khóa mã hóa base64: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("mengio-release.keystore"))` |
+| `ANDROID_KEYSTORE_USER` | alias khóa (`mengio`) |
+| `ANDROID_KEYSTORE_PASSWORD` | mật khẩu khóa |
+| `IOS_TEAM_ID` | Team ID (10 ký tự, trong tài khoản Apple Developer) |
+| `IOS_CERT_P12_BASE64` | chứng chỉ phân phối `.p12` mã hóa base64 |
+| `IOS_CERT_PASSWORD` | mật khẩu file `.p12` |
+| `IOS_PROFILE_BASE64` | hồ sơ cấp phép `.mobileprovision` mã hóa base64 |
+| `IOS_SIGN_IDENTITY` | tên chứng chỉ, mặc định `Apple Distribution` |
+
+Không có `ANDROID_KEYSTORE_*` thì CI ký APK bằng khóa dùng một lần (artifact tên có chữ `TEST-signed`): cài thử được, **không đăng cửa hàng**, và mỗi lần build là một khóa khác nên không cài đè được lên bản build trước.
+
+Kiểu xuất iOS khi chạy tay: 0 App Store, 1 Ad-hoc (cài lên máy đã đăng ký UDID trong hồ sơ), 2 Development, 3 Enterprise; hồ sơ cấp phép phải cùng loại.
+
+## Việc còn lại trước khi đăng
+
+- Icon hiện là hình tạm cắt từ ảnh bìa; chờ họa sĩ vẽ icon (Android cần thêm icon thích ứng 432x432 nền và nổi, iOS 1024x1024 không trong suốt).
+- Chính sách quyền riêng tư (đã có bản nháp trong game, `t_policy_*`) cần một trang web công khai để điền vào Google Play và App Store.
+- Thử trên máy thật: hiệu năng, độ nhạy nút cảm ứng, tai thỏ và thanh điều hướng (đã bật chế độ toàn màn hình).

@@ -1,0 +1,245 @@
+name: Build mobile (APK, IPA)
+
+# Chạy tay: tab Actions > "Build mobile" > Run workflow. Hoặc đẩy tag dạng v0.1.0.
+#   - Android: file .apk (kèm bản .apk ký thử nếu chưa có khóa thật). Cần secrets để ký bằng khóa thật, xem docs/BUILD_MOBILE.md.
+#   - iOS: có đủ secrets Apple thì ra file .ipa đã ký; thiếu thì ra dự án Xcode (.zip) để mở bằng Xcode trên Mac.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ios_export_method:
+        description: "Kiểu xuất iOS khi có chứng chỉ: 0 App Store, 1 Ad-hoc, 2 Development, 3 Enterprise"
+        default: "1"
+        type: string
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: "4.7.2"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tải Godot
+        run: |
+          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable"
+          mkdir -p ~/godot-bin
+          curl -fsSL -o /tmp/godot.zip "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot-bin
+          ln -sf ~/godot-bin/Godot_v${GODOT_VERSION}-stable_linux.x86_64 ~/godot-bin/godot
+          echo "$HOME/godot-bin" >> "$GITHUB_PATH"
+      - working-directory: godot
+        run: godot --headless --import
+      - name: Kiểm thử
+        working-directory: godot
+        run: godot --headless -s tests/test_sim.gd
+
+  android:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_USER: ${{ secrets.ANDROID_KEYSTORE_USER }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Cache Godot và bản mẫu xuất
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot-bin
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}-v1
+
+      - name: Tải Godot và bản mẫu xuất
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable"
+          mkdir -p ~/godot-bin ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          curl -fsSL -o /tmp/godot.zip "$base/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d ~/godot-bin
+          curl -fsSL -o /tmp/templates.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q /tmp/templates.tpz -d /tmp/templates
+          mv /tmp/templates/templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable/
+
+      - name: Đặt lệnh godot
+        run: |
+          ln -sf ~/godot-bin/Godot_v${GODOT_VERSION}-stable_linux.x86_64 ~/godot-bin/godot
+          echo "$HOME/godot-bin" >> "$GITHUB_PATH"
+
+      - name: Cài công cụ Android SDK
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "build-tools;35.0.1" "build-tools;36.1.0" "platforms;android-36"
+          mkdir -p ~/.config/godot
+          cat > ~/.config/godot/editor_settings-4.7.tres <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$SDK"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+          echo "SDK=$SDK" >> "$GITHUB_ENV"
+
+      - name: Khóa ký
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=$ANDROID_KEYSTORE_USER" >> "$GITHUB_ENV"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "SIGNED=release" >> "$GITHUB_ENV"
+          else
+            # Chưa có khóa thật: ký bằng khóa dùng một lần để cài thử được. KHÔNG dùng bản này để đăng cửa hàng.
+            pw="$(openssl rand -hex 12)"
+            echo "::add-mask::$pw"
+            keytool -genkeypair -keystore "$RUNNER_TEMP/test.keystore" -alias test -keyalg RSA -keysize 2048 -validity 3650 \
+              -storepass "$pw" -keypass "$pw" -dname "CN=Oriziro Test, O=Oriziro Studio"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$RUNNER_TEMP/test.keystore" >> "$GITHUB_ENV"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=test" >> "$GITHUB_ENV"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$pw" >> "$GITHUB_ENV"
+            echo "SIGNED=test" >> "$GITHUB_ENV"
+          fi
+
+      - name: Nhập tài nguyên
+        working-directory: godot
+        run: godot --headless --import
+
+      - name: Xuất APK
+        working-directory: godot
+        run: |
+          # Mỗi lần build tăng mã phiên bản để cài đè được lên bản trước.
+          sed -i "s/^version\/code=.*/version\/code=${{ github.run_number }}/" export_presets.cfg
+          mkdir -p build/android
+          godot --headless --export-release "Android" build/android/MenGio.apk
+          ls -la build/android
+
+      - name: Kiểm tra APK
+        run: |
+          "$SDK/build-tools/36.1.0/apksigner" verify --verbose godot/build/android/MenGio.apk | head -5
+          "$SDK/build-tools/36.1.0/aapt2" dump badging godot/build/android/MenGio.apk | grep -E "^package|native-code"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MenGio-Android-${{ env.SIGNED == 'release' && 'signed' || 'TEST-signed' }}
+          path: godot/build/android/MenGio.apk
+          retention-days: 14
+
+  ios:
+    needs: test
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+      IOS_CERT_P12_BASE64: ${{ secrets.IOS_CERT_P12_BASE64 }}
+      IOS_CERT_PASSWORD: ${{ secrets.IOS_CERT_PASSWORD }}
+      IOS_PROFILE_BASE64: ${{ secrets.IOS_PROFILE_BASE64 }}
+      IOS_SIGN_IDENTITY: ${{ secrets.IOS_SIGN_IDENTITY }}
+      EXPORT_METHOD: ${{ inputs.ios_export_method || '1' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot và bản mẫu xuất
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot-bin
+            ~/Library/Application Support/Godot/export_templates
+          key: godot-mac-${{ env.GODOT_VERSION }}-v1
+
+      - name: Tải Godot và bản mẫu xuất
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable"
+          mkdir -p ~/godot-bin "$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable"
+          curl -fsSL -o /tmp/godot.zip "$base/Godot_v${GODOT_VERSION}-stable_macos.universal.zip"
+          unzip -q /tmp/godot.zip -d ~/godot-bin
+          curl -fsSL -o /tmp/templates.tpz "$base/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          unzip -q /tmp/templates.tpz -d /tmp/templates
+          mv /tmp/templates/templates/* "$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable/"
+
+      - name: Đặt lệnh godot
+        run: |
+          mkdir -p ~/bin
+          ln -sf ~/godot-bin/Godot.app/Contents/MacOS/Godot ~/bin/godot
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+
+      - name: Nhập tài nguyên
+        working-directory: godot
+        run: godot --headless --import
+
+      - name: Cài chứng chỉ và hồ sơ cấp phép
+        if: env.IOS_TEAM_ID != '' && env.IOS_CERT_P12_BASE64 != '' && env.IOS_PROFILE_BASE64 != ''
+        run: |
+          kc="$RUNNER_TEMP/build.keychain-db"
+          kcpw="$(openssl rand -hex 12)"
+          security create-keychain -p "$kcpw" "$kc"
+          security set-keychain-settings -lut 21600 "$kc"
+          security unlock-keychain -p "$kcpw" "$kc"
+          echo "$IOS_CERT_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -P "$IOS_CERT_PASSWORD" -A -t cert -f pkcs12 -k "$kc"
+          security set-key-partition-list -S apple-tool:,apple: -k "$kcpw" "$kc" > /dev/null
+          security list-keychain -d user -s "$kc" login.keychain-db
+          echo "$IOS_PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/profile.mobileprovision"
+          security cms -D -i "$RUNNER_TEMP/profile.mobileprovision" > "$RUNNER_TEMP/profile.plist"
+          uuid="$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$RUNNER_TEMP/profile.plist")"
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          cp "$RUNNER_TEMP/profile.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/$uuid.mobileprovision"
+          echo "PROFILE_UUID=$uuid" >> "$GITHUB_ENV"
+          echo "HAVE_IOS_SIGNING=1" >> "$GITHUB_ENV"
+
+      - name: Xuất IPA đã ký
+        if: env.HAVE_IOS_SIGNING == '1'
+        working-directory: godot
+        run: |
+          ident="${IOS_SIGN_IDENTITY:-Apple Distribution}"
+          sed -i '' "s/^application\/app_store_team_id=.*/application\/app_store_team_id=\"$IOS_TEAM_ID\"/" export_presets.cfg
+          sed -i '' "s/^application\/version=.*/application\/version=\"${{ github.run_number }}\"/" export_presets.cfg
+          sed -i '' "s/^application\/export_method_release=.*/application\/export_method_release=$EXPORT_METHOD/" export_presets.cfg
+          sed -i '' "s/^application\/code_sign_identity_release=.*/application\/code_sign_identity_release=\"$ident\"/" export_presets.cfg
+          sed -i '' "s/^application\/provisioning_profile_uuid_release=.*/application\/provisioning_profile_uuid_release=\"$PROFILE_UUID\"/" export_presets.cfg
+          mkdir -p build/ios
+          godot --headless --export-release "iOS" build/ios/MenGio.ipa
+          ls -la build/ios
+
+      - name: Xuất dự án Xcode (chưa ký)
+        if: env.HAVE_IOS_SIGNING != '1'
+        working-directory: godot
+        run: |
+          # Chưa có tài khoản Apple trong secrets: chỉ tạo dự án Xcode để mở trên Mac, tự chọn Team và ký.
+          sed -i '' "s/^application\/app_store_team_id=.*/application\/app_store_team_id=\"0000000000\"/" export_presets.cfg
+          mkdir -p build/ios
+          godot --headless --export-debug "iOS" build/ios/MenGio.ipa || true
+          test -d build/ios/MenGio.xcodeproj
+          cd build/ios && zip -qr ../MenGio-Xcode-project.zip . && cd ..
+          ls -la
+
+      - uses: actions/upload-artifact@v4
+        if: env.HAVE_IOS_SIGNING == '1'
+        with:
+          name: MenGio-iOS-ipa
+          path: godot/build/ios/MenGio.ipa
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        if: env.HAVE_IOS_SIGNING != '1'
+        with:
+          name: MenGio-iOS-Xcode-project
+          path: godot/build/MenGio-Xcode-project.zip
+          retention-days: 14
