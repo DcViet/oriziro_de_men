@@ -43,10 +43,10 @@ Lúc game đang tải hiện tranh Thung lũng Lúa Vàng bản đầu (`godot/a
 
 **Làng Dế (đi bộ):** ← → (hoặc A D) đi, Space/↑ nhảy, giữ ↓ ngồi (↓ ở chân thang thì leo), E dùng hoặc nhặt, M bản đồ, B túi đồ, J đấm, K đá (chỉ trình diễn), Esc tạm nghỉ. Trên điện thoại dùng các nút vẽ sẵn trên màn hình.
 
-- **Trong hang:** Hang của tôi → Phòng nhạc → Xưởng may → Phòng trà → Phòng ngủ → Phòng đọc; cuối Phòng đọc và Phòng trà có lối lên Gốc Đa; Hầm đèn (leo thang từ phòng nhạc) → Kho thức ăn (bày đúng số cỏ, sương đang có).
-- **Ngoài hang:** Đồi cỏ → Bãi Cỏ Sương → Gốc Đa → Chợ Lá (đi quá mép phải). Xếp từ trái sang phải theo thứ tự dùng: ở Đồi cỏ là cửa hang thật (100, vào Hang của tôi), hang nhỏ lối giả (450, vào hang trống), Dế đồng (790), Dế chũi (1010), rồi đường mòn sang Bãi Cỏ Sương; ở Gốc Đa là biển "Đi phiêu lưu" ngay lối vào (220), Bọ ngựa (480), Xén tóc (740), hang nhỏ xuống Phòng trà (1000), rồi lối sang Chợ Lá. Hang trống của lối giả gồm ba đoạn dài, không có gì, đi hoài tới cuối có lối lên Gốc Đa. Nút bản đồ trên màn hình cũng dẫn tới các chương chạy.
+- **Trong hang:** Hang của tôi → Phòng nhạc → Xưởng may → Quán trà → Phòng ngủ → Phòng đọc; cuối Phòng đọc và Quán trà có lối lên Gốc Đa; Hầm đèn (leo thang từ phòng nhạc) → Kho thức ăn (bày đúng số cỏ, sương đang có).
+- **Ngoài hang:** Đồi cỏ → Bãi Cỏ Sương → Gốc Đa → Chợ Lá (đi quá mép phải). Xếp từ trái sang phải theo thứ tự dùng: ở Đồi cỏ là cửa hang thật (100, vào Hang của tôi), hang nhỏ lối giả (450, vào hang trống), Dế đồng (790), Dế chũi (1010), rồi đường mòn sang Bãi Cỏ Sương; ở Gốc Đa là biển "Đi phiêu lưu" ngay lối vào (220), Bọ ngựa (480), Xén tóc (740), hang chủ tiệm trà (Quán trà, nơi sẽ nhận nhiệm vụ) (1000), rồi lối sang Chợ Lá. Hang trống của lối giả gồm ba đoạn dài, không có gì, đi hoài tới cuối có lối lên Gốc Đa. Nút bản đồ trên màn hình cũng dẫn tới các chương chạy.
 - **Luật bố cục chỗ tương tác** (có kiểm thử): hai chỗ cùng phòng cách nhau ít nhất 200 px, cách mép phòng ít nhất 100 px; chỗ đứng khi vừa qua cửa, vừa sang phòng hay chọn phòng trên bản đồ không chạm sẵn chỗ nào (nên không bấm nhầm quay ra); đồ trang trí không giả làm đồ tương tác (chỉ một rương thật, ở Hầm đèn). Hằng số ở `godot/village_sim.gd` (`EXTRA_ROOMS`, `LINKS`, `DOORS`, `ENTRY`, `MIN_GAP`, `EDGE_GAP`).
-- Nhặt sáo (phòng nhạc), cuộn chỉ (xưởng may), giọt sương (Phòng trà; giọt sương nhặt nằm trong hang từ trước khi có Bãi Cỏ Sương), rồi xuống hầm đèn mở rương.
+- Nhặt sáo (phòng nhạc), cuộn chỉ (xưởng may), giọt sương (Quán trà; giọt sương nhặt nằm trong hang từ trước khi có Bãi Cỏ Sương), rồi xuống hầm đèn mở rương.
 
 Các phòng mới dùng **nền trống tạm** (`art/village/bg/plain.webp`, dựng bằng `tools/art/make_plain_room.gd`) và đồ mẫu, chờ họa sĩ vẽ.
 
