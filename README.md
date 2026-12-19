@@ -60,7 +60,7 @@ Bản debug có phím tắt: F1 đến F5 vào thẳng từng chương, F9 mở 
 godot --headless --path godot -s tests/test_sim.gd
 ```
 
-1844 ca (cùng tests/touch_village.gd, touch_arena.gd, touch_road.gd, touch_chase.gd, touch_siege.gd và touch_title.gd cho cảm ứng: giữ, trượt, kéo cần, hai ngón): đấm đá, Làng Dế (đi bộ, nhặt, leo thang, mở rương), từng loại vật cản, luật đuổi bắt và thắng thua, bản dịch, font đủ ký tự tiếng Việt, lưu game.
+1855 ca (cùng tests/touch_village.gd, touch_arena.gd, touch_road.gd, touch_chase.gd, touch_siege.gd và touch_title.gd cho cảm ứng: giữ, trượt, kéo cần, hai ngón): đấm đá, Làng Dế (đi bộ, nhặt, leo thang, mở rương), từng loại vật cản, luật đuổi bắt và thắng thua, bản dịch, font đủ ký tự tiếng Việt, lưu game.
 
 ## Cấu trúc
 

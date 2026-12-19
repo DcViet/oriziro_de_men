@@ -25,7 +25,8 @@ const MARKET_MIN := 60.0
 const MARKET_EXIT := 1236.0
 const MARKET_START := Vector2(134, MARKET_Y)
 const SLOPE_START := Vector2(320, 515)
-const WALK := Vector2(300, 225)
+## Dốc nghiêng: chiều dọc đi chậm hơn ngang chừng này (tốc độ gốc ở Stage.walk_speed).
+const SLOPE_SQUASH := 0.75
 const WEB_AT := Vector2(710, 377)
 ## Tới gần mạng tơ trong khoảng này thì thấy bẫy.
 const WEB_SIGHT := 270.0
@@ -339,9 +340,9 @@ func _stroll(dt: float, dir: Vector2) -> void:
 	if walking:
 		var d := dir / maxf(1.0, dir.length())
 		if mode == "market":
-			pos = Vector2(clampf(pos.x + d.x * WALK.x * dt, MARKET_MIN, MARKET_EXIT + 8.0), MARKET_Y)
+			pos = Vector2(clampf(pos.x + d.x * Stage.walk_speed(MARKET_Y) * dt, MARKET_MIN, MARKET_EXIT + 8.0), MARKET_Y)
 		else:
-			pos = keep_inside(pos + d * WALK * dt, SLOPE_FLOOR)
+			pos = keep_inside(pos + d * _slope_speed() * dt, SLOPE_FLOOR)
 		if absf(d.x) > 0.15:
 			face_left = d.x < 0.0
 	match mode:
@@ -368,7 +369,7 @@ func _follow(dt: float) -> void:
 		var p := followers[i]
 		var gap := p.distance_to(lead)
 		if gap > GAP:
-			followers[i] = keep_inside(p.move_toward(lead, minf(gap - GAP, WALK.x * dt)), SLOPE_FLOOR)
+			followers[i] = keep_inside(p.move_toward(lead, minf(gap - GAP, Stage.walk_speed(p.y) * dt)), SLOPE_FLOOR)
 		lead = followers[i]
 
 
@@ -432,6 +433,12 @@ func _fight(dt: float, held: Dictionary) -> void:
 		action = -1
 		guard = false
 		events.append("lose")
+
+
+## Tốc độ đi trên dốc ở chỗ đang đứng: ngang theo cỡ Mèn, dọc dẹt hơn.
+func _slope_speed() -> Vector2:
+	var v := Stage.walk_speed(pos.y)
+	return Vector2(v, v * SLOPE_SQUASH)
 
 
 func _move_hero(dt: float, dir: Vector2) -> void:

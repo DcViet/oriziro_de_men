@@ -53,6 +53,9 @@ var ending: EndingSim
 var _ehits: Array = []
 ## Cần điều khiển ở võ đài và ở Lối về Chợ Lá (-1..1).
 var _djoy := Vector2.ZERO
+## Tâm cần điều khiển đang hiện (hệ 1280 x 720) và vị trí knob (-1..1 trong vòng): cần nổi theo ngón tay.
+var _djoy_at := DuelView.STICK
+var _djoy_knob := Vector2.ZERO
 ## Vùng chạm của nút mũi tên rộng thêm bấy nhiêu khi ngón tay đang trượt (hệ 1280 x 720).
 const DRAG_SLACK := 22.0
 var _vheld := {}
@@ -163,6 +166,8 @@ func _fight_held() -> Dictionary:
 	# Cần điều khiển: nhả ngón thì về giữa. Phím WASD hoặc mũi tên khi không dùng cần.
 	if not _has_role("joy"):
 		_djoy = Vector2.ZERO
+		_djoy_knob = Vector2.ZERO
+		_djoy_at = DuelView.STICK
 	var dir := _djoy
 	if dir == Vector2.ZERO:
 		var kx := int(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)) - int(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT))
@@ -171,6 +176,8 @@ func _fight_held() -> Dictionary:
 	return {
 		"dir": dir,
 		"joy": _djoy,
+		"joy_at": _djoy_at,
+		"knob": _djoy_knob,
 		"punch": _has_role("punch") or Input.is_physical_key_pressed(KEY_J) or Input.is_physical_key_pressed(KEY_X),
 		"guard": _has_role("guard") or Input.is_physical_key_pressed(KEY_K) or Input.is_physical_key_pressed(KEY_SPACE),
 		"s0": _has_role("s0"), "s1": _has_role("s1"), "s2": _has_role("s2"),
@@ -642,10 +649,21 @@ func _road_won() -> void:
 		save.save()
 
 
-## Vị trí cần điều khiển (-1..1) từ điểm chạm trong hệ 1280 x 720.
+## Vị trí cần điều khiển (-1..1) từ điểm chạm trong hệ 1280 x 720, tính từ tâm cần đang hiện (_djoy_at). Kéo quá
+## STICK_FOLLOW thì tâm trôi theo ngón. Đẩy nhẹ cũng đi nhanh: đầy tốc độ khi kéo STICK_REACH / STICK_BOOST.
 func _duel_stick(p: Vector2) -> Vector2:
-	var d := p - DuelView.STICK
-	return d / maxf(DuelView.STICK_REACH, d.length())
+	var d := p - _djoy_at
+	if d.length() > DuelView.STICK_FOLLOW:
+		_djoy_at = p - d.normalized() * DuelView.STICK_FOLLOW
+		d = p - _djoy_at
+	_djoy_knob = d / maxf(DuelView.STICK_REACH, d.length())
+	return d.normalized() * minf(1.0, d.length() / DuelView.STICK_REACH * DuelView.STICK_BOOST)
+
+
+## Đặt ngón xuống cần: trong vòng góc thì kéo từ vòng đó, ở chỗ trống thì cần hiện ngay dưới ngón.
+func _joy_begin(p: Vector2) -> Vector2:
+	_djoy_at = DuelView.STICK if p.distance_to(DuelView.STICK) <= DuelView.STICK_GRAB else p
+	return _duel_stick(p)
 
 
 ## Chạm ở màn đánh: đổi sang hệ 1280 x 720 rồi tìm nút trên cùng. Trả về id nút cần báo cho
@@ -659,9 +677,9 @@ func _fight_press(hits: Array, index: int, pos: Vector2) -> String:
 		if not inside:
 			continue
 		var id: String = h["id"]
-		if id == "joy":
-			_touches[index] = id
-			_djoy = _duel_stick(p)
+		if id == "joy" or id == "joyzone":
+			_touches[index] = "joy"
+			_djoy = _joy_begin(p)
 			return ""
 		if id in ["punch", "guard", "s0", "s1", "s2", "left", "right"]:
 			_touches[index] = id

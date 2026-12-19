@@ -322,7 +322,8 @@ static func _hero(ci: CanvasItem, r: RoadSim) -> void:
 	var u := r.pos
 	var fighting := r.mode in ["live", "pause", "lost"]
 	DuelView._ellipse(ci, u.x, u.y, 56, 16, Color("34181f55"), DuelView.MINT if r.mode == "live" else Color.TRANSPARENT, 3.0)
-	var base := Transform2D(0.0, Vector2(-0.78 if r.flipped() else 0.78, 0.78), 0.0, u)
+	var k := Stage.sprite_scale(u.y)
+	var base := Transform2D(0.0, Vector2(-k if r.flipped() else k, k), 0.0, u)
 	if r.action >= 0 and r.action < 3 and fighting:
 		DuelView._set_local(ci, base * Transform2D(0.0, Vector2(0.74, 0.74), 0.0, Vector2.ZERO))
 		DuelView._skill(ci, r.action, r.action_ms)

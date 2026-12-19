@@ -45,6 +45,24 @@ func _touch(i: int, p: Vector2, down: bool) -> void:
 	main._input(e)
 
 
+## Cần nổi: chạm chỗ trống bên trái thì cần hiện dưới ngón; đẩy nhẹ đã đi nhanh; kéo xa thì tâm cần trôi theo ngón.
+func _floating_stick() -> void:
+	var o := Vector2(400, 420)
+	_touch(6, _screen(o), true)
+	_ok(main._djoy_at.is_equal_approx(o) and main._djoy == Vector2.ZERO, "chạm chỗ trống: cần hiện đúng dưới ngón, chưa đi (%s)" % main._djoy_at)
+	_drag(6, _screen(o + Vector2(26, 0)))
+	_ok(main._djoy.x > 0.6 and main._djoy.x < 0.8 and absf(main._djoy.y) < 0.01, "đẩy nhẹ nửa vòng đã được hơn nửa tốc độ (%s)" % main._djoy)
+	_drag(6, _screen(o + Vector2(200, 0)))
+	_ok(main._djoy.is_equal_approx(Vector2(1, 0)) and main._djoy_at.x > o.x + 100.0, "kéo xa thì tâm cần trôi theo ngón (%s)" % main._djoy_at)
+	_drag(6, _screen(Vector2(main._djoy_at.x - 30.0, o.y)))
+	_ok(main._djoy.x < -0.6, "đổi hướng chỉ cần nhích ngón ngược lại (%s)" % main._djoy)
+	_touch(6, Vector2.ZERO, false)
+	# Chạm trong vòng ở góc thì vẫn kéo từ vòng đó như trước.
+	_touch(6, _screen(DuelView.STICK + Vector2(30, 0)), true)
+	_ok(main._djoy_at.is_equal_approx(DuelView.STICK) and main._djoy.x > 0.6, "chạm trong vòng góc thì kéo từ tâm vòng (%s)" % main._djoy_at)
+	_touch(6, Vector2.ZERO, false)
+
+
 func _tap(i: int, id: String) -> void:
 	_touch(i, _at(id), true)
 	_touch(i, Vector2.ZERO, false)
@@ -107,6 +125,7 @@ func _process(delta: float) -> bool:
 		6:
 			if t > 0.2:
 				_ok(main._djoy == Vector2.ZERO and d.pos.is_equal_approx(mark), "thả cần thì đứng lại")
+				_floating_stick()
 				_touch(3, _at("guard"), true)
 				_next()
 		7:

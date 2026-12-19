@@ -160,17 +160,19 @@ Cần có hình/bản đồ trước:
 
 **Điều khiển**
 - Cần điều khiển ảo dùng chung (`DuelView._stick`), phím WASD hoặc mũi tên. Không có chạm để đi tới chỗ. Mô phỏng nhận `held["dir"]` (Vector2, dài tối đa 1) hoặc `left/right/up/down`.
-- Vùng chết 0,12: cần nghiêng nhẹ hơn thì đứng yên.
+- **Cần nổi:** chạm vào chỗ trống ở nửa trái màn (`DuelView.STICK_ZONE`) thì cần hiện ngay dưới ngón, khỏi phải mò đúng vòng ở góc; chạm trong vòng góc (`STICK_GRAB`) thì kéo từ vòng đó như cũ. Kéo xa hơn `STICK_FOLLOW` (84) thì tâm cần trôi theo ngón, nên đổi hướng chỉ cần nhích ngón. Nhả ngón thì cần về góc.
+- **Đẩy nhẹ đã đi nhanh:** đầy tốc độ khi kéo `STICK_REACH / STICK_BOOST` (52 / 1,35, tức 38 điểm ảnh); knob vẽ đúng chỗ ngón.
+- Vùng chết 0,08: cần nghiêng nhẹ hơn thì đứng yên.
 
 **Di chuyển**
 - Vị trí cộng dồn `d * tốc độ * dt`; chiều dọc bị chia cho độ dẹt phối cảnh (`SQUASH`, khoảng 1,35 đến 1,45): đi lên xuống chậm hơn đi ngang. Khoảng cách (nhặt, chạm lối ra, tầm đánh) luôn tính bằng cùng độ dẹt.
-- Tốc độ tham chiếu: 300 x 225 khi đi dạo ở chợ, 329 x 245 khi đánh nhện, 190 ở Bãi Cỏ Sương (chậm lại để nhịp bước vừa mắt).
+- **Tốc độ tính theo thân Mèn** (`Stage.walk_speed(y) = 1,7 x cỡ thân`): cùng số thân mỗi giây ở mọi map nên qua map nào cũng cùng cảm giác (khoảng 300 điểm ảnh mỗi giây ở giữa màn). Đánh nhện (329 x 245) giữ riêng vì là cảnh đánh.
 - Giới hạn đi được: hình chữ nhật có vát (`_limit` của map nhện) hoặc đa giác (`ZONES` của bãi). Vướng bờ thì trượt: thử đi trọn, rồi chỉ chiều ngang, rồi chỉ chiều dọc. Không bao giờ để Mèn ra ngoài vùng.
-- Cỡ vẽ theo độ sâu: `body_size(y) = 117 + 0,072 y` (xa thì nhỏ), bóng đổ dưới chân theo cỡ. Map nhện y hẹp nên giữ cỡ cố định 0,78.
+- **Tỷ lệ chung** (`stage.gd`, `Stage`): cỡ Mèn theo độ sâu `Stage.body_size(y) = 153 + 0,06 y` (xa thì nhỏ; 179 ở y = 430, bằng cỡ cũ ở dốc Chợ Lá), bóng đổ dưới chân theo cỡ. Bãi Cỏ Sương, dốc Chợ Lá dùng chung; cỏ, lá sương, tầm nhặt của bãi cũng tỉ lệ theo `body_size`. Map mới phải lấy cỡ và tốc độ ở `Stage`, đừng tự đặt. Võ đài (cảnh đánh nhau) giữ cỡ riêng 230 vì tầm đánh tính theo điểm ảnh.
 
 **Hoạt ảnh đi** (đây là phần hay bị giật, giữ đúng)
 - Dáng đi: `walk_right.webp`, vẽ lật quanh điểm chân khi đi trái. Mỗi bước ba tư thế `WALK_SEQ = [0, 1, 2]`, không chồng mờ hai ô.
-- Nhịp chân tính theo quãng đường đã đi, **cộng dồn từng khung**: `bước += quãng đường nhích được / (STEP_FRAC x cỡ vẽ lúc đó)`, `STEP_FRAC = 0,5`. Không được tính `tổng quãng đường / cỡ hiện tại`: cỡ đổi theo độ sâu thì nhịp nhảy cả tư thế mỗi khung. Màn vẽ nhận thẳng số bước (`ChaseView._walker_steps`).
+- Nhịp chân tính theo quãng đường đã đi, **cộng dồn từng khung**: `bước += quãng đường nhích được / (STEP_FRAC x cỡ vẽ lúc đó)`, `STEP_FRAC = 0,5` ở làng và đuổi bắt, 0,66 ở các map 2,5D (đi nhanh hơn nên bước dài ra, giữ khoảng 2,6 bước mỗi giây). Không được tính `tổng quãng đường / cỡ hiện tại`: cỡ đổi theo độ sâu thì nhịp nhảy cả tư thế mỗi khung. Màn vẽ nhận thẳng số bước (`ChaseView._walker_steps`).
 - Hướng mặt chỉ đổi khi cần nghiêng ngang vượt `FACE_DEAD = 0,3`, tính từ cần chứ không từ phần đã nhích được: đi thẳng lên xuống mà cần rung nhẹ thì không quay mặt qua lại.
 - Dáng đi bật khi đang cầm cần và giữ khi bị chặn bờ tối đa `STALL_GRACE = 0,12` giây rồi mới đứng nghỉ, tránh nháy đi/đứng ở bờ.
 - Đứng nghỉ dùng idle V4 (`Clip.draw_idle`) ở cỡ `cỡ vẽ x 0,00217` (cao ngang dáng đi, đổi tư thế không nhảy cỡ). Mọi chỗ đổi tư thế phải khớp chiều cao, vị trí chân và cỡ.

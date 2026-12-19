@@ -20,6 +20,7 @@ func _init() -> void:
 	_test_spots()
 	_test_clips()
 	_test_pasture()
+	_test_stage()
 	_test_title()
 	_test_book()
 	_test_duel()
@@ -448,6 +449,41 @@ func _test_book() -> void:
 			if not (load("res://ui/PatrickHand-Regular.ttf") as FontFile).has_char(c.unicode_at(0)):
 				miss += "tên ngôn ngữ:%s " % c
 	_check(miss == "", "phông của sổ Nhật ký có đủ chữ tiếng Việt và tiếng Anh (thiếu: %s)" % miss)
+
+
+## Tỷ lệ chung của các map 2,5D: cỡ Mèn theo độ sâu, tốc độ tính theo thân, cùng một nguồn ở Stage.
+func _test_stage() -> void:
+	_check(Stage.body_size(100.0) < Stage.body_size(400.0) and Stage.body_size(400.0) < Stage.body_size(650.0), "Stage: xa thì nhỏ, gần thì lớn")
+	_check(absf(Stage.body_size(430.0) - 179.0) < 1.0, "Stage: cỡ Mèn giữa dốc Chợ Lá giữ nguyên (179)")
+	_check(absf(PastureSim.body_size(300.0) - Stage.body_size(300.0)) < 0.001, "Bãi Cỏ Sương dùng cỡ Mèn của Stage")
+	_check(Stage.body_size(120.0) > 140.0 and Stage.body_size(650.0) < 200.0, "Stage: cỡ Mèn trong khoảng hợp lý ở cả đỉnh và đáy màn")
+	# Mèn đi ngang hết cỡ một giây: Bãi Cỏ Sương và dốc Chợ Lá đều đi cùng số thân dài (kể cả khi đổi độ sâu).
+	for y in [200.0, 300.0, 420.0]:
+		var p := PastureSim.new()
+		p.pos = Vector2(450.0, y)
+		var x0 := p.pos.x
+		for i in 50:
+			p.step(0.02, {"dir": Vector2(1, 0)})
+		var bodies := (p.pos.x - x0) / Stage.body_size(y)
+		if p.pos.x - x0 > 1.0:
+			_check(absf(bodies - Stage.WALK_BODIES) < 0.35, "bãi: đi ngang %.2f thân/giây ở y %d (đích %.2f)" % [bodies, int(y), Stage.WALK_BODIES])
+	var rd := RoadSim.new()
+	rd.open()
+	rd.mode = "free"
+	rd.pos = Vector2(420.0, 400.0)
+	var rx := rd.pos.x
+	for i in 50:
+		rd.step(0.02, {"dir": Vector2(1, 0)})
+	_check(absf((rd.pos.x - rx) / Stage.body_size(400.0) - Stage.WALK_BODIES) < 0.35, "dốc Chợ Lá: đi ngang %.2f thân/giây (đích %.2f)" % [(rd.pos.x - rx) / Stage.body_size(400.0), Stage.WALK_BODIES])
+	var pa := PastureSim.new()
+	pa.pos = Vector2(300.0, 480.0)
+	var s0 := pa.steps
+	for i in 50:
+		pa.step(0.02, {"dir": Vector2(1, 0)})
+	_check(pa.steps - s0 < 2.8 and pa.steps - s0 > 1.8, "bãi: nhịp chân %.2f bước/giây (2-2,8)" % (pa.steps - s0))
+	# Cần điều khiển: đẩy nhẹ vẫn đi, quá vùng chết mới nhúc nhích.
+	_check(PastureSim.heading({"dir": Vector2(0.05, 0)}) == Vector2.ZERO and PastureSim.heading({"dir": Vector2(0.2, 0)}) != Vector2.ZERO, "cần điều khiển: vùng chết nhỏ")
+	_check(DuelView.STICK_REACH / DuelView.STICK_BOOST < 45.0, "cần điều khiển: kéo dưới 45 điểm ảnh là đi hết tốc độ")
 
 
 func _test_pasture() -> void:

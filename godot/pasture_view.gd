@@ -92,7 +92,8 @@ static func _item(ci: CanvasItem, s: PastureSim, i: int) -> void:
 	var k := int(site[0])
 	var x := float(site[1])
 	var y := float(site[2])
-	var sc := 0.81 + y * 0.00054
+	# Cỏ, lá sương lớn theo cùng độ sâu với Mèn (Stage.body_size) nên tỉ lệ giữa hai bên không đổi.
+	var sc := Stage.body_size(y) * 0.00675
 	var w := (84.0 if k == 1 else 82.0) * sc
 	var t := ground_pic(k)
 	var h := w * float(t.get_height()) / float(t.get_width())

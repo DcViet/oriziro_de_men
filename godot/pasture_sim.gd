@@ -9,17 +9,16 @@ extends RefCounted
 ## Thứ nhặt được vào kho ở hang (HomeSim.collect); kho đầy thì để lại, hết chỗ mới nhặt tiếp.
 ## Thuần mô phỏng, kiểm thử được; lớp vẽ là PastureView.
 
-## Tốc độ đi (điểm ảnh mỗi giây, đã tính độ dẹt phối cảnh): kit gốc 288, chậm lại cho nhịp bước vừa mắt.
-const SPEED := 190.0
-## Khoảng nhặt, và độ dẹt phối cảnh: chiều dọc "dài" gấp bấy nhiêu lần so với chiều ngang.
-const REACH := 49.0
+## Khoảng nhặt (theo cỡ Mèn hiện tại, tỉ lệ với Stage.body_size) và độ dẹt phối cảnh: chiều dọc "dài" gấp bấy nhiêu lần
+## so với chiều ngang. Cỡ Mèn và tốc độ đi lấy ở Stage, dùng chung với các map 2,5D khác.
+const REACH := 56.0
 const SQUASH := 1.45
 ## Cần điều khiển nghiêng dưới mức này thì coi như đứng yên.
-const DEADZONE := 0.12
+const DEADZONE := 0.08
 ## Chỉ đổi hướng mặt khi cần nghiêng ngang quá mức này: đi thẳng lên xuống mà cần rung nhẹ thì không quay qua quay lại.
 const FACE_DEAD := 0.3
-## Một bước dài bằng chừng này lần cỡ vẽ (bằng VillageView.STEP_FRAC).
-const STEP_FRAC := 0.5
+## Một bước dài bằng chừng này lần cỡ vẽ. Đi nhanh hơn ở làng (0,5) nên bước dài ra để chân không quá gấp (~2,6 bước mỗi giây).
+const STEP_FRAC := 0.66
 ## Kẹt bờ (không nhích được) quá chừng này giây thì Mèn mới thôi đi, chuyển sang đứng nghỉ; trước đó giữ dáng đi, đỡ nháy.
 const STALL_GRACE := 0.12
 const KINDS := ["grass", "dew"]
@@ -130,9 +129,9 @@ static func gap(a: Vector2, b: Vector2) -> float:
 	return Vector2(b.x - a.x, (b.y - a.y) * SQUASH).length()
 
 
-## Cỡ vẽ ô dáng đi tại độ sâu y (xa thì nhỏ).
+## Cỡ vẽ ô dáng đi tại độ sâu y (xa thì nhỏ): dùng chung với mọi map 2,5D.
 static func body_size(y: float) -> float:
-	return 117.0 + y * 0.072
+	return Stage.body_size(y)
 
 
 func _say(key: String) -> void:
@@ -188,7 +187,7 @@ func step(dt: float, held: Dictionary) -> void:
 	home.step(dt)
 	var d := heading(held)
 	if d != Vector2.ZERO:
-		var move := Vector2(d.x, d.y / SQUASH) * SPEED * dt
+		var move := Vector2(d.x, d.y / SQUASH) * Stage.walk_speed(pos.y) * dt
 		var want := pos + move
 		var next := pos
 		# Vướng bờ thì trượt dọc theo bờ: thử đi cả hai hướng, rồi chỉ ngang, rồi chỉ dọc.

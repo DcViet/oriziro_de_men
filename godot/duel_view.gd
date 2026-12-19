@@ -13,9 +13,16 @@ const NAVY := Color("10282f")
 const MINT := Color("4aebca")
 const RED := Color("ff7359")
 const STICK := Vector2(149, 566)
-## Vùng chạm cần điều khiển, và quãng kéo tối thiểu để đi hết tốc độ.
+## Cần điều khiển: chạm trong vòng STICK_GRAB quanh STICK thì cần đứng yên ở góc (kéo từ đó); chạm ở chỗ trống trong
+## STICK_ZONE thì cần hiện ngay dưới ngón tay (cần nổi), khỏi phải mò đúng vòng tròn. Kéo xa hơn STICK_FOLLOW thì tâm cần
+## trôi theo ngón, nên đổi hướng lúc nào cũng chỉ cần nhích ngón, không phải kéo ngược về giữa.
 const STICK_GRAB := 126.0
-const STICK_REACH := 62.0
+const STICK_ZONE := Rect2(0, 170, 600, 550)
+## Quãng kéo (điểm ảnh) ứng với mép vòng: knob chạy tới đây là hết vòng.
+const STICK_REACH := 52.0
+const STICK_FOLLOW := 84.0
+## Cần kéo được một phần STICK_REACH / STICK_BOOST là đã đi hết tốc độ (đẩy nhẹ vẫn đi nhanh, không phải kéo hết cỡ).
+const STICK_BOOST := 1.35
 ## Nút: tâm x, y, bán kính, tên, phím.
 const CONTROLS := [
 	[959, 613, 48, "s0", "Q"],
@@ -259,16 +266,19 @@ static func _controls(ci: CanvasItem, font: Font, cd: Array, charge: int, energy
 
 ## Cần điều khiển ở góc dưới bên trái.
 static func _stick(ci: CanvasItem, held: Dictionary, hits: Array) -> void:
-	_ellipse(ci, STICK.x, STICK.y, 100, 100, Color("0b2d32a8"), Color("ffe3a4cc"), 3.0)
-	_ellipse(ci, STICK.x, STICK.y, 77, 77, Color("ffffff0d"), Color("fff4db78"))
+	var at: Vector2 = held.get("joy_at", STICK)
+	_ellipse(ci, at.x, at.y, 100, 100, Color("0b2d32a8"), Color("ffe3a4cc"), 3.0)
+	_ellipse(ci, at.x, at.y, 77, 77, Color("ffffff0d"), Color("fff4db78"))
 	for a in 4:
-		var rot := Transform2D(float(a) * PI * 0.5, STICK)
+		var rot := Transform2D(float(a) * PI * 0.5, at)
 		ci.draw_colored_polygon(PackedVector2Array([rot * Vector2(0, -93), rot * Vector2(-8, -82), rot * Vector2(8, -82)]), IVORY)
-	var joy: Vector2 = held.get("joy", Vector2.ZERO)
-	var knob := STICK + joy * 59.0
+	# Knob nằm đúng chỗ ngón tay (trong vòng), không phải theo tốc độ đã nhân.
+	var knob: Vector2 = at + (held.get("knob", Vector2.ZERO) as Vector2) * 59.0
 	_ellipse(ci, knob.x, knob.y, 41, 41, NAVY, GOLD, 3.0)
 	_ellipse(ci, knob.x, knob.y, 34, 34, Color("24625f"), MINT)
 	_petal(ci, knob.x, knob.y, -0.76, 24.0, Color("d7e88b"))
+	# Vùng nền (cần nổi) đặt trước vòng góc để nút khác và vòng góc được ưu tiên.
+	hits.append({"id": "joyzone", "rect": STICK_ZONE})
 	hits.append({"id": "joy", "circle": STICK, "r": STICK_GRAB})
 
 
