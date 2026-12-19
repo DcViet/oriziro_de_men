@@ -469,9 +469,13 @@ func _test_village() -> void:
 
 	# Đi tới mép phải thì sang phòng bên phải, mép trái thì quay lại.
 	v.x = 1230.0
-	_walk(v, 0.2, {"right": true})
+	var leave_x := 0.0
+	while v.room == "music":
+		leave_x = v.x
+		v.step(DT, {"right": true})
+	_check(v.room == "workshop" and v.x < 200.0 and absf((v.x + 1280.0) - (leave_x + 280.0 * DT)) < 20.0, "sang phòng bên cạnh đúng chỗ nối tiếp, ảnh không nhảy (rời x %.0f, vào x %.0f)" % [leave_x, v.x])
 	_check(v.room == "workshop" and v.x < 200.0, "ra mép phải sang xưởng may (phòng %s, x %.0f)" % [v.room, v.x])
-	_walk(v, 0.3, {"left": true})
+	_walk(v, 0.8, {"left": true})
 	_check(v.room == "music", "ra mép trái quay về phòng nhạc (phòng %s)" % v.room)
 
 	# Chấm Bãi Cỏ Sương trên bản đồ: chọn thì sang màn bãi (vào từ lối dưới trái), không đổi phòng.

@@ -17,6 +17,8 @@ const STEP_LEN := 118.0
 ## Khoảng cách tối thiểu giữa hai chỗ tương tác cùng phòng, và từ chỗ tương tác tới mép phòng (theo x).
 const MIN_GAP := 200.0
 const EDGE_GAP := 100.0
+## Mèn đi ra khỏi màn thêm chừng này (tâm ảnh cách mép) thì mới sang phòng bên cạnh, và vào phòng mới cách mép đúng chừng đó.
+const EDGE_EXIT := 70.0
 
 ## Các phòng ta thêm ngoài bốn phòng của bộ asset. Phòng chưa có tranh dùng nền trống tạm
 ## ("plain", dựng từ nền phòng nhạc) và đồ mẫu, chờ họa sĩ vẽ.
@@ -360,8 +362,11 @@ func step(dt: float, held: Dictionary) -> void:
 		dir = "right" if v > 0 else "left"
 		walk += ms
 		x += float(v) * WALK_SPEED * dt
-		if x < 38.0 or x > 1242.0:
-			var to := String(cur()[dir])
+		var to := String(cur()[dir])
+		# Qua phòng bên cạnh thì đi hẳn ra khỏi màn rồi mới sang, vào phòng mới đúng chỗ nối tiếp (1350 - 1280 = 70):
+		# ảnh Mèn không bị nhảy thụt lại ở mép. Mép cụt, ra đường, vào bãi thì vẫn dừng sát mép như cũ.
+		var passing := to != "" and to != "road" and to != "pasture"
+		if (passing and (x < -EDGE_EXIT or x > 1280.0 + EDGE_EXIT)) or (not passing and (x < 38.0 or x > 1242.0)):
 			if to == "" or to == "road" or to == "pasture":
 				x = clampf(x, 38.0, 1242.0)
 				walk = 0.0
@@ -378,7 +383,7 @@ func step(dt: float, held: Dictionary) -> void:
 					else:
 						tell("v_lack_road", [HomeSim.ROAD_COST[0], HomeSim.ROAD_COST[1]])
 			else:
-				enter(String(cur()[dir]), 70.0 if v > 0 else 1210.0)
+				enter(to, x - 1280.0 if v > 0 else x + 1280.0)
 				events.append("room")
 	else:
 		walk = 0.0
