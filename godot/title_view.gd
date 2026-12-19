@@ -87,6 +87,24 @@ static func _paper(ci: CanvasItem, x: float) -> void:
 	ci.draw_rect(Rect2(x + PAGE_W - 150.0, H - 30.0, 120.0, 26.0), Color(0.95, 0.76, 0.55, 0.6))
 
 
+## Chữ tên game dạng logo: dòng nhỏ Bangers phía trên, "MÈN GIÓ" Barriecito cỡ lớn nhiều lớp (bóng, viền tối, viền vàng, ánh sáng mép trên, ruột cam).
+static func _logo(ci: CanvasItem) -> void:
+	var c1 := Vector2(300.0, 52.0)
+	_shadow_text(ci, head, Lang.t("t_logo_1"), c1, 44, Color("fff1ca"), 9)
+	var big := Lang.t("t_logo_2")
+	var size := 118
+	var w := display.get_string_size(big, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var p := Vector2(300.0 - w * 0.5, 150.0 + (display.get_ascent(size) - display.get_descent(size)) * 0.5)
+	# bóng đổ xuống dưới
+	ci.draw_string_outline(display, p + Vector2(0, 9), big, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 22, Color(0.1, 0.05, 0.02, 0.55))
+	# viền tối, rồi viền vàng mỏng bên trong
+	ci.draw_string_outline(display, p, big, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 18, Color("2a1608"))
+	ci.draw_string_outline(display, p, big, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 9, Color("e7b762"))
+	# ánh sáng mép trên rồi ruột chữ
+	ci.draw_string(display, p + Vector2(-2, -4), big, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("fff0a8"))
+	ci.draw_string(display, p, big, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("e9852a"))
+
+
 static func _menu(ci: CanvasItem, hits: Array, held: Dictionary, s: TitleSim, x: float) -> void:
 	_ink(ci, Lang.t("t_diary_title"), Vector2(x + PAGE_W * 0.5 + 8.0, 78.0), 50, INK, head)
 	var cx := x + 64.0
@@ -155,7 +173,7 @@ static func draw(ci: CanvasItem, font: Font, s: TitleSim, held: Dictionary, hits
 	var pan := PAN * s.eased()
 	ci.draw_texture_rect(tex_cover(), Rect2(Vector2(-pan, 0.0) - (zoom - 1.0) * Vector2(W, H) * 0.5, Vector2(W, H) * zoom), false)
 	ci.draw_rect(Rect2(0, 0, W, H), Color(0.08, 0.06, 0.02, 0.05 + 0.1 * s.eased()))
-	_shadow_text(ci, display, Lang.t("title"), Vector2(330.0, 100.0), 84, Color("fff1ca"), 7)
+	_logo(ci)
 	_shadow_text(ci, hand, "Oriziro Studio · orizirostudio.com", Vector2(260.0, 692.0), 24, Color("fff1ca"), 5)
 	if not s.open:
 		var a := 0.55 + 0.45 * sin(s.t * 3.0)

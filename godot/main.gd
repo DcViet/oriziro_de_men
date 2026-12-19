@@ -85,7 +85,7 @@ var _vheld := {}
 
 
 func _ready() -> void:
-	get_window().title = "Dế Mèn Du Ký"
+	get_window().title = Lang.t("title")
 	save.persist = not OS.get_cmdline_user_args().has("--nosave")
 	save.load_file()
 	Lang.current = save.lang

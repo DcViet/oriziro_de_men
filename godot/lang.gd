@@ -9,7 +9,9 @@ const NAMES: Array[String] = ["Tiếng Việt", "English"]
 static var current := 0
 
 const TEXT := {
-	"title": ["Dế Mèn Du Ký", "Dế Mèn Du Ký"],
+	"title": ["Cuộc phiêu lưu của Mèn Gió", "The Adventure of Mèn Gió"],
+	"t_logo_1": ["Cuộc phiêu lưu của", "The adventure of"],
+	"t_logo_2": ["MÈN GIÓ", "MÈN GIÓ"],
 	"subtitle": ["Phỏng theo truyện của Tô Hoài", "Inspired by the novel by Tô Hoài"],
 	"chapter": ["Chương %d", "Chapter %d"],
 	"endless_tag": ["Bất tận", "Endless"],
@@ -284,7 +286,7 @@ const TEXT := {
 	"td_next": ["Ăn mừng  ›", "Celebrate  ›"],
 	"end_skip": ["Bỏ qua  ›", "Skip  ›"],
 	"end_tap": ["Chạm để tiếp tục", "Tap to continue"],
-	"end_cr1": ["Dế Mèn Du Ký", "Dế Mèn Du Ký"],
+	"end_cr1": ["Cuộc phiêu lưu của Mèn Gió", "The Adventure of Mèn Gió"],
 	"end_cr2": ["Một trò chơi của Oriziro Studio", "A game by Oriziro Studio"],
 	"end_cr3": ["Cảm hứng từ truyện “Dế Mèn phiêu lưu ký” của nhà văn Tô Hoài", "Inspired by Tô Hoài's “Diary of a Cricket”"],
 	"end_cr4": ["Tranh và đồ họa: họa sĩ của Oriziro Studio", "Art by Oriziro Studio's artist"],

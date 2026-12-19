@@ -1,4 +1,4 @@
-# Yêu cầu UI / UX cho họa sĩ — Dế Mèn Du Ký
+# Yêu cầu UI / UX cho họa sĩ — Cuộc phiêu lưu của Mèn Gió
 
 Gửi họa sĩ. Tài liệu này nói: game có những màn hình nào, người chơi đi qua chúng ra sao, cái nào đã đẹp rồi, cái nào còn là **hình tạm do lập trình dựng bằng code**, và **cần họa sĩ giao bộ UI kit nào** để thay thế mà không phải sửa code.
 
@@ -63,7 +63,7 @@ Mỗi màn giao **một ảnh dựng thử 1280 × 720** (mockup, có chữ đ�
 
 ### Ưu tiên 1 (cần cho bản thử chơi đầu tiên)
 
-1. **Màn tiêu đề.** Logo "Dế Mèn Du Ký" (kiểu chữ riêng, cho chữ Việt có dấu đầy đủ), nền hang hoặc đồi cỏ, nút **Chơi**, nút nhỏ **Cài đặt**, ngôn ngữ, âm thanh, dòng bản quyền "Oriziro Studio". Hiện chữ "Dế Mèn Du Ký" trên bản đồ [11] chỉ là chữ phông.
+1. **Màn tiêu đề.** Logo "Cuộc phiêu lưu của Mèn Gió" (kiểu chữ riêng, cho chữ Việt có dấu đầy đủ), nền hang hoặc đồi cỏ, nút **Chơi**, nút nhỏ **Cài đặt**, ngôn ngữ, âm thanh, dòng bản quyền "Oriziro Studio". Hiện chữ "Dế Mèn Du Ký" trên bản đồ [11] chỉ là chữ phông.
 2. **Hang của tôi, nền sạch** (không kèm giao diện), theo mẫu `docs/reference/home_ui_mockup.png`: cửa tròn nhìn ra đồi ở bên phải, bàn tròn (đặt giỏ cỏ và bình nước lên), sàn rộng để đi bộ, chỗ trống bên trái cho đối thủ thách đấu. Sàn ngang như các phòng khác (floor ~ y 494 trong hệ 1280 × 720).
 3. **Bản đồ chương** (thay [11]): chọn 1 trong 5 chương; trạng thái khóa, đang mở, hoàn thành; 1–3 sao và huy hiệu mỗi chương. Bản đầu có thể vẫn là mặt cắt ngang, **vẽ lại cho cùng họ tranh** với hang của họa sĩ.
 4. **Hộp giới thiệu chương** [12]: tên chương, 2 dòng truyện, 3 điều kiện sao, nút Bắt đầu và Quay lại.

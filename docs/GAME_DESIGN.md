@@ -1,4 +1,4 @@
-# Thiết kế game — Dế Mèn Du Ký (bản phiêu lưu)
+# Thiết kế game — Cuộc phiêu lưu của Mèn Gió (bản phiêu lưu)
 
 Bản nháp thiết kế sau khi chốt hướng mới: **game chính là phiêu lưu khám phá; game nhỏ là đấu tay đôi 1 đối 1; làm nhiệm vụ để lấy trải nghiệm, trải nghiệm quy về vùng khám phá và huy hiệu.** Những chỗ ghi "Giả định" là chỗ tôi tự chọn để có cái chạy được; sửa được.
 
@@ -196,3 +196,5 @@ Hướng giao diện: mọi bảng nổi (menu, nhật ký, túi, huy hiệu, c�
 - Đã làm: màn mở đầu (`title_sim.gd`, `title_view.gd`): ảnh bìa Dế Mèn chạm giọt sương (`art/title/cover.webp`), chạm hoặc sau 1,2 giây thì trang trượt ra và ảnh trượt sang trái; mục Bắt đầu/Tiếp tục, Nhật ký (huy hiệu), Cài đặt (âm thanh, ngôn ngữ), Chính sách, liên kết orizirostudio.com. Màn mở đầu không nhắc tới truyện gốc. Hình giấy, gáy, băng dính là hình tạm vẽ bằng code, chờ họa sĩ.
 - Sẽ làm: dùng cùng bộ khung trang cho túi đồ, huy hiệu, bản đồ và tạm dừng trong game (thay ba bảng rời hiện nay), đưa nhiệm vụ vào "Hôm nay".
 - Kiểm thử bắt buộc: logic trang ở `tests/test_sim.gd` (`_test_title`), cảm ứng ở `tests/touch_title.gd`; kịch bản kiểm thử khác đặt `main.skip_title = true` để vào thẳng làng.
+
+Tên game: **Cuộc phiêu lưu của Mèn Gió**. Logo tạm bằng chữ (`TitleView._logo`): dòng nhỏ "Cuộc phiêu lưu của" (Bangers) trên chữ lớn "MÈN GIÓ" (Barriecito, nhiều lớp: bóng, viền tối, viền vàng, ánh sáng mép trên, ruột cam). Họa sĩ sẽ giao logo chữ vẽ tay thay thế.

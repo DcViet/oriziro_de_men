@@ -1,4 +1,4 @@
-# Dế Mèn Du Ký
+# Cuộc phiêu lưu của Mèn Gió
 
 Game chạy một ngón, màn hình ngang, của **Oriziro Studio** ([orizirostudio.com](https://orizirostudio.com)). Phỏng theo truyện của Tô Hoài: sau chuyện với Dế Choắt, Dế Mèn rời hang, Chị Cốc đuổi sát phía sau. Người chơi chạy qua các chương, nhảy qua đá và vũng nước, cúi dưới chuồn chuồn và mạng nhện, nhặt hạt sương để kéo giãn khoảng cách với Chị Cốc.
 
