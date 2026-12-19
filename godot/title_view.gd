@@ -16,6 +16,8 @@ const GOLD := DiaryView.GOLD
 const PAGE_W := 440.0
 ## Trang web của studio (mở khi bấm mục Oriziro Studio).
 const STUDIO_URL := "https://orizirostudio.com"
+## Trang chính sách riêng tư đầy đủ (nằm trên trang chủ studio).
+const POLICY_URL := "https://orizirostudio.com/chinhsachriengtu/cuocphieuluucuamengio"
 ## Ảnh nền được kéo sang trái bấy nhiêu khi trang mở, để Dế Mèn và giọt sương vẫn lọt trong phần còn thấy.
 const PAN := 300.0
 
@@ -86,6 +88,14 @@ static func _link(ci: CanvasItem, hits: Array, held: Dictionary, x: float, y: fl
 	hits.append({"rect": r, "id": "studio"})
 
 
+## Dòng liên kết tới trang chính sách riêng tư đầy đủ.
+static func _policy_link(ci: CanvasItem, hits: Array, held: Dictionary, x: float, y: float) -> void:
+	var r := Rect2(x + 64.0, y, PAGE_W - 104.0, 56.0)
+	_ink(ci, Lang.t("t_policy_full"), r.get_center(), 26, Color("9a4a1a") if not held.get("policy_web", false) else ORANGE)
+	ci.draw_line(Vector2(r.position.x + 24.0, r.end.y - 6.0), Vector2(r.end.x - 24.0, r.end.y - 6.0), Color("9a4a1a99"), 2.0)
+	hits.append({"rect": r, "id": "policy_web"})
+
+
 static func _policy(ci: CanvasItem, hits: Array, held: Dictionary, x: float) -> void:
 	_ink(ci, Lang.t("t_policy_title"), Vector2(x + PAGE_W * 0.5 + 8.0, 78.0), 46, INK, head)
 	var y := 150.0
@@ -93,7 +103,8 @@ static func _policy(ci: CanvasItem, hits: Array, held: Dictionary, x: float) -> 
 		var txt := Lang.t("t_policy_%d" % (i + 1))
 		ci.draw_multiline_string(hand, Vector2(x + 64.0, y), txt, HORIZONTAL_ALIGNMENT_LEFT, PAGE_W - 96.0, 28, 4, INK)
 		y += hand.get_multiline_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, PAGE_W - 96.0, 28).y + 26.0
-	_link(ci, hits, held, x, 520.0)
+	_policy_link(ci, hits, held, x, 490.0)
+	_link(ci, hits, held, x, 542.0)
 	_back(ci, hits, held, x)
 
 

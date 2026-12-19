@@ -653,13 +653,17 @@ func _test_title() -> void:
 	t.press("studio")
 	_check(t.events == ["studio"], "mở trang web studio")
 	t.events.clear()
+	t.press("policy_web")
+	_check(t.events == ["policy_web"], "mở trang chính sách đầy đủ")
+	_check(TitleView.POLICY_URL.begins_with("https://orizirostudio.com/chinhsachriengtu/"), "địa chỉ chính sách riêng tư")
+	t.events.clear()
 	t.press("back")
 	t.press("play")
 	_check(t.events == ["play"] and t.page == "menu", "Tiếp tục báo 'play'")
 	var u := TitleSim.new()
 	u.step(TitleSim.OPEN_AFTER + 0.05)
 	_check(u.open, "tự mở trang sau một lúc")
-	for id in ["t_start", "t_continue", "t_diary", "t_diary_title", "t_settings", "t_back", "t_tap", "t_policy", "t_policy_title", "t_policy_1", "t_policy_2", "t_policy_3", "t_studio"]:
+	for id in ["t_start", "t_continue", "t_diary", "t_diary_title", "t_settings", "t_back", "t_tap", "t_policy", "t_policy_title", "t_policy_1", "t_policy_2", "t_policy_3", "t_policy_full", "t_studio"]:
 		_check(Lang.TEXT.has(id), "có chữ " + id)
 	var miss := ""
 	for fp in ["PatrickHand-Regular", "Barriecito-Regular", "Bangers-Regular"]:

@@ -822,6 +822,8 @@ func _title_events() -> void:
 				_on_button(e)
 			"studio":
 				OS.shell_open(TitleView.STUDIO_URL)
+			"policy_web":
+				OS.shell_open(TitleView.POLICY_URL)
 	title.events.clear()
 
 

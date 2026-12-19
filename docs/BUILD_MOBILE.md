@@ -70,5 +70,5 @@ Kiểu xuất iOS khi chạy tay: 0 App Store, 1 Ad-hoc (cài lên máy đã đ�
 ## Việc còn lại trước khi đăng
 
 - Icon hiện là hình tạm cắt từ ảnh bìa; chờ họa sĩ vẽ icon (Android cần thêm icon thích ứng 432x432 nền và nổi, iOS 1024x1024 không trong suốt).
-- Chính sách quyền riêng tư (đã có bản nháp trong game, `t_policy_*`) cần một trang web công khai để điền vào Google Play và App Store.
+- Chính sách quyền riêng tư: trang đầy đủ (song ngữ) nằm ở `docs/privacy/cuocphieuluucuamengio.html`, tự chứa, không tải gì từ ngoài. Đăng lên `https://orizirostudio.com/chinhsachriengtu/cuocphieuluucuamengio` rồi điền địa chỉ đó vào Google Play (Chính sách quyền riêng tư) và App Store Connect (Privacy Policy URL). Game mở đúng địa chỉ này từ Chính sách > Xem chính sách đầy đủ (`TitleView.POLICY_URL`). Nếu game đổi cách xử lý dữ liệu (quảng cáo, trực tuyến, thống kê) phải sửa trang này trước khi phát hành. Khi khai báo "Data safety" (Google) và "App Privacy" (Apple): không thu thập dữ liệu nào.
 - Thử trên máy thật: hiệu năng, độ nhạy nút cảm ứng, tai thỏ và thanh điều hướng (đã bật chế độ toàn màn hình).

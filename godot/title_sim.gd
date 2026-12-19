@@ -17,7 +17,7 @@ var open := false
 var page := "menu"
 ## Đã có tiến trình: nút chính ghi "Tiếp tục" thay cho "Bắt đầu".
 var has_progress := false
-## Sự kiện cho main: "play", "lang", "sound", "studio" (mở trang web của studio).
+## Sự kiện cho main: "play", "lang", "sound", "studio" (mở trang web của studio), "policy_web" (mở trang chính sách riêng tư).
 var events: Array = []
 
 
@@ -50,5 +50,5 @@ func press(id: String) -> void:
 			page = id
 		"back":
 			page = "menu"
-		"lang", "sound", "studio":
+		"lang", "sound", "studio", "policy_web":
 			events.append(id)

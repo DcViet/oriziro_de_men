@@ -172,6 +172,7 @@ const TEXT := {
 	"t_policy_1": ["Tiến trình chơi chỉ được lưu ngay trên thiết bị của bạn.", "Your progress is saved only on your own device."],
 	"t_policy_2": ["Game không thu thập thông tin cá nhân, không có quảng cáo, không cần đăng nhập.", "The game collects no personal data, shows no ads and needs no sign-in."],
 	"t_policy_3": ["Muốn xóa dữ liệu, hãy xóa dữ liệu game hoặc dữ liệu trang trong trình duyệt.", "To erase your data, clear the game's data or the site's data in your browser."],
+	"t_policy_full": ["Xem chính sách đầy đủ", "Read the full policy"],
 	"t_studio": ["Trang web Oriziro Studio", "Oriziro Studio website"],
 	"h_badges": ["Huy hiệu", "Badges"],
 	"h_badge_hint": ["Qua chương để nhận huy hiệu: 1 sao đồng, 2 sao bạc, 3 sao vàng.", "Clear a chapter to earn its badge: 1 star bronze, 2 silver, 3 gold."],
