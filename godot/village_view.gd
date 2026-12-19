@@ -139,8 +139,8 @@ static func draw(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hi
 	_hud(ci, font, s, held, hits)
 
 
-## Cỡ vẽ ô đứng nghỉ V4 (ô 512, cao khoảng 465 kể cả râu) cho cân với dáng đi trong hang.
-const IDLE_SCALE := 0.46
+## Cỡ vẽ ô đứng nghỉ V4 (ô 512, cao khoảng 437 kể cả râu): 0,5 cho cao bằng dáng đi, ngồi, nhảy (khoảng 220), để đổi tư thế không bị nhảy cỡ.
+const IDLE_SCALE := 0.5
 
 
 static func _hero(ci: CanvasItem, s: VillageSim) -> void:

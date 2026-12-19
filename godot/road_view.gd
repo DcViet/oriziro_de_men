@@ -333,7 +333,7 @@ static func _hero(ci: CanvasItem, r: RoadSim) -> void:
 		var f := int(p[1])
 		if not fighting and not moving:
 			# Ở chợ, lúc hội thoại: đứng nghỉ (idle V4) thay cho thế đấm.
-			Clip.draw_idle(ci, ChaseView.tex("idle.png"), Vector2.ZERO, 0.46, r.elapsed)
+			Clip.draw_idle(ci, ChaseView.tex("idle.png"), Vector2.ZERO, 0.5, r.elapsed)
 		else:
 			var dest := Rect2(-115, -221.0 + 2.0 * sin(r.t * 4.0), 230, 230)
 			if String(p[0]) == "walk_right":
