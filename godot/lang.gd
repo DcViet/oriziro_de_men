@@ -87,7 +87,7 @@ const TEXT := {
 	"pa_name": ["Bãi Cỏ Sương", "Dewy Pasture"],
 	"pa_grass": ["Cỏ non", "Grass"],
 	"pa_dew": ["Sương", "Dew"],
-	"pa_hint": ["Đi tới gần cỏ non, giọt sương để nhặt. Dưới trái: Đồi cỏ. Trên phải: Gốc Đa", "Walk up to grass and dew to pick them. Bottom-left: meadow. Top-right: Gốc Đa"],
+	"pa_hint": ["Đi tới gần cỏ non, giọt sương để nhặt. Ra đường mòn góc dưới trái để về Đồi cỏ", "Walk up to grass and dew to pick them. Take the trail at the bottom-left to return to the meadow"],
 	"pa_done": ["Đầy giỏ rồi! Bấm Hái lượt mới hoặc đi tiếp", "Basket full! Tap Pick again or move on"],
 	"pa_stock": ["Kho ở hang: %d cỏ, %d sương (chứa tối đa %d)", "Burrow store: %d grass, %d dew (max %d)"],
 	"pa_again": ["Hái lượt mới", "Pick again"],

@@ -183,7 +183,7 @@ func _process(delta: float) -> bool:
 			_ok(c.level == 12 and not c.first_win and v.home.xp == xp0 + 40, "lần sau không thưởng thêm (%d)" % v.home.xp)
 			_tap("leave", main._chits)
 		12:
-			if t < 0.3:
+			if t < 0.6:
 				return false
 			_ok(main.screen == main.Scr.VILLAGE and v.room == "banyan", "về lại Gốc Đa")
 			print("Cảm ứng đuổi bắt: ", "OK" if fails == 0 else "%d SAI" % fails)

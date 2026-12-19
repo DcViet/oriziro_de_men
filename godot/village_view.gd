@@ -231,7 +231,6 @@ static func _mark(ci: CanvasItem, font: Font, s: VillageSim, x: float, y: float)
 
 ## Chỗ tương tác ngoài hang: bụi cỏ, lá hứng sương, cửa hang, đối thủ và biển chỉ đường.
 static func _spots(ci: CanvasItem, font: Font, s: VillageSim) -> void:
-	_road_sign(ci, font, s)
 	var fl: float = s.cur()["floor"]
 	for sp in s.spots():
 		var sx: float = sp["x"]
@@ -244,29 +243,16 @@ static func _spots(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 				_pic(ci, "ui/map.png", Vector2(sx, fl - 62.0), 110.0)
 		if DOOR_TAGS.has(id):
 			# Cửa và biển chỉ đường có chữ để người chơi thấy lối đi.
-			_tag(ci, font, Lang.t(DOOR_TAGS[id]), Vector2(clampf(sx, 80.0, W - 90.0), fl - 150.0 + 4.0 * sin(s.now / 220.0)))
+			var tag_at := Vector2(clampf(sx, 80.0, W - 90.0), fl - 150.0 + 4.0 * sin(s.now / 220.0))
+			_tag(ci, font, Lang.t(DOOR_TAGS[id]), tag_at)
+			if id == "road" and s.road_open:
+				ico(ci, "medal", tag_at + Vector2(0, -48.0), 44.0)
 		else:
 			_mark(ci, font, s, sx, fl - 150.0)
 
 
-## Biển ở mép phải Gốc Đa: đi tiếp sang là tới Chợ Lá.
-static func _road_sign(ci: CanvasItem, font: Font, s: VillageSim) -> void:
-	var bob := 4.0 * sin(s.now / 260.0)
-	var fl := float(s.cur()["floor"])
-	# Đường mòn sang Bãi Cỏ Sương: mép phải Đồi cỏ, mép trái Gốc Đa.
-	if String(s.cur()["right"]) == "pasture":
-		_tag(ci, font, Lang.t("h_pasture") + "  ›", Vector2(W - 112.0, fl - 306.0 + bob))
-	if String(s.cur()["left"]) == "pasture":
-		_tag(ci, font, "‹  " + Lang.t("h_pasture"), Vector2(120.0, fl - 262.0 + bob))
-	if String(s.cur()["right"]) != "road":
-		return
-	var c := Vector2(W - 108.0, fl - 262.0 + bob)
-	_tag(ci, font, Lang.t("h_road") + "  ›", c)
-	if s.road_open:
-		ico(ci, "medal", c + Vector2(0, -48.0), 44.0)
-
-
-const DOOR_TAGS := {"exit": "h_out", "cave": "h_cave", "adventure": "h_adventure", "hole": "h_hole", "out": "h_back", "surface": "h_surface", "den": "h_den"}
+const DOOR_TAGS := {"exit": "h_out", "cave": "h_cave", "adventure": "h_adventure", "hole": "h_hole", "out": "h_back", "surface": "h_surface", "den": "h_den",
+	"pasture": "h_pasture", "road": "h_road"}
 
 
 static func _tag(ci: CanvasItem, font: Font, label: String, c: Vector2) -> void:

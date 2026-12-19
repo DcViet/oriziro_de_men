@@ -90,18 +90,23 @@ func _process(delta: float) -> bool:
 		5:
 			if t > 1.6:
 				v.action = ""
-				# Đường mòn: giữ mũi tên phải ở mép phải Đồi cỏ thì sang Bãi Cỏ Sương.
+				# Bãi Cỏ Sương là điểm đến riêng: đứng ở cửa, chạm nút bàn tay thì chuyển cảnh sang bãi.
 				v.enter("meadow")
-				v.x = 1225.0
-				_touch(3, _at("right"), true)
+				v.x = v.spot_x("pasture")
 				step = 6
 				t = 0.0
 		6:
-			if t > 0.4:
+			if t > 0.2 and main._fade_phase == 0 and main.screen == main.Scr.VILLAGE and not main._vhits.is_empty():
+				_touch(3, _at("hand"), true)
 				_touch(3, Vector2.ZERO, false)
-				_ok(main.screen == main.Scr.PASTURE, "ra mép phải Đồi cỏ thì sang Bãi Cỏ Sương (màn %s)" % str(main.screen))
-				_ok(main.pasture.intro, "vừa vào bãi Mèn tự đi vào dọc đường mòn")
-				main.pasture.skip_intro()
+				t = 0.0
+				step = 61
+		61:
+			if t > 0.08 and t < 0.16:
+				_ok(main._fade_phase == 1 and main.screen == main.Scr.VILLAGE, "bấm cửa thì màn tối dần, chưa đổi ngay")
+			if t > 0.7:
+				_ok(main.screen == main.Scr.PASTURE and main._fade_phase == 0, "chuyển cảnh xong thì ở Bãi Cỏ Sương (màn %s)" % str(main.screen))
+				_ok(main.pasture.pos == PastureSim.START, "vào bãi là cầm lái ngay")
 				# Cần điều khiển như các map 2.5D: đẩy cần lên phải thì Mèn đi dọc đường mòn.
 				var stick := DuelView.STICK * float(f[0]) + (f[1] as Vector2)
 				_touch(4, stick + Vector2(40, -25) * float(f[0]), true)
@@ -110,7 +115,7 @@ func _process(delta: float) -> bool:
 		7:
 			if t > 0.8:
 				var pa: PastureSim = main.pasture
-				_ok(pa.pos.distance_to(PastureSim.INTRO_GOAL_LEFT) > 20.0 and pa.walking, "đẩy cần thì Mèn đi (x %.0f)" % pa.pos.x)
+				_ok(pa.pos.distance_to(PastureSim.START) > 20.0 and pa.walking, "đẩy cần thì Mèn đi (x %.0f)" % pa.pos.x)
 				_touch(4, Vector2.ZERO, false)
 				# Quay lại, đi ra góc dưới trái thì về Đồi cỏ.
 				pa.pos = Vector2(60.0, 672.0)
@@ -119,9 +124,9 @@ func _process(delta: float) -> bool:
 				step = 8
 				t = 0.0
 		8:
-			if t > 0.8:
+			if t > 1.2:
 				_touch(5, Vector2.ZERO, false)
-				_ok(main.screen == main.Scr.VILLAGE and v.room == "meadow" and v.x > 1100.0, "ra góc dưới trái thì về mép phải Đồi cỏ (màn %s, phòng %s, x %.0f)" % [str(main.screen), v.room, v.x])
+				_ok(main.screen == main.Scr.VILLAGE and v.room == "meadow" and absf(v.x - v.spot_x("pasture")) < 200.0 and absf(v.x - v.spot_x("pasture")) > 120.0, "ra góc dưới trái thì về Đồi cỏ, cạnh cửa Bãi Cỏ Sương (màn %s, phòng %s, x %.0f)" % [str(main.screen), v.room, v.x])
 				print("Cảm ứng: ", "OK" if fails == 0 else "%d sai" % fails)
 				quit(1 if fails > 0 else 0)
 	return false

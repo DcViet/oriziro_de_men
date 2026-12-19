@@ -158,7 +158,7 @@ Cần có hình/bản đồ trước:
 
 ## 12. Chuẩn map 2,5D
 
-Áp dụng cho mọi map đi bộ trên mặt phẳng nhìn chếch (Chợ Lá, sân đấu nhện, Bãi Cỏ Sương và các map sau). Mẫu chuẩn là map đánh nhện (`road_sim.gd`, `road_view.gd`); Bãi Cỏ Sương (`pasture_sim.gd`, `pasture_view.gd`) làm theo. Mô phỏng thuần, kiểm thử được; lớp vẽ không giữ trạng thái đi.
+Áp dụng cho mọi map đi bộ trên mặt phẳng nhìn chếch (Chợ Lá, sân đấu nhện, Bãi Cỏ Sương và các map sau; tất cả là điểm đến riêng). Mẫu chuẩn là map đánh nhện (`road_sim.gd`, `road_view.gd`); Bãi Cỏ Sương (`pasture_sim.gd`, `pasture_view.gd`) làm theo. Mô phỏng thuần, kiểm thử được; lớp vẽ không giữ trạng thái đi.
 
 **Điều khiển**
 - Cần điều khiển ảo dùng chung (`DuelView._stick`), phím WASD hoặc mũi tên. Không có chạm để đi tới chỗ. Mô phỏng nhận `held["dir"]` (Vector2, dài tối đa 1) hoặc `left/right/up/down`.
@@ -178,11 +178,13 @@ Cần có hình/bản đồ trước:
 - Đứng nghỉ dùng idle V4 (`Clip.draw_idle`) ở cỡ `cỡ vẽ x 0,00217` (cao ngang dáng đi, đổi tư thế không nhảy cỡ). Mọi chỗ đổi tư thế phải khớp chiều cao, vị trí chân và cỡ.
 
 **Vào, ra, sang map khác**
-- Lối vào là mép màn hình: Mèn tự đi vào dọc đường tới chỗ cầm lái rồi mới nhận cần (tối đa 3 giây), không đứng dưới cần điều khiển. Mới vào 0,3 giây chưa tính chạm lối ra.
-- Lối ra là một vùng chạm trên đường đi (góc màn hình), không có nút rời. Hết việc thì dùng nút hành động ngay trên màn (vd. "Hái lượt mới").
+- **Map 2,5D là điểm đến riêng** (nhiệm vụ, màn chơi nhỏ), không bao giờ nối thẳng với map 2D ở mép màn hình. Vào qua một **cửa** là chỗ bấm bàn tay có biển tên (ở Đồi cỏ: cửa Bãi Cỏ Sương; ở Gốc Đa: cửa Chợ Lá, các đối thủ võ đài), hoặc chấm trên bản đồ. Mép phòng ngoài hang là vách.
+- Vào, ra điểm đến đều có **chuyển cảnh tối dần rồi sáng dần** (0,22 giây mỗi chiều, `Main._transition`); lúc tối dần màn cũ đứng yên và bỏ qua thao tác chạm, phím.
+- Vào là **cầm lái ngay** (không tự đi vào), đứng ngoài vòng cần điều khiển ảo. Mỗi điểm đến có **một lối ra** là một vùng chạm trên đường đi (góc màn hình) hoặc nút hành động, và ra là về **đúng chỗ cạnh cửa đã vào** (`VillageSim.RETURN_AT`), cách cửa chừng 140 điểm ảnh, ngoài tầm với để không bấm nhầm.
+- Cách bày cửa ở màn 2D: các chỗ bấm cách nhau ít nhất 200, cách mép 100, và chỗ đứng vừa tới không chạm sẵn chỗ nào (kiểm thử `_test_spots`); năm chỗ cách đều 270 là kín.
 - Sang phòng bên cạnh trong hang (màn cắt ngang): Mèn đi hẳn ra khỏi màn (tâm ảnh cách mép 70 điểm ảnh) rồi mới đổi phòng, vào phòng mới đúng chỗ nối tiếp (`x - 1280` hoặc `x + 1280`). Quay lại ngay vẫn phải đi ra khỏi màn mới về phòng cũ, không bật ngược.
 
 **Kiểm thử bắt buộc cho mỗi map 2,5D** (`tests/test_sim.gd`)
-- Mọi điểm vào, điểm nhặt, lối ra nằm trong vùng đi được; lối vào không nằm sẵn trong vùng lối ra.
+- Điểm vào, điểm nhặt, lối ra nằm trong vùng đi được; chỗ vào không nằm sẵn trong vùng lối ra và ngoài vòng cần ảo; ra thì về đúng cạnh cửa đã vào.
 - Số bước tăng đều từng khung khi đi lên xuống (mỗi khung không quá 0,2 bước); cần rung ngang nhẹ không quay mặt; kẹt bờ không nháy đi/đứng.
 - Cần ở giữa thì đứng yên; cần vẫn trong vùng; chạy `tests/touch_village.gd` (có đi bằng cần cảm ứng thật) sau khi sửa lớp vẽ.

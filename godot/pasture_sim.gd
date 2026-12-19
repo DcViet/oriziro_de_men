@@ -1,11 +1,10 @@
 class_name PastureSim
 extends RefCounted
-## Bãi Cỏ Sương: đoạn đường mòn giữa Đồi cỏ và Gốc Đa, nơi hái cỏ non và hứng giọt sương (chuyển từ meadow.js
-## trong Bai_Co_Suong_Kit của họa sĩ). Mặt phẳng 2.5D cố định (tọa độ màn 1280 x 720): bờ trái, cầu gỗ, bờ phải,
-## và hai đoạn mòn chạy ra mép màn hình.
+## Bãi Cỏ Sương: điểm đến riêng (màn 2,5D) để hái cỏ non và hứng giọt sương (chuyển từ meadow.js trong Bai_Co_Suong_Kit của
+## họa sĩ). Vào từ cửa Bãi Cỏ Sương ở Đồi cỏ, ra bằng đoạn mòn góc dưới trái thì về đúng chỗ cửa đó. Mặt phẳng 2.5D cố định
+## (tọa độ màn 1280 x 720): bờ trái, cầu gỗ, bờ phải và đoạn mòn ra mép màn hình.
 ##
-## Đi bằng cần điều khiển (hoặc WASD, mũi tên) như các map 2.5D khác. Lối vào là góc dưới trái (từ Đồi cỏ), lối ra
-## là góc trên phải (sang Gốc Đa); đi ngược lại thì về Đồi cỏ. Đi tới gần cỏ, sương là tự nhặt.
+## Đi bằng cần điều khiển (hoặc WASD, mũi tên) như các map 2.5D khác. Đi tới gần cỏ, sương là tự nhặt.
 ## Mỗi lượt có 5 cỏ non và 5 giọt sương; nhặt hết thì bấm Hái lượt mới, hoặc ra rồi vào lại bãi.
 ## Thứ nhặt được vào kho ở hang (HomeSim.collect); kho đầy thì để lại, hết chỗ mới nhặt tiếp.
 ## Thuần mô phỏng, kiểm thử được; lớp vẽ là PastureView.
@@ -29,7 +28,7 @@ const SITES := [
 	[0, 212, 372], [1, 359, 277], [0, 535, 215], [1, 725, 212], [0, 779, 378],
 	[1, 609, 502], [0, 360, 482], [1, 1075, 259], [0, 1160, 333], [1, 1076, 396],
 ]
-## Các vùng đi được; chồng lên nhau ở chỗ nối. Bờ trái, cầu, bờ phải, rồi hai đoạn mòn ra mép màn hình.
+## Các vùng đi được; chồng lên nhau ở chỗ nối. Bờ trái, cầu, bờ phải, rồi đoạn mòn ra mép màn hình.
 const ZONES := [
 	[Vector2(91, 339), Vector2(153, 273), Vector2(490, 137), Vector2(713, 110), Vector2(818, 154), Vector2(863, 258),
 		Vector2(858, 435), Vector2(758, 548), Vector2(556, 604), Vector2(289, 554), Vector2(139, 492)],
@@ -39,21 +38,11 @@ const ZONES := [
 	# Mòn vào từ Đồi cỏ: góc dưới trái lên tới bờ trái.
 	[Vector2(0, 640), Vector2(70, 600), Vector2(160, 550), Vector2(250, 500), Vector2(320, 470), Vector2(330, 540),
 		Vector2(250, 590), Vector2(160, 650), Vector2(80, 700), Vector2(40, 720), Vector2(0, 720)],
-	# Mòn ra Gốc Đa: từ bờ phải lên góc trên phải.
-	[Vector2(990, 235), Vector2(1000, 160), Vector2(1060, 100), Vector2(1140, 50), Vector2(1210, 0), Vector2(1280, 0),
-		Vector2(1280, 50), Vector2(1220, 100), Vector2(1150, 140), Vector2(1100, 190), Vector2(1070, 250)],
 ]
-## Chạm vùng này là rời bãi: về Đồi cỏ (góc dưới trái) hoặc sang Gốc Đa (góc trên phải).
+## Chạm vùng này là rời bãi, về Đồi cỏ (góc dưới trái).
 const BACK_EXIT := Rect2(0, 655, 24, 65)
-const ONWARD_EXIT := Rect2(1200, 0, 80, 20)
-## Chỗ vừa bước vào từ mỗi lối (sát mép màn hình, ngoài vùng rời bãi), rồi Mèn tự đi dọc đường mòn tới INTRO_GOAL
-## trước khi người chơi cầm lái: cảnh liền mạch với đoạn đường ngoài kia, và Mèn không nằm dưới cần điều khiển.
-const START_LEFT := Vector2(50, 646)
-const START_RIGHT := Vector2(1245, 38)
-const INTRO_GOAL_LEFT := Vector2(290, 522)
-const INTRO_GOAL_RIGHT := Vector2(1110, 158)
-## Đi vào tự động tối đa chừng này giây (không bị kẹt mãi nếu có gì cản).
-const INTRO_MAX := 3.0
+## Chỗ đứng khi vừa vào (trên đường mòn, ngoài tầm cần điều khiển ảo): người chơi cầm lái ngay.
+const START := Vector2(290, 522)
 ## Mới vào thì chưa tính chạm lối ra trong chừng này giây.
 const GRACE := 0.3
 const FX_TIME := 0.85
@@ -61,7 +50,7 @@ const MSG_TIME := 1.6
 
 ## Kho ở hang (đặt từ ngoài vào): nhặt được thì vào đây.
 var home: HomeSim
-var pos := START_LEFT
+var pos := START
 var dir := 1
 var walking := false
 ## Quãng đường đã đi (tính theo độ dẹt).
@@ -73,16 +62,12 @@ var _stall := 0.0
 var flags: Array[int] = []
 var done := false
 var age := 0.0
-## Lối đã vào: "left" (từ Đồi cỏ) hoặc "right" (từ Gốc Đa).
-var entered := "left"
-## Đang tự đi vào bãi (người chơi chưa cầm lái).
-var intro := false
 ## Hiệu ứng vừa nhặt: {"x", "y", "k", "start"}.
 var fx: Array[Dictionary] = []
 ## Thông báo ngắn (khóa chữ) và thời gian còn lại.
 var msg := ""
 var msg_left := 0.0
-## Sự kiện của bước vừa chạy: grass, dew, full, level, done, click, back (về Đồi cỏ), onward (sang Gốc Đa).
+## Sự kiện của bước vừa chạy: grass, dew, full, level, done, click, back (về Đồi cỏ).
 var events: Array[String] = []
 
 
@@ -90,14 +75,12 @@ func _init() -> void:
 	home = HomeSim.new()
 
 
-## Vào bãi từ lối `from` ("left" hoặc "right"). Lượt dở dang thì giữ nguyên; lượt đã đầy thì vào lượt mới.
-func open(from: String = "left") -> void:
+## Vào bãi. Lượt dở dang thì giữ nguyên; lượt đã đầy thì vào lượt mới.
+func open() -> void:
 	if done:
 		new_round()
-	entered = from
-	pos = START_LEFT if from == "left" else START_RIGHT
-	dir = 1 if from == "left" else -1
-	intro = true
+	pos = START
+	dir = 1
 	walking = false
 	steps = 0.0
 	_stall = 0.0
@@ -106,12 +89,6 @@ func open(from: String = "left") -> void:
 	msg = ""
 	msg_left = 0.0
 	events.clear()
-
-
-## Bỏ đoạn tự đi vào: đứng ngay ở chỗ cầm lái (kiểm thử).
-func skip_intro() -> void:
-	intro = false
-	pos = INTRO_GOAL_LEFT if entered == "left" else INTRO_GOAL_RIGHT
 
 
 func new_round() -> void:
@@ -168,7 +145,7 @@ func press(k: String) -> void:
 		new_round()
 		events.append("click")
 	elif k == "leave":
-		events.append("back" if entered == "left" else "onward")
+		events.append("back")
 
 
 func _pickup() -> void:
@@ -210,16 +187,6 @@ func step(dt: float, held: Dictionary) -> void:
 	walking = false
 	home.step(dt)
 	var d := heading(held)
-	if intro:
-		# Tự đi dọc đường mòn từ mép màn hình vào chỗ cầm lái, bỏ qua cần điều khiển.
-		var goal := INTRO_GOAL_LEFT if entered == "left" else INTRO_GOAL_RIGHT
-		var to := goal - pos
-		to.y *= SQUASH
-		if to.length() < 6.0 or age > INTRO_MAX:
-			intro = false
-			d = Vector2.ZERO
-		else:
-			d = to.normalized() * 0.85
 	if d != Vector2.ZERO:
 		var move := Vector2(d.x, d.y / SQUASH) * SPEED * dt
 		var want := pos + move
@@ -242,11 +209,8 @@ func step(dt: float, held: Dictionary) -> void:
 		_stall = 0.0
 	_pickup()
 	_pull_home()
-	if age > GRACE and not intro:
-		if BACK_EXIT.has_point(pos):
-			events.append("back")
-		elif ONWARD_EXIT.has_point(pos):
-			events.append("onward")
+	if age > GRACE and BACK_EXIT.has_point(pos):
+		events.append("back")
 
 
 func _pull_home() -> void:

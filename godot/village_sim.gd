@@ -23,15 +23,16 @@ const EDGE_EXIT := 70.0
 ## Các phòng ta thêm ngoài bốn phòng của bộ asset. Phòng chưa có tranh dùng nền trống tạm
 ## ("plain", dựng từ nền phòng nhạc) và đồ mẫu, chờ họa sĩ vẽ.
 ## spots: chỗ bấm bàn tay; x theo hệ 1280 x 720. exit ra khỏi hang, cave vào hang, duelN đối thủ thứ N ngoài hang,
-## adventure đi phiêu lưu, read xem huy hiệu. Cỏ, sương không hái ở làng nữa: đường mòn ra Đồi cỏ qua Bãi Cỏ Sương
-## (PastureSim, màn riêng) rồi mới tới Gốc Đa; "pasture" ở left/right nghĩa là lối sang màn đó.
+## adventure đi phiêu lưu, read xem huy hiệu. Cỏ, sương không hái ở làng nữa. Các màn 2,5D (Bãi Cỏ Sương, Chợ Lá, sân đấu) là
+## điểm đến riêng: vào qua một chỗ bấm (pasture, road, duelN) có chuyển cảnh, xong việc thì về đúng chỗ cửa đó, không có đường mòn
+## xuyên qua nối 2D với 2,5D.
 ##
 ## Cách bày (có kiểm thử ở test_sim, `_test_spots`): hai chỗ tương tác cách nhau ít nhất MIN_GAP; chỗ đặt cách
 ## mép phòng ít nhất EDGE_GAP; đứng ở chỗ vừa tới (qua cửa, qua phòng, chọn trên bản đồ) không chạm sẵn chỗ nào,
-## nên không bấm nhầm. Ngoài hang xếp từ trái sang phải theo thứ tự dùng: ở Đồi cỏ là cửa hang thật, lối giả, đối thủ
-## dễ, đối thủ khó (nạp hành trang rồi mới đấu); ở Gốc Đa là biển đi phiêu lưu ngay lối vào, hai đối thủ, hang nhỏ
-## xuống Quán trà, rồi lối sang Chợ Lá. Trong hang chỉ còn nghỉ ngơi, nhặt đồ, đọc sách và đi tìm lối lên Gốc Đa.
-## left/right rỗng nghĩa là vách, đi tới đó thì dừng; "road" là lối sang màn Lối về Chợ Lá.
+## nên không bấm nhầm. Ngoài hang xếp từ trái sang phải theo thứ tự dùng, năm chỗ cách đều 270: ở Đồi cỏ là cửa hang thật, lối giả,
+## đối thủ dễ, đối thủ khó (nạp hành trang rồi mới đấu), Bãi Cỏ Sương; ở Gốc Đa là biển đi phiêu lưu, hai đối thủ, hang nhỏ
+## xuống Quán trà, rồi cửa Chợ Lá. Trong hang chỉ còn nghỉ ngơi, nhặt đồ, đọc sách và đi tìm lối lên Gốc Đa.
+## left/right rỗng nghĩa là vách, đi tới đó thì dừng.
 const EXTRA_ROOMS := {
 	"home": {"name": "Hang của tôi", "floor": 494, "pin": [135, 250], "item": "", "label": "", "x": 0,
 		"left": "", "right": "music", "bg": "plain",
@@ -52,25 +53,27 @@ const EXTRA_ROOMS := {
 	"pantry": {"name": "Kho thức ăn", "floor": 494, "pin": [317, 584], "item": "", "label": "", "x": 0,
 		"left": "", "right": "cellar", "bg": "plain"},
 	"banyan": {"name": "Gốc Đa", "floor": 500, "pin": [1150, 170], "item": "", "label": "", "x": 0,
-		"left": "pasture", "right": "road", "bg": "banyan",
-		"spots": [{"id": "adventure", "x": 220}, {"id": "duel2", "x": 480}, {"id": "duel3", "x": 740}, {"id": "den", "x": 1000}]},
+		"left": "", "right": "", "bg": "banyan",
+		"spots": [{"id": "adventure", "x": 100}, {"id": "duel2", "x": 370}, {"id": "duel3", "x": 640}, {"id": "den", "x": 910}, {"id": "road", "x": 1180}]},
 }
 ## Đổi lối đi của bốn phòng gốc: đồi cỏ nằm ngoài hang, chỉ vào hang qua cửa hang.
 const LINKS := {
 	"music": {"left": "home"},
 	"workshop": {"right": "tea"},
 	# Đồi cỏ chật chỗ (năm chỗ bấm), nên giọt sương nhặt dời sang Quán trà.
-	"meadow": {"left": "", "right": "pasture", "item": "", "label": "", "spots": [{"id": "cave", "x": 100}, {"id": "hole", "x": 450},
-		{"id": "duel0", "x": 790}, {"id": "duel1", "x": 1010}]},
+	"meadow": {"left": "", "right": "", "item": "", "label": "", "spots": [{"id": "cave", "x": 100}, {"id": "hole", "x": 370},
+		{"id": "duel0", "x": 640}, {"id": "duel1", "x": 910}, {"id": "pasture", "x": 1180}]},
 	"cellar": {"left": "pantry", "right": ""},
 }
 ## Cửa hang: chỗ đứng sau khi đi qua.
 ## cave là cửa thật (cây gốc, vào Hang của tôi); hole là lối giả ở Đồi cỏ (vào hang trống), out ra lại Đồi cỏ.
 ## surface (cuối Phòng đọc, Quán trà, cuối hang trống) lên Gốc Đa; den là hang nhỏ ở Gốc Đa, dẫn xuống Phòng trà.
-const DOORS := {"exit": ["meadow", 225.0], "cave": ["home", 340.0], "hole": ["tunnel1", 340.0], "out": ["meadow", 575.0],
-	"surface": ["banyan", 870.0], "den": ["tea", 350.0]}
+const DOORS := {"exit": ["meadow", 225.0], "cave": ["home", 340.0], "hole": ["tunnel1", 340.0], "out": ["meadow", 505.0],
+	"surface": ["banyan", 775.0], "den": ["tea", 350.0]}
+## Về từ màn riêng thì đứng cạnh cửa đã vào (cách cửa 140, ngoài tầm với): Bãi Cỏ Sương về Đồi cỏ, Chợ Lá (và hang đuổi bắt) về Gốc Đa.
+const RETURN_AT := {"pasture": ["meadow", 1040.0], "road": ["banyan", 1045.0]}
 ## Chỗ đứng khi chọn phòng trên bản đồ (mặc định 350), với phòng mà 350 đang nằm trong tầm với một chỗ bấm.
-const ENTRY := {"meadow": 225.0, "banyan": 350.0}
+const ENTRY := {"meadow": 225.0, "banyan": 235.0}
 const ENTRY_DEFAULT := 350.0
 
 static var _cache: Dictionary = {}
@@ -89,8 +92,6 @@ var home := HomeSim.new()
 var stars: Array[int] = []
 ## Đã mở đường về Chợ Lá (để gắn huy chương ở biển chỉ đường).
 var road_open := false
-## Lối vào Bãi Cỏ Sương khi sự kiện "pasture" nổ: "left" (từ Đồi cỏ) hoặc "right" (từ Gốc Đa).
-var pasture_from := "left"
 ## Đối thủ đã thắng (để gắn huy chương) và đối thủ vừa bị thách đấu.
 var beaten: Array[bool] = [false, false, false, false]
 var rival := 0
@@ -195,6 +196,14 @@ func _use_spot(spot: String) -> void:
 		events.append("duel")
 	elif spot == "adventure":
 		events.append("adventure")
+	elif spot == "pasture":
+		events.append("pasture")
+	elif spot == "road":
+		# Đi Chợ Lá tốn hành trang: thiếu thì ở lại Gốc Đa, về hang hái thêm.
+		if home.pay(HomeSim.ROAD_COST):
+			events.append("road")
+		else:
+			tell("v_lack_road", [HomeSim.ROAD_COST[0], HomeSim.ROAD_COST[1]])
 	elif spot == "read":
 		mode = "badges"
 		events.append("click")
@@ -265,9 +274,8 @@ func use() -> void:
 func press(k: String) -> void:
 	if mode != "":
 		if k == "go-pasture":
-			# Bãi Cỏ Sương không phải phòng mà là màn riêng: chọn trên bản đồ thì vào từ lối dưới trái (từ Đồi cỏ).
+			# Bãi Cỏ Sương không phải phòng mà là màn riêng: chọn trên bản đồ thì vào luôn.
 			mode = ""
-			pasture_from = "left"
 			events.append("pasture")
 		elif k.begins_with("go-"):
 			enter(k.substr(3), float(ENTRY.get(k.substr(3), ENTRY_DEFAULT)))
@@ -364,27 +372,14 @@ func step(dt: float, held: Dictionary) -> void:
 		x += float(v) * WALK_SPEED * dt
 		var to := String(cur()[dir])
 		# Qua phòng bên cạnh thì đi hẳn ra khỏi màn rồi mới sang, vào phòng mới đúng chỗ nối tiếp (1350 - 1280 = 70):
-		# ảnh Mèn không bị nhảy thụt lại ở mép. Mép cụt, ra đường, vào bãi thì vẫn dừng sát mép như cũ.
-		var passing := to != "" and to != "road" and to != "pasture"
-		if (passing and (x < -EDGE_EXIT or x > 1280.0 + EDGE_EXIT)) or (not passing and (x < 38.0 or x > 1242.0)):
-			if to == "" or to == "road" or to == "pasture":
+		# ảnh Mèn không bị nhảy thụt lại ở mép. Mép cụt (vách) thì dừng sát mép.
+		if to == "":
+			if x < 38.0 or x > 1242.0:
 				x = clampf(x, 38.0, 1242.0)
 				walk = 0.0
-				if to == "pasture":
-					# Đường mòn Đồi cỏ - Bãi Cỏ Sương - Gốc Đa: ra mép phải Đồi cỏ thì vào bãi từ lối dưới trái,
-					# ra mép trái Gốc Đa thì vào bãi từ lối trên phải. Màn bãi do main điều khiển.
-					pasture_from = "left" if dir == "right" else "right"
-					events.append("pasture")
-				elif to == "road":
-					# Đi Chợ Lá tốn hành trang: thiếu thì ở lại Gốc Đa, về hang hái thêm.
-					if home.pay(HomeSim.ROAD_COST):
-						events.append("road")
-						_pull_home()
-					else:
-						tell("v_lack_road", [HomeSim.ROAD_COST[0], HomeSim.ROAD_COST[1]])
-			else:
-				enter(to, x - 1280.0 if v > 0 else x + 1280.0)
-				events.append("room")
+		elif x < -EDGE_EXIT or x > 1280.0 + EDGE_EXIT:
+			enter(to, x - 1280.0 if v > 0 else x + 1280.0)
+			events.append("room")
 	else:
 		walk = 0.0
 

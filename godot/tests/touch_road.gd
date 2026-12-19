@@ -111,15 +111,17 @@ func _process(delta: float) -> bool:
 			main.save.persist = false
 			main.save.road_open = false
 			v.enter("banyan", 1225.0)
+			v.x = v.spot_x("road")
 			v.home.grass = 10
 			v.home.dew = 10
 			main.screen = main.Scr.VILLAGE
 		1:
 			for h in main._vhits:
-				if String(h["id"]) == "right":
+				if String(h["id"]) == "hand":
 					_touch(0, _screen((h["rect"] as Rect2).get_center()), true)
+					_touch(0, Vector2.ZERO, false)
 		2:
-			if not _until(main.screen == main.Scr.ROAD, 3.0, "đi sang Chợ Lá"):
+			if not _until(main.screen == main.Scr.ROAD, 3.0, "bấm cửa sang Chợ Lá"):
 				return false
 			_ok(r.mode == "market", "vào màn ở chợ (%s)" % r.mode)
 			_touch(0, Vector2.ZERO, false)
@@ -225,7 +227,9 @@ func _process(delta: float) -> bool:
 			_ok(v.home.xp == xp0 + 40, "thưởng 40 XP lần đầu (%d -> %d)" % [xp0, v.home.xp])
 			_tap("leave")
 		33:
-			_ok(main.screen == main.Scr.VILLAGE and v.room == "banyan", "về lại Gốc Đa")
+			if not _until(main.screen == main.Scr.VILLAGE, 3.0, "về Gốc Đa"):
+				return false
+			_ok(main.screen == main.Scr.VILLAGE and v.room == "banyan" and absf(v.x - v.spot_x("road")) > 120.0, "về lại Gốc Đa, cạnh cửa Chợ Lá")
 			print("Cảm ứng Chợ Lá: ", "OK" if fails == 0 else "%d SAI" % fails)
 			quit(1 if fails > 0 else 0)
 	step += 1

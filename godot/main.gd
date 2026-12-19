@@ -27,6 +27,11 @@ var travel_to := -1
 var map_scale := 1.0
 var toast := ""
 var toast_time := 0.0
+## Chuyển cảnh vào, ra điểm đến riêng (màn 2,5D, Chợ Lá): tối dần, đổi màn, sáng dần. Pha 1 là đang tối dần (màn cũ đứng yên).
+const FADE_TIME := 0.22
+var _fade_phase := 0
+var _fade_a := 0.0
+var _fade_cb := Callable()
 
 var W := 960.0
 var H := 540.0
@@ -151,6 +156,11 @@ func _layout() -> void:
 func _process(delta: float) -> void:
 	t += delta
 	_layout()
+	if _fade_phase != 0:
+		_fade_step(delta)
+		if _fade_phase == 1:
+			queue_redraw()
+			return
 	toast_time = maxf(0.0, toast_time - delta)
 	_shake = maxf(0.0, _shake - delta * 1.6)
 	_update_particles(delta)
@@ -277,14 +287,36 @@ func _update_pasture(delta: float) -> void:
 	_pasture_events()
 
 
-## Vào bãi từ lối `from`: "left" (từ mép phải Đồi cỏ) hoặc "right" (từ mép trái Gốc Đa).
-func _open_pasture(from: String) -> void:
+## Đổi màn có chuyển cảnh: tối dần, gọi `cb` (đổi màn), rồi sáng dần. Đang chuyển thì bỏ qua lệnh mới.
+func _transition(cb: Callable) -> void:
+	if _fade_phase != 0:
+		return
+	_fade_cb = cb
+	_fade_phase = 1
+	_fade_a = 0.0
+	_touches.clear()
+
+
+func _fade_step(delta: float) -> void:
+	if _fade_phase == 1:
+		_fade_a = minf(1.0, _fade_a + delta / FADE_TIME)
+		if _fade_a >= 1.0:
+			_fade_cb.call()
+			_fade_phase = 2
+	else:
+		_fade_a = maxf(0.0, _fade_a - delta / FADE_TIME)
+		if _fade_a <= 0.0:
+			_fade_phase = 0
+
+
+## Vào Bãi Cỏ Sương (từ cửa ở Đồi cỏ hoặc chấm trên bản đồ).
+func _open_pasture() -> void:
 	sfx.play("click")
 	village.mode = ""
 	_touches.clear()
 	_djoy = Vector2.ZERO
 	_phits.clear()
-	pasture.open(from)
+	pasture.open()
 	screen = Scr.PASTURE
 
 
@@ -302,21 +334,19 @@ func _pasture_events() -> void:
 			"full":
 				sfx.play("hit")
 			"back":
-				# Hết đường mòn phía Đồi cỏ: về đứng ở mép phải Đồi cỏ.
-				_leave_pasture("meadow", 1210.0, "left")
-			"onward":
-				# Hết đường mòn phía Gốc Đa: sang đứng ở mép trái Gốc Đa.
-				_leave_pasture("banyan", 70.0, "right")
+				# Hết đường mòn: về Đồi cỏ, đứng cạnh cửa Bãi Cỏ Sương.
+				_transition(_leave_pasture)
 	pasture.events.clear()
 	_save_stock()
 
 
-func _leave_pasture(room: String, px: float, face: String) -> void:
+func _leave_pasture() -> void:
 	sfx.play("click")
 	_touches.clear()
 	_djoy = Vector2.ZERO
-	village.enter(room, px)
-	village.dir = face
+	var back: Array = VillageSim.RETURN_AT["pasture"]
+	village.enter(String(back[0]), float(back[1]))
+	village.dir = "left"
 	screen = Scr.VILLAGE
 
 
@@ -382,11 +412,16 @@ func _road_events() -> void:
 	road.events.clear()
 
 
-## Rời Chợ Lá hay đoạn đuổi bắt: về đứng ở Gốc Đa.
+## Rời Chợ Lá hay đoạn đuổi bắt: về Gốc Đa, đứng cạnh cửa Chợ Lá.
 func _to_banyan() -> void:
+	_transition(_to_banyan_now)
+
+
+func _to_banyan_now() -> void:
 	sfx.play("click")
 	_touches.clear()
-	village.enter("banyan", 1160.0)
+	var back: Array = VillageSim.RETURN_AT["road"]
+	village.enter(String(back[0]), float(back[1]))
 	village.dir = "left"
 	screen = Scr.VILLAGE
 
@@ -686,6 +721,17 @@ func _update_village(delta: float) -> void:
 	_village_events()
 
 
+## Vào Lối về Chợ Lá (từ cửa ở Gốc Đa).
+func _open_road() -> void:
+	village.mode = ""
+	road.level = village.home.level()
+	road.passed = save.road_open
+	road.open()
+	_touches.clear()
+	_rhits.clear()
+	screen = Scr.ROAD
+
+
 func _village_events() -> void:
 	for e in village.events:
 		match e:
@@ -710,7 +756,7 @@ func _village_events() -> void:
 				village.mode = ""
 				screen = Scr.MAP
 			"pasture":
-				_open_pasture(village.pasture_from)
+				_transition(_open_pasture)
 			"duel":
 				sfx.play("click")
 				village.mode = ""
@@ -721,13 +767,7 @@ func _village_events() -> void:
 				screen = Scr.DUEL
 			"road":
 				sfx.play("click")
-				village.mode = ""
-				road.level = village.home.level()
-				road.passed = save.road_open
-				road.open()
-				_touches.clear()
-				_rhits.clear()
-				screen = Scr.ROAD
+				_transition(_open_road)
 	# Lưu tiến độ khi có thay đổi (túi đồ, rương, kho cỏ, sương, XP).
 	var hm := village.home
 	if hm.grass != save.grass or hm.dew != save.dew or hm.xp != save.xp:
@@ -946,6 +986,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _on_key(code: Key) -> void:
+	if _fade_phase == 1:
+		return
 	# Phím tắt cho bản debug: F1..F5 vào thẳng chương, F9 mở khóa tất cả.
 	if OS.is_debug_build():
 		if code >= KEY_F1 and code < KEY_F1 + Chapters.count():
@@ -1078,6 +1120,8 @@ func _road_key(code: Key) -> void:
 
 
 func _on_press(index: int, pos: Vector2) -> void:
+	if _fade_phase == 1:
+		return
 	for i in range(_buttons.size() - 1, -1, -1):
 		if (_buttons[i]["rect"] as Rect2).has_point(pos):
 			if _buttons[i]["id"] == "attack":
@@ -1261,6 +1305,8 @@ func _draw() -> void:
 			_draw_end()
 	if screen in [Scr.MAP, Scr.INTRO, Scr.PAUSE, Scr.END]:
 		_draw_toast()
+	if _fade_a > 0.0:
+		draw_rect(Rect2(0, 0, W, H), Color(0.05, 0.035, 0.02, _fade_a))
 
 
 ## Dòng báo ngắn giữa màn hình (chương bị khóa, thiếu cỏ, sương để chạy).
