@@ -647,12 +647,18 @@ func _test_title() -> void:
 	_check(t.events == ["sound", "lang"], "bật tắt âm thanh, đổi ngôn ngữ báo cho main")
 	t.events.clear()
 	t.press("back")
+	t.press("policy")
+	_check(t.page == "policy", "mở trang Chính sách")
+	t.press("studio")
+	_check(t.events == ["studio"], "mở trang web studio")
+	t.events.clear()
+	t.press("back")
 	t.press("play")
 	_check(t.events == ["play"] and t.page == "menu", "Tiếp tục báo 'play'")
 	var u := TitleSim.new()
 	u.step(TitleSim.OPEN_AFTER + 0.05)
 	_check(u.open, "tự mở trang sau một lúc")
-	for id in ["t_start", "t_continue", "t_diary", "t_diary_title", "t_settings", "t_back", "t_tap", "t_quote"]:
+	for id in ["t_start", "t_continue", "t_diary", "t_diary_title", "t_settings", "t_back", "t_tap", "t_policy", "t_policy_title", "t_policy_1", "t_policy_2", "t_policy_3", "t_studio"]:
 		_check(Lang.TEXT.has(id), "có chữ " + id)
 	var f: FontFile = load("res://ui/PatrickHand-Regular.ttf")
 	var miss := ""

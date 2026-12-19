@@ -193,6 +193,6 @@ Cần có hình/bản đồ trước:
 
 Hướng giao diện: mọi bảng nổi (menu, nhật ký, túi, huy hiệu, cài đặt, nhiệm vụ) là **trang giấy nhật ký trượt từ mép phải** (khoảng 38% bề ngang), gáy lò xo ở mép trái, chữ viết tay (Patrick Hand, OFL, có đủ dấu tiếng Việt), một nút chính màu cam đỏ mỗi trang, nút Quay lại ở đáy trang.
 
-- Đã làm: màn mở đầu (`title_sim.gd`, `title_view.gd`): chạm hoặc sau 1,2 giây thì trang trượt ra; mục Bắt đầu/Tiếp tục, Nhật ký (huy hiệu), Cài đặt (âm thanh, ngôn ngữ). Hình giấy, gáy, băng dính là hình tạm vẽ bằng code, chờ họa sĩ.
+- Đã làm: màn mở đầu (`title_sim.gd`, `title_view.gd`): ảnh bìa Dế Mèn chạm giọt sương (`art/title/cover.webp`), chạm hoặc sau 1,2 giây thì trang trượt ra và ảnh trượt sang trái; mục Bắt đầu/Tiếp tục, Nhật ký (huy hiệu), Cài đặt (âm thanh, ngôn ngữ), Chính sách, liên kết orizirostudio.com. Màn mở đầu không nhắc tới truyện gốc. Hình giấy, gáy, băng dính là hình tạm vẽ bằng code, chờ họa sĩ.
 - Sẽ làm: dùng cùng bộ khung trang cho túi đồ, huy hiệu, bản đồ và tạm dừng trong game (thay ba bảng rời hiện nay), đưa nhiệm vụ vào "Hôm nay".
 - Kiểm thử bắt buộc: logic trang ở `tests/test_sim.gd` (`_test_title`), cảm ứng ở `tests/touch_title.gd`; kịch bản kiểm thử khác đặt `main.skip_title = true` để vào thẳng làng.

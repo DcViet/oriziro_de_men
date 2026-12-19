@@ -820,6 +820,8 @@ func _title_events() -> void:
 				_transition(_leave_title)
 			"lang", "sound":
 				_on_button(e)
+			"studio":
+				OS.shell_open(TitleView.STUDIO_URL)
 	title.events.clear()
 
 

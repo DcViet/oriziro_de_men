@@ -12,7 +12,20 @@ const PAPER_LINE := Color("e2cf9f")
 const ORANGE := Color("bb471c")
 const GOLD := Color("e7b762")
 ## Bề ngang trang nhật ký khi đã mở.
-const PAGE_W := 480.0
+const PAGE_W := 440.0
+## Trang web của studio (mở khi bấm mục Oriziro Studio).
+const STUDIO_URL := "https://orizirostudio.com"
+## Ảnh nền được kéo sang trái bấy nhiêu khi trang mở, để Dế Mèn và giọt sương vẫn lọt trong phần còn thấy.
+const PAN := 300.0
+
+
+static var _cover: Texture2D
+
+
+static func tex_cover() -> Texture2D:
+	if _cover == null:
+		_cover = load("res://art/title/cover.webp") as Texture2D
+	return _cover
 
 
 static func _ease_x(s: TitleSim) -> float:
@@ -74,10 +87,30 @@ static func _menu(ci: CanvasItem, hits: Array, held: Dictionary, s: TitleSim, x:
 	_ink(ci, Lang.t("t_diary_title"), Vector2(x + PAGE_W * 0.5 + 8.0, 78.0), 50)
 	var cx := x + 64.0
 	var w := PAGE_W - 104.0
-	_row(ci, hits, held.get("play", false), "play", Rect2(cx, 168.0, w, 92.0), Lang.t("t_continue" if s.has_progress else "t_start"), true, "leaf")
-	_row(ci, hits, held.get("diary", false), "diary", Rect2(cx, 290.0, w, 84.0), Lang.t("t_diary"), false, "medal")
-	_row(ci, hits, held.get("settings", false), "settings", Rect2(cx, 396.0, w, 84.0), Lang.t("t_settings"), false, "bottle")
-	_ink(ci, Lang.t("t_quote"), Vector2(x + PAGE_W * 0.5 + 12.0, 590.0), 30, Color("7a5a36"))
+	_row(ci, hits, held.get("play", false), "play", Rect2(cx, 152.0, w, 88.0), Lang.t("t_continue" if s.has_progress else "t_start"), true, "leaf")
+	_row(ci, hits, held.get("diary", false), "diary", Rect2(cx, 258.0, w, 76.0), Lang.t("t_diary"), false, "medal")
+	_row(ci, hits, held.get("settings", false), "settings", Rect2(cx, 350.0, w, 76.0), Lang.t("t_settings"), false, "bottle")
+	_row(ci, hits, held.get("policy", false), "policy", Rect2(cx, 442.0, w, 76.0), Lang.t("t_policy"), false)
+	_link(ci, hits, held, x, 624.0)
+
+
+## Dòng liên kết tới trang web của studio (không nhắc truyện gốc).
+static func _link(ci: CanvasItem, hits: Array, held: Dictionary, x: float, y: float) -> void:
+	var r := Rect2(x + 64.0, y, PAGE_W - 104.0, 56.0)
+	_ink(ci, "Oriziro Studio · orizirostudio.com", r.get_center(), 28, Color("9a4a1a") if not held.get("studio", false) else ORANGE)
+	ci.draw_line(Vector2(r.position.x + 24.0, r.end.y - 6.0), Vector2(r.end.x - 24.0, r.end.y - 6.0), Color("9a4a1a99"), 2.0)
+	hits.append({"rect": r, "id": "studio"})
+
+
+static func _policy(ci: CanvasItem, hits: Array, held: Dictionary, x: float) -> void:
+	_ink(ci, Lang.t("t_policy_title"), Vector2(x + PAGE_W * 0.5 + 8.0, 78.0), 46)
+	var y := 150.0
+	for i in 3:
+		var txt := Lang.t("t_policy_%d" % (i + 1))
+		ci.draw_multiline_string(hand, Vector2(x + 64.0, y), txt, HORIZONTAL_ALIGNMENT_LEFT, PAGE_W - 96.0, 28, 4, INK)
+		y += hand.get_multiline_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, PAGE_W - 96.0, 28).y + 26.0
+	_link(ci, hits, held, x, 520.0)
+	_back(ci, hits, held, x)
 
 
 static func _diary(ci: CanvasItem, hits: Array, held: Dictionary, s: TitleSim, x: float, stars: Array) -> void:
@@ -88,7 +121,11 @@ static func _diary(ci: CanvasItem, hits: Array, held: Dictionary, s: TitleSim, x
 		var cy := 168.0 + i * 70.0
 		var st := int(stars[i]) if i < stars.size() else 0
 		VillageView.ico(ci, "medal", Vector2(x + 84.0, cy), 56.0, tints[clampi(st, 0, 3)])
-		_ink(ci, Lang.t("ch%d_name" % (i + 1)), Vector2(x + 220.0, cy), 30, INK if st > 0 else Color("4a2f1799"))
+		var nm := Lang.t("ch%d_name" % (i + 1))
+		var fs := 30
+		while fs > 20 and hand.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 190.0:
+			fs -= 2
+		_ink(ci, nm, Vector2(x + 200.0, cy), fs, INK if st > 0 else Color("4a2f1799"))
 		for k in 3:
 			Art.star(ci, Vector2(x + PAGE_W - 110.0 + k * 34.0, cy), 13.0, Color("e0a416") if k < st else Color(0.4, 0.28, 0.12, 0.2))
 	_back(ci, hits, held, x)
@@ -109,20 +146,16 @@ static func _back(ci: CanvasItem, hits: Array, held: Dictionary, x: float) -> vo
 
 ## Vẽ cả màn. `hits` nhận vùng chạm {rect, id} (chỉ khi trang đã mở xong); `held` là các nút đang giữ.
 static func draw(ci: CanvasItem, font: Font, s: TitleSim, held: Dictionary, hits: Array, sound_on: bool, stars: Array) -> void:
-	# Nền: ảnh phóng chậm vào phía trái (nơi Dế Mèn đứng).
-	var zoom := 1.0 + 0.06 * minf(s.t / 12.0, 1.0)
-	var tl := Vector2(W * 0.28, H * 0.78)
-	ci.draw_texture_rect(VillageView.tex("bg/meadow.webp"), Rect2(tl - Vector2(W, H) * zoom * Vector2(0.28, 0.78), Vector2(W, H) * zoom), false)
-	ci.draw_rect(Rect2(0, 0, W, H), Color(0.08, 0.06, 0.02, 0.12 + 0.18 * s.eased()))
-	# Dế Mèn đứng nghỉ bên trái.
-	Clip.draw_idle(ci, ChaseView.tex("idle.png"), Vector2(330.0, 640.0), 0.78, s.t)
-	# Tên game.
-	_shadow_text(ci, hand, Lang.t("title"), Vector2(330.0, 118.0), 96)
-	_shadow_text(ci, hand, Lang.t("subtitle"), Vector2(330.0, 190.0), 32, Color("fff1ca"), 6)
-	_shadow_text(ci, hand, "Oriziro Studio", Vector2(130.0, 690.0), 24, Color("fff1ca"), 5)
+	# Nền: ảnh bìa, phóng chậm; khi trang nhật ký mở thì ảnh trượt sang trái nhường chỗ.
+	var zoom := 1.0 + 0.04 * minf(s.t / 12.0, 1.0)
+	var pan := PAN * s.eased()
+	ci.draw_texture_rect(tex_cover(), Rect2(Vector2(-pan, 0.0) - (zoom - 1.0) * Vector2(W, H) * 0.5, Vector2(W, H) * zoom), false)
+	ci.draw_rect(Rect2(0, 0, W, H), Color(0.08, 0.06, 0.02, 0.05 + 0.1 * s.eased()))
+	_shadow_text(ci, hand, Lang.t("title"), Vector2(300.0, 96.0), 86)
+	_shadow_text(ci, hand, "Oriziro Studio · orizirostudio.com", Vector2(260.0, 692.0), 24, Color("fff1ca"), 5)
 	if not s.open:
 		var a := 0.55 + 0.45 * sin(s.t * 3.0)
-		_shadow_text(ci, hand, Lang.t("t_tap"), Vector2(700.0, 640.0), 36, Color(1, 0.95, 0.8, a), 6)
+		_shadow_text(ci, hand, Lang.t("t_tap"), Vector2(330.0, 628.0), 36, Color(1, 0.95, 0.8, a), 6)
 	if s.slide <= 0.0:
 		return
 	var x := _ease_x(s)
@@ -135,3 +168,5 @@ static func draw(ci: CanvasItem, font: Font, s: TitleSim, held: Dictionary, hits
 			_diary(ci, live, held, s, x, stars)
 		"settings":
 			_settings(ci, live, held, x, sound_on)
+		"policy":
+			_policy(ci, live, held, x)

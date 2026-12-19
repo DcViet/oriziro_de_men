@@ -13,11 +13,11 @@ var t := 0.0
 ## 0 = trang ẩn, 1 = trang đã mở hết.
 var slide := 0.0
 var open := false
-## "menu", "diary" hoặc "settings".
+## "menu", "diary", "settings" hoặc "policy".
 var page := "menu"
 ## Đã có tiến trình: nút chính ghi "Tiếp tục" thay cho "Bắt đầu".
 var has_progress := false
-## Sự kiện cho main: "play", "lang", "sound".
+## Sự kiện cho main: "play", "lang", "sound", "studio" (mở trang web của studio).
 var events: Array = []
 
 
@@ -46,9 +46,9 @@ func press(id: String) -> void:
 	match id:
 		"play":
 			events.append("play")
-		"diary", "settings":
+		"diary", "settings", "policy":
 			page = id
 		"back":
 			page = "menu"
-		"lang", "sound":
+		"lang", "sound", "studio":
 			events.append(id)
