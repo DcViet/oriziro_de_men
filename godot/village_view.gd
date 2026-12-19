@@ -240,14 +240,12 @@ static func _spots(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 			_rival(ci, font, s, int(id.substr(4)), sx, fl)
 			continue
 		match id:
-			"grass":
-				ico(ci, "grass", Vector2(sx, fl - 36.0), 84.0)
-				if s.home.grass > 0:
-					ico(ci, "basket", Vector2(sx + 78.0, fl - 32.0), 108.0)
-			"dew":
-				ico(ci, "leaf", Vector2(sx, fl - 24.0), 108.0)
-				if s.home.dew > 0:
-					ico(ci, "bottle", Vector2(sx + 82.0, fl - 42.0), 92.0)
+			"pasture":
+				# Cỏ non và giọt sương của họa sĩ (kit Bãi Cỏ Sương) làm biển chỉ lối sang bãi.
+				var sprout := PastureView.tex("sprout.png")
+				var drop := PastureView.tex("dew.png")
+				ci.draw_texture_rect(sprout, Rect2(sx - 92.0, fl - 118.0, 100.0, 96.0), false)
+				ci.draw_texture_rect(drop, Rect2(sx - 4.0, fl - 108.0, 88.0, 86.0), false)
 			"adventure":
 				_pic(ci, "ui/map.png", Vector2(sx, fl - 62.0), 110.0)
 		if DOOR_TAGS.has(id):
@@ -267,7 +265,7 @@ static func _road_sign(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 		ico(ci, "medal", c + Vector2(0, -48.0), 44.0)
 
 
-const DOOR_TAGS := {"exit": "h_out", "cave": "h_cave", "adventure": "h_adventure"}
+const DOOR_TAGS := {"exit": "h_out", "cave": "h_cave", "adventure": "h_adventure", "pasture": "h_pasture"}
 
 
 static func _tag(ci: CanvasItem, font: Font, label: String, c: Vector2) -> void:
@@ -347,7 +345,7 @@ static func _hud(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hi
 			var i := int(spot.substr(4))
 			what = Lang.tf("h_duel", [Lang.t("duel_n%d" % i)])
 		else:
-			what = Lang.t({"grass": "h_grass", "dew": "h_dew", "exit": "h_out", "cave": "h_cave", "adventure": "h_adventure", "read": "h_read"}[spot])
+			what = Lang.t({"pasture": "h_pasture", "exit": "h_out", "cave": "h_cave", "adventure": "h_adventure", "read": "h_read"}[spot])
 		hint = Lang.tf("v_take", [what])
 		if spot.begins_with("duel"):
 			var c := HomeSim.duel_cost(int(spot.substr(4)))

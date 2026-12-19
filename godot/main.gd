@@ -3,7 +3,7 @@ extends Node2D
 ## kết quả. Luật chơi nằm trong sim.gd; vẽ nhân vật, nền và bản đồ ở art.gd và
 ## map_art.gd. File này lo đầu vào (chạm, phím), giao diện và hiệu ứng.
 
-enum Scr { MAP, INTRO, PLAY, PAUSE, END, VILLAGE, DUEL, ROAD, CHASE, SIEGE, ENDING }
+enum Scr { MAP, INTRO, PLAY, PAUSE, END, VILLAGE, DUEL, ROAD, CHASE, SIEGE, ENDING, PASTURE }
 
 const FIXED_DT := 1.0 / 120.0
 const END_DELAY := 1.0
@@ -54,6 +54,9 @@ var _dheld := {}
 var road: RoadSim
 var _rhits: Array = []
 var _rheld := {}
+## Bãi Cỏ Sương (hái cỏ, hứng sương); vùng chạm cùng hệ 1280 x 720.
+var pasture: PastureSim
+var _phits: Array = []
 ## Đoạn đuổi bắt sau Chợ Lá; vùng chạm cùng hệ 1280 x 720.
 var chase: ChaseSim
 var _chits: Array = []
@@ -94,6 +97,7 @@ func _ready() -> void:
 	duel = DuelSim.new()
 	duel.won.assign(save.duel_won)
 	road = RoadSim.new()
+	pasture = PastureSim.new()
 	chase = ChaseSim.new()
 	siege = SiegeSim.new()
 	ending = EndingSim.new()
@@ -104,6 +108,7 @@ func _ready() -> void:
 	for k in save.village_bag:
 		village.bag[k] = true
 	village.won = save.village_won
+	pasture.home = village.home
 	_layout()
 
 
@@ -157,6 +162,8 @@ func _process(delta: float) -> void:
 			_update_duel(delta)
 		Scr.ROAD:
 			_update_road(delta)
+		Scr.PASTURE:
+			_update_pasture(delta)
 		Scr.CHASE:
 			_update_chase(delta)
 		Scr.SIEGE:
@@ -260,6 +267,60 @@ func _duel_over(victory: bool) -> void:
 		save.duel_won.assign(duel.won)
 		save.save()
 	duel.stock = {"grass": hm.grass, "dew": hm.dew, "cap": hm.cap(), "got_grass": hm.grass - grass0, "got_dew": hm.dew - dew0}
+
+
+## Bãi Cỏ Sương: đi bằng WASD hay mũi tên, hoặc chạm vào chỗ muốn tới.
+func _update_pasture(delta: float) -> void:
+	var held := {
+		"left": Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_A),
+		"right": Input.is_physical_key_pressed(KEY_RIGHT) or Input.is_physical_key_pressed(KEY_D),
+		"up": Input.is_physical_key_pressed(KEY_UP) or Input.is_physical_key_pressed(KEY_W),
+		"down": Input.is_physical_key_pressed(KEY_DOWN) or Input.is_physical_key_pressed(KEY_S),
+	}
+	pasture.step(minf(delta, 0.06), held)
+	_pasture_events()
+
+
+func _open_pasture() -> void:
+	sfx.play("click")
+	village.mode = ""
+	_touches.clear()
+	_phits.clear()
+	pasture.open()
+	screen = Scr.PASTURE
+
+
+func _pasture_events() -> void:
+	for e in pasture.events:
+		match e:
+			"click":
+				sfx.play("click")
+			"grass":
+				sfx.play("land")
+			"dew":
+				sfx.play("dew")
+			"level", "done":
+				sfx.play("win")
+			"full":
+				sfx.play("hit")
+			"leave":
+				sfx.play("click")
+				_touches.clear()
+				screen = Scr.VILLAGE
+	pasture.events.clear()
+	_save_stock()
+
+
+## Chạm ở Bãi Cỏ Sương: nút thì bấm nút, ngoài nút thì Mèn đi tới chỗ chạm.
+func _pasture_press(pos: Vector2) -> void:
+	var f := VillageView.fit(Vector2(W, H))
+	var p := (pos - (f[1] as Vector2)) / float(f[0])
+	for i in range(_phits.size() - 1, -1, -1):
+		if (_phits[i]["rect"] as Rect2).has_point(p):
+			pasture.press(String(_phits[i]["id"]))
+			_pasture_events()
+			return
+	pasture.tap(p.x, p.y)
 
 
 func _update_road(delta: float) -> void:
@@ -643,6 +704,8 @@ func _village_events() -> void:
 				sfx.play("click")
 				village.mode = ""
 				screen = Scr.MAP
+			"pasture":
+				_open_pasture()
 			"duel":
 				sfx.play("click")
 				village.mode = ""
@@ -931,6 +994,12 @@ func _on_key(code: Key) -> void:
 				_duel_events()
 		Scr.ROAD:
 			_road_key(code)
+		Scr.PASTURE:
+			if code == KEY_ESCAPE or code == KEY_ENTER:
+				pasture.press("leave")
+			elif code == KEY_R:
+				pasture.press("again")
+			_pasture_events()
 		Scr.CHASE:
 			_chase_key(code)
 		Scr.SIEGE:
@@ -1032,6 +1101,8 @@ func _on_press(index: int, pos: Vector2) -> void:
 			if id != "":
 				road.press(id)
 				_road_events()
+		Scr.PASTURE:
+			_pasture_press(pos)
 		Scr.CHASE:
 			_chase_press(index, pos)
 		Scr.SIEGE:
@@ -1133,6 +1204,14 @@ func _draw() -> void:
 			RoadView.draw(self, font, road, _rheld, _rhits, Transform2D(0.0, Vector2(rf[0], rf[0]), 0.0, rf[1]))
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			_draw_letterbox(rf)
+		Scr.PASTURE:
+			var pf := VillageView.fit(Vector2(W, H))
+			draw_rect(Rect2(0, 0, W, H), Color.BLACK)
+			draw_set_transform(pf[1], 0.0, Vector2(pf[0], pf[0]))
+			_phits.clear()
+			PastureView.draw(self, font, pasture, _phits, Transform2D(0.0, Vector2(pf[0], pf[0]), 0.0, pf[1]))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			_draw_letterbox(pf)
 		Scr.CHASE:
 			var cf := VillageView.fit(Vector2(W, H))
 			draw_rect(Rect2(0, 0, W, H), Color.BLACK)

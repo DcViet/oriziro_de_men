@@ -20,8 +20,9 @@ const EDGE_GAP := 100.0
 
 ## Các phòng ta thêm ngoài bốn phòng của bộ asset. Phòng chưa có tranh dùng nền trống tạm
 ## ("plain", dựng từ nền phòng nhạc) và đồ mẫu, chờ họa sĩ vẽ.
-## spots: chỗ bấm bàn tay; x theo hệ 1280 x 720. grass/dew là nguồn cỏ và sương (ở Đồi cỏ, ngoài hang),
-## exit ra khỏi hang, cave vào hang, duelN đối thủ thứ N ngoài hang, adventure đi phiêu lưu, read xem huy hiệu.
+## spots: chỗ bấm bàn tay; x theo hệ 1280 x 720. pasture là lối sang màn Bãi Cỏ Sương (PastureSim), nơi hái cỏ, hứng sương
+## (không còn hái ở Đồi cỏ), exit ra khỏi hang, cave vào hang, duelN đối thủ thứ N ngoài hang, adventure đi phiêu lưu,
+## read xem huy hiệu.
 ##
 ## Cách bày (có kiểm thử ở test_sim, `_test_spots`): hai chỗ tương tác cách nhau ít nhất MIN_GAP; chỗ đặt cách
 ## mép phòng ít nhất EDGE_GAP; đứng ở chỗ vừa tới (qua cửa, qua phòng, chọn trên bản đồ) không chạm sẵn chỗ nào,
@@ -50,8 +51,8 @@ const LINKS := {
 	"music": {"left": "home"},
 	"workshop": {"right": "tea"},
 	# Đồi cỏ chật chỗ (năm chỗ bấm), nên giọt sương nhặt dời sang Phòng trà.
-	"meadow": {"left": "", "right": "banyan", "item": "", "label": "", "spots": [{"id": "cave", "x": 100}, {"id": "grass", "x": 350},
-		{"id": "dew", "x": 570}, {"id": "duel0", "x": 790}, {"id": "duel1", "x": 1010}]},
+	"meadow": {"left": "", "right": "banyan", "item": "", "label": "", "spots": [{"id": "cave", "x": 100}, {"id": "pasture", "x": 450},
+		{"id": "duel0", "x": 790}, {"id": "duel1", "x": 1010}]},
 	"cellar": {"left": "pantry", "right": ""},
 }
 ## Cửa hang: chỗ đứng sau khi đi qua.
@@ -180,13 +181,12 @@ func _use_spot(spot: String) -> void:
 		events.append("duel")
 	elif spot == "adventure":
 		events.append("adventure")
+	elif spot == "pasture":
+		events.append("pasture")
 	elif spot == "read":
 		mode = "badges"
 		events.append("click")
-	else:
-		if not home.start(spot):
-			tell("h_full_" + spot)
-		_pull_home()
+	_pull_home()
 
 
 func near_item() -> bool:

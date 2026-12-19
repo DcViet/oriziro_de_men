@@ -4,7 +4,8 @@ extends RefCounted
 ## chỗ hái, bấm E); lớp này chỉ giữ luật kho. Thuần mô phỏng, kiểm thử được.
 ##
 ## Luật (giả định để chơi thử, chỉnh ở các hằng số):
-##   Hái cỏ mất 1 giây, được 2 cỏ, 2 XP. Hứng sương mất 2 giây, được 1 sương, 3 XP.
+##   Cỏ, sương nay lấy ở Bãi Cỏ Sương (PastureSim, collect): mỗi món một lần chạm, 1 cỏ được 1 XP, 1 sương được 3 XP.
+##   (Cách hái giữ nút cũ, start/step: hái cỏ mất 1 giây được 2 cỏ, hứng sương mất 2 giây được 1 sương, nay không còn chỗ dùng ở làng.)
 ##   Mỗi kho chứa Progress.capacity(cấp). Kho đầy thì không làm tiếp loại đó.
 ##   Sương nhặt được khi chạy cũng vào kho (xem reward_run).
 ##   Đấu võ đài, chạy chương và đi Chợ Lá đều tiêu hao cỏ, sương (xem duel_cost, run_cost, ROAD_COST).
@@ -15,6 +16,9 @@ const GRASS_GAIN := 2
 const DEW_GAIN := 1
 const XP_GRASS := 2
 const XP_DEW := 3
+## XP mỗi món nhặt ở Bãi Cỏ Sương: một lượt đủ 5 cỏ, 5 sương được 20 XP.
+const XP_PICK_GRASS := 1
+const XP_PICK_DEW := 3
 const MSG_TIME := 2.2
 
 var grass := 0
@@ -149,6 +153,22 @@ func step(dt: float) -> void:
 		t += dt
 		if t >= duration(busy):
 			_finish()
+
+
+## Nhặt một cỏ non hoặc giọt sương ở Bãi Cỏ Sương (PastureSim): vào kho ngay, kho đầy thì không nhặt, trả false.
+func collect(kind: String) -> bool:
+	if is_full(kind):
+		events.append("full")
+		msg = "h_full_" + kind
+		msg_left = MSG_TIME
+		return false
+	if kind == "grass":
+		grass += 1
+	else:
+		dew += 1
+	events.append(kind)
+	_gain_xp(XP_PICK_GRASS if kind == "grass" else XP_PICK_DEW)
+	return true
 
 
 ## Thưởng sau một trận đấu thắng: cỏ, sương vào kho (vừa chứa) và XP; thắng lần đầu thêm 40 XP.

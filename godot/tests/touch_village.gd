@@ -90,33 +90,36 @@ func _process(delta: float) -> bool:
 		5:
 			if t > 1.6:
 				v.action = ""
-				# Hái cỏ, hứng sương ở Đồi cỏ (ngoài hang).
+				# Lối sang Bãi Cỏ Sương ở Đồi cỏ (ngoài hang): bấm bàn tay ở biển thì chuyển màn.
 				v.enter("meadow")
-				v.x = v.spot_x("grass")
+				v.x = v.spot_x("pasture")
 				_touch(3, _at("hand"), true)
 				_touch(3, Vector2.ZERO, false)
 				step = 6
 				t = 0.0
 		6:
-			if t > 0.2:
-				_ok(v.home.busy == "grass", "chạm nút bàn tay ở bụi cỏ thì hái (busy=%s)" % v.home.busy)
+			if t > 0.4:
+				_ok(main.screen == main.Scr.PASTURE, "chạm nút bàn tay ở biển thì sang Bãi Cỏ Sương (màn %s)" % str(main.screen))
+				# Chạm vào mặt đất thì Mèn đi tới đó: một điểm trên bờ trái.
+				_touch(4, Vector2(300, 400) * float(f[0]) + (f[1] as Vector2), true)
+				_touch(4, Vector2.ZERO, false)
 				step = 7
 				t = 0.0
 		7:
-			if t > 1.2:
-				_ok(v.home.grass == 2, "hái xong được 2 cỏ (cỏ %d, busy %s, x %.0f)" % [v.home.grass, v.home.busy, v.x])
-				v.x = v.spot_x("dew")
+			if t > 0.5:
+				var pa: PastureSim = main.pasture
+				_ok(pa.pos.distance_to(PastureSim.START) > 5.0, "chạm đất ở Bãi Cỏ Sương thì Mèn đi (x %.0f)" % pa.pos.x)
+				var leave := Vector2(-1000, -1000)
+				for h in main._phits:
+					if String(h["id"]) == "leave":
+						leave = (h["rect"] as Rect2).get_center() * float(f[0]) + (f[1] as Vector2)
+				_touch(5, leave, true)
+				_touch(5, Vector2.ZERO, false)
 				step = 8
 				t = 0.0
 		8:
-			if t > 0.2:
-				_touch(4, _at("hand"), true)
-				_touch(4, Vector2.ZERO, false)
-				step = 9
-				t = 0.0
-		9:
-			if t > 0.2:
-				_ok(v.home.busy == "dew", "chạm nút bàn tay ở lá sương thì hứng sương")
+			if t > 0.3:
+				_ok(main.screen == main.Scr.VILLAGE and v.room == "meadow", "chạm nút về thì trở lại Đồi cỏ")
 				print("Cảm ứng: ", "OK" if fails == 0 else "%d sai" % fails)
 				quit(1 if fails > 0 else 0)
 	return false

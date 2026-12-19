@@ -34,8 +34,7 @@ func _process(delta: float) -> bool:
 				main.save.stars[2] = 1
 				v.enter("meadow", 225.0)
 				_shot("h0_idle")
-				v.x = v.spot_x("grass")
-				v.press("hand")
+				v.x = v.spot_x("pasture")
 				step = 1
 				t = 0.0
 		1:
@@ -45,7 +44,7 @@ func _process(delta: float) -> bool:
 				t = 0.0
 		2:
 			if t > 0.8:
-				v.x = v.spot_x("dew")
+				v.x = v.spot_x("duel0")
 				_shot("h2_after")
 				v.press("badges")
 				step = 3
