@@ -653,6 +653,36 @@ func _test_pasture() -> void:
 	idle.skip_intro()
 	idle.step(0.1, {"dir": Vector2(0.05, 0.0)})
 	_check(idle.pos == PastureSim.INTRO_GOAL_LEFT and not idle.walking, "cần ở giữa thì đứng yên")
+	# Nhịp chân mượt: đi dọc theo độ sâu (cỡ vẽ đổi) thì số bước tăng đều từng khung, không nhảy; cần rung ngang nhẹ thì không quay mặt.
+	var sm := PastureSim.new()
+	sm.open("left")
+	sm.skip_intro()
+	sm.pos = Vector2(500.0, 520.0)
+	sm.dir = 1
+	var smooth := true
+	var flips := 0
+	var prev_steps := sm.steps
+	for i in 300:
+		var wob := 0.12 * sin(float(i) * 0.9)
+		sm.step(DT, {"dir": Vector2(wob, -1.0 if i < 150 else 1.0)})
+		var ds := sm.steps - prev_steps
+		if ds < 0.0 or ds > 0.2:
+			smooth = false
+		prev_steps = sm.steps
+		if sm.dir != 1:
+			flips += 1
+	_check(smooth and sm.steps > 3.0, "đi lên xuống thì số bước tăng đều từng khung (%.1f bước)" % sm.steps)
+	_check(flips == 0, "cần rung ngang nhẹ khi đi thẳng thì không quay mặt")
+	# Kẹt bờ: giữ dáng đi một chút rồi mới đứng nghỉ, không nháy.
+	var wall := PastureSim.new()
+	wall.open("left")
+	wall.skip_intro()
+	wall.pos = Vector2(500.0, 140.0)
+	var states := ""
+	for i in 40:
+		wall.step(DT, {"dir": Vector2(0.0, -1.0)})
+		states += "1" if wall.walking else "0"
+	_check(not states.contains("01"), "kẹt bờ thì dáng đi tắt một lần, không nháy (%s)" % states)
 	# Nhặt đủ mười món, qua cầu: đi tới từng chỗ bằng cách đẩy cần về phía chỗ đó.
 	p.skip_intro()
 	var order := [1, 8, 3, 7, 0, 9, 2, 4, 6, 5]

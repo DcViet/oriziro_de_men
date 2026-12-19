@@ -6,7 +6,7 @@ Bản đồ là mặt cắt ngang một khu đất: đồi cỏ phía trên, m�
 
 Godot 4.7, GDScript, renderer GL Compatibility. Dế Mèn dùng sprite vẽ tay của họa sĩ (`godot/art/demen`); Chị Cốc, vật cản là **hình tạm** (PNG dựng từ `tools/art`), bản đồ vẽ bằng code để game chạy được; asset chuyên nghiệp do họa sĩ giao sẽ thay vào không cần sửa code, xem `docs/ART_SPEC.md`. Âm thanh tổng hợp lúc khởi động.
 
-> **Hướng phát triển mới:** phiêu lưu khám phá, đấu tay đôi 1v1 làm game nhỏ, nhiệm vụ cho XP quy về vùng và huy hiệu. Xem [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md) và [docs/ART_BRIEF_UI_UX.md](docs/ART_BRIEF_UI_UX.md) (yêu cầu UI/UX cho họa sĩ). Phần chạy hiện có sẽ thành cảnh chạy trốn trong cốt truyện.
+> **Hướng phát triển mới:** phiêu lưu khám phá, đấu tay đôi 1v1 làm game nhỏ, nhiệm vụ cho XP quy về vùng và huy hiệu. Xem [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md) (mục 12 là chuẩn map 2,5D) và [docs/ART_BRIEF_UI_UX.md](docs/ART_BRIEF_UI_UX.md) (yêu cầu UI/UX cho họa sĩ). Phần chạy hiện có sẽ thành cảnh chạy trốn trong cốt truyện.
 
 ## Chạy
 
@@ -60,7 +60,7 @@ Bản debug có phím tắt: F1 đến F5 vào thẳng từng chương, F9 mở 
 godot --headless --path godot -s tests/test_sim.gd
 ```
 
-1812 ca (cùng tests/touch_village.gd, touch_arena.gd, touch_road.gd, touch_chase.gd và touch_siege.gd cho cảm ứng: giữ, trượt, kéo cần, hai ngón): vật lý nhảy, đấm đá, Làng Dế (đi bộ, nhặt, leo thang, mở rương), từng loại vật cản, luật đuổi bắt và thắng thua, bản dịch, font đủ ký tự tiếng Việt, lưu game. Có một bot chơi thử mỗi chương với nhiều seed để chắc chắn mọi chương vượt được gần như không vấp.
+1815 ca (cùng tests/touch_village.gd, touch_arena.gd, touch_road.gd, touch_chase.gd và touch_siege.gd cho cảm ứng: giữ, trượt, kéo cần, hai ngón): vật lý nhảy, đấm đá, Làng Dế (đi bộ, nhặt, leo thang, mở rương), từng loại vật cản, luật đuổi bắt và thắng thua, bản dịch, font đủ ký tự tiếng Việt, lưu game. Có một bot chơi thử mỗi chương với nhiều seed để chắc chắn mọi chương vượt được gần như không vấp.
 
 ## Cấu trúc
 

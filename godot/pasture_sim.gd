@@ -17,6 +17,12 @@ const REACH := 49.0
 const SQUASH := 1.45
 ## Cần điều khiển nghiêng dưới mức này thì coi như đứng yên.
 const DEADZONE := 0.12
+## Chỉ đổi hướng mặt khi cần nghiêng ngang quá mức này: đi thẳng lên xuống mà cần rung nhẹ thì không quay qua quay lại.
+const FACE_DEAD := 0.3
+## Một bước dài bằng chừng này lần cỡ vẽ (bằng VillageView.STEP_FRAC).
+const STEP_FRAC := 0.5
+## Kẹt bờ (không nhích được) quá chừng này giây thì Mèn mới thôi đi, chuyển sang đứng nghỉ; trước đó giữ dáng đi, đỡ nháy.
+const STALL_GRACE := 0.12
 const KINDS := ["grass", "dew"]
 ## Mỗi lượt: loại (0 cỏ, 1 sương), x, y.
 const SITES := [
@@ -58,8 +64,11 @@ var home: HomeSim
 var pos := START_LEFT
 var dir := 1
 var walking := false
-## Quãng đường đã đi (tính theo độ dẹt), để nhịp chân khớp bước.
+## Quãng đường đã đi (tính theo độ dẹt).
 var dist := 0.0
+## Số bước đã đi (lẻ), cộng dồn từng khung theo cỡ vẽ ngay lúc đó: nhịp chân liên tục, không nhảy khi Mèn đi lên xuống làm cỡ đổi.
+var steps := 0.0
+var _stall := 0.0
 ## Chỉ số các chỗ đã nhặt trong lượt này.
 var flags: Array[int] = []
 var done := false
@@ -90,6 +99,8 @@ func open(from: String = "left") -> void:
 	dir = 1 if from == "left" else -1
 	intro = true
 	walking = false
+	steps = 0.0
+	_stall = 0.0
 	age = 0.0
 	fx.clear()
 	msg = ""
@@ -218,12 +229,17 @@ func step(dt: float, held: Dictionary) -> void:
 			if walkable(q) and gap(q, pos) > 0.01:
 				next = q
 				break
-		if absf(next.x - pos.x) > 0.1:
-			dir = 1 if next.x > pos.x else -1
+		if absf(d.x) >= FACE_DEAD:
+			dir = 1 if d.x > 0.0 else -1
 		var moved := gap(next, pos)
 		dist += moved
-		walking = moved > 0.1
+		steps += moved / (STEP_FRAC * body_size(next.y))
 		pos = next
+		# Giữ dáng đi khi đang cầm lái; chỉ khi kẹt hẳn một lúc mới đứng nghỉ.
+		_stall = 0.0 if moved > 0.05 else _stall + dt
+		walking = _stall < STALL_GRACE
+	else:
+		_stall = 0.0
 	_pickup()
 	_pull_home()
 	if age > GRACE and not intro:

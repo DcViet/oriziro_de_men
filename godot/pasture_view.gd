@@ -107,7 +107,7 @@ static func _hero(ci: CanvasItem, s: PastureSim) -> void:
 	var d := PastureSim.body_size(s.pos.y)
 	DuelView._ellipse(ci, s.pos.x, s.pos.y, d * 0.24, 9.0, Color("51300f55"))
 	if s.walking:
-		ChaseView._walker(ci, s.pos, d, s.dist, s.dir)
+		ChaseView._walker_steps(ci, s.pos, d, s.steps, s.dir)
 	else:
 		Clip.draw_idle(ci, ChaseView.tex("idle.png"), s.pos, d * IDLE_PER_SIZE, s.age, s.dir < 0)
 

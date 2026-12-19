@@ -155,3 +155,34 @@ Cần có hình/bản đồ trước:
 4. **Huy hiệu vàng có bắt buộc thắng đấu không sát thương** hay chỉ cần đủ XP?
 5. **Độ dài**: bản đầu 1 vùng hay đủ 6 vùng?
 6. **Trong hang dế**, nhân vật đi tự do bằng nút di chuyển hay chạm vào phòng/vật dụng để tương tác (không đi bộ)? (Giả định: đi bộ ngang giữa các phòng, chạm vật dụng để dùng.)
+
+## 12. Chuẩn map 2,5D
+
+Áp dụng cho mọi map đi bộ trên mặt phẳng nhìn chếch (Chợ Lá, sân đấu nhện, Bãi Cỏ Sương và các map sau). Mẫu chuẩn là map đánh nhện (`road_sim.gd`, `road_view.gd`); Bãi Cỏ Sương (`pasture_sim.gd`, `pasture_view.gd`) làm theo. Mô phỏng thuần, kiểm thử được; lớp vẽ không giữ trạng thái đi.
+
+**Điều khiển**
+- Cần điều khiển ảo dùng chung (`DuelView._stick`), phím WASD hoặc mũi tên. Không có chạm để đi tới chỗ. Mô phỏng nhận `held["dir"]` (Vector2, dài tối đa 1) hoặc `left/right/up/down`.
+- Vùng chết 0,12: cần nghiêng nhẹ hơn thì đứng yên.
+
+**Di chuyển**
+- Vị trí cộng dồn `d * tốc độ * dt`; chiều dọc bị chia cho độ dẹt phối cảnh (`SQUASH`, khoảng 1,35 đến 1,45): đi lên xuống chậm hơn đi ngang. Khoảng cách (nhặt, chạm lối ra, tầm đánh) luôn tính bằng cùng độ dẹt.
+- Tốc độ tham chiếu: 300 x 225 khi đi dạo ở chợ, 329 x 245 khi đánh nhện, 190 ở Bãi Cỏ Sương (chậm lại để nhịp bước vừa mắt).
+- Giới hạn đi được: hình chữ nhật có vát (`_limit` của map nhện) hoặc đa giác (`ZONES` của bãi). Vướng bờ thì trượt: thử đi trọn, rồi chỉ chiều ngang, rồi chỉ chiều dọc. Không bao giờ để Mèn ra ngoài vùng.
+- Cỡ vẽ theo độ sâu: `body_size(y) = 117 + 0,072 y` (xa thì nhỏ), bóng đổ dưới chân theo cỡ. Map nhện y hẹp nên giữ cỡ cố định 0,78.
+
+**Hoạt ảnh đi** (đây là phần hay bị giật, giữ đúng)
+- Dáng đi: `walk_right.webp`, vẽ lật quanh điểm chân khi đi trái. Mỗi bước ba tư thế `WALK_SEQ = [0, 1, 2]`, không chồng mờ hai ô.
+- Nhịp chân tính theo quãng đường đã đi, **cộng dồn từng khung**: `bước += quãng đường nhích được / (STEP_FRAC x cỡ vẽ lúc đó)`, `STEP_FRAC = 0,5`. Không được tính `tổng quãng đường / cỡ hiện tại`: cỡ đổi theo độ sâu thì nhịp nhảy cả tư thế mỗi khung. Màn vẽ nhận thẳng số bước (`ChaseView._walker_steps`).
+- Hướng mặt chỉ đổi khi cần nghiêng ngang vượt `FACE_DEAD = 0,3`, tính từ cần chứ không từ phần đã nhích được: đi thẳng lên xuống mà cần rung nhẹ thì không quay mặt qua lại.
+- Dáng đi bật khi đang cầm cần và giữ khi bị chặn bờ tối đa `STALL_GRACE = 0,12` giây rồi mới đứng nghỉ, tránh nháy đi/đứng ở bờ.
+- Đứng nghỉ dùng idle V4 (`Clip.draw_idle`) ở cỡ `cỡ vẽ x 0,00217` (cao ngang dáng đi, đổi tư thế không nhảy cỡ). Mọi chỗ đổi tư thế phải khớp chiều cao, vị trí chân và cỡ.
+
+**Vào, ra, sang map khác**
+- Lối vào là mép màn hình: Mèn tự đi vào dọc đường tới chỗ cầm lái rồi mới nhận cần (tối đa 3 giây), không đứng dưới cần điều khiển. Mới vào 0,3 giây chưa tính chạm lối ra.
+- Lối ra là một vùng chạm trên đường đi (góc màn hình), không có nút rời. Hết việc thì dùng nút hành động ngay trên màn (vd. "Hái lượt mới").
+- Sang phòng bên cạnh trong hang (màn cắt ngang): Mèn đi hẳn ra khỏi màn (tâm ảnh cách mép 70 điểm ảnh) rồi mới đổi phòng, vào phòng mới đúng chỗ nối tiếp (`x - 1280` hoặc `x + 1280`). Quay lại ngay vẫn phải đi ra khỏi màn mới về phòng cũ, không bật ngược.
+
+**Kiểm thử bắt buộc cho mỗi map 2,5D** (`tests/test_sim.gd`)
+- Mọi điểm vào, điểm nhặt, lối ra nằm trong vùng đi được; lối vào không nằm sẵn trong vùng lối ra.
+- Số bước tăng đều từng khung khi đi lên xuống (mỗi khung không quá 0,2 bước); cần rung ngang nhẹ không quay mặt; kẹt bờ không nháy đi/đứng.
+- Cần ở giữa thì đứng yên; cần vẫn trong vùng; chạy `tests/touch_village.gd` (có đi bằng cần cảm ứng thật) sau khi sửa lớp vẽ.

@@ -479,8 +479,14 @@ static func _sprint(ci: CanvasItem, at: Vector2, phase: float) -> void:
 
 ## Dế Mèn đi bộ (ô 320, ba tư thế mỗi bước); `dist` là quãng đường đã đi, nhịp chân tính theo đó nên không trượt.
 static func _walker(ci: CanvasItem, at: Vector2, size: float, dist: float, dir: int = 1) -> void:
+	_walker_steps(ci, at, size, dist / (VillageView.STEP_FRAC * size), dir)
+
+
+## Như _walker nhưng nhận thẳng số bước đã đi (lẻ), cho màn mà cỡ vẽ đổi theo độ sâu: chia quãng đường tổng cho cỡ hiện tại
+## thì mỗi lần cỡ đổi một chút nhịp chân nhảy cả bước.
+static func _walker_steps(ci: CanvasItem, at: Vector2, size: float, steps: float, dir: int = 1) -> void:
 	DuelView._set_local(ci, Transform2D(0.0, Vector2(dir, 1.0), 0.0, at))
-	VillageView.walk_draw(ci, VillageView.tex("hero/walk_right.webp"), dist / (VillageView.STEP_FRAC * size), Rect2(-size * 0.5, -size * 0.96, size, size))
+	VillageView.walk_draw(ci, VillageView.tex("hero/walk_right.webp"), steps, Rect2(-size * 0.5, -size * 0.96, size, size))
 	DuelView._set_local(ci, Transform2D.IDENTITY)
 
 
