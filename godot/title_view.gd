@@ -108,21 +108,21 @@ static func _policy(ci: CanvasItem, hits: Array, held: Dictionary, x: float) -> 
 	_back(ci, hits, held, x)
 
 
-static func _diary(ci: CanvasItem, hits: Array, held: Dictionary, s: TitleSim, x: float, stars: Array) -> void:
+static func _diary(ci: CanvasItem, hits: Array, held: Dictionary, s: TitleSim, x: float, badges: Array) -> void:
 	_ink(ci, Lang.t("h_badges"), Vector2(x + PAGE_W * 0.5 + 8.0, 78.0), 50, INK, head)
-	var tints := [Color(0.34, 0.32, 0.3, 0.6), Color("d29a6a"), Color("b4c0da"), Color.WHITE]
-	var n := Chapters.count()
+	var n := Badges.count()
 	for i in n:
-		var cy := 168.0 + i * 70.0
-		var st := int(stars[i]) if i < stars.size() else 0
-		VillageView.ico(ci, "medal", Vector2(x + 84.0, cy), 56.0, tints[clampi(st, 0, 3)])
-		var nm := Lang.t("ch%d_name" % (i + 1))
+		var cy := 168.0 + i * 72.0
+		var have: bool = i < badges.size() and badges[i]
+		VillageView.ico(ci, "medal", Vector2(x + 84.0, cy), 56.0, Color("d29a6a") if have else Color(0.34, 0.32, 0.3, 0.6))
+		var nm := Lang.t(Badges.NAMES[i])
 		var fs := 30
-		while fs > 20 and hand.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 190.0:
+		while fs > 20 and hand.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 228.0:
 			fs -= 2
-		_ink(ci, nm, Vector2(x + 200.0, cy), fs, INK if st > 0 else Color("4a2f1799"))
-		for k in 3:
-			Art.star(ci, Vector2(x + PAGE_W - 110.0 + k * 34.0, cy), 13.0, Color("e0a416") if k < st else Color(0.4, 0.28, 0.12, 0.2))
+		DiaryView.ink_left(ci, nm, Vector2(x + 132.0, cy), fs, INK if have else Color("4a2f1799"))
+		if have:
+			var t := Vector2(x + PAGE_W - 52.0, cy)
+			ci.draw_polyline(PackedVector2Array([t + Vector2(-10, 0), t + Vector2(-3, 8), t + Vector2(11, -9)]), Color("3f7a22"), 5.0, true)
 	_back(ci, hits, held, x)
 
 
@@ -140,7 +140,7 @@ static func _back(ci: CanvasItem, hits: Array, held: Dictionary, x: float) -> vo
 
 
 ## Vẽ cả màn. `hits` nhận vùng chạm {rect, id} (chỉ khi trang đã mở xong); `held` là các nút đang giữ.
-static func draw(ci: CanvasItem, font: Font, s: TitleSim, held: Dictionary, hits: Array, sound_on: bool, stars: Array) -> void:
+static func draw(ci: CanvasItem, font: Font, s: TitleSim, held: Dictionary, hits: Array, sound_on: bool, badges: Array) -> void:
 	# Nền: ảnh bìa, phóng chậm; khi trang nhật ký mở thì ảnh trượt sang trái nhường chỗ.
 	var zoom := 1.0 + 0.04 * minf(s.t / 12.0, 1.0)
 	var pan := PAN * s.eased()
@@ -160,7 +160,7 @@ static func draw(ci: CanvasItem, font: Font, s: TitleSim, held: Dictionary, hits
 		"menu":
 			_menu(ci, live, held, s, x)
 		"diary":
-			_diary(ci, live, held, s, x, stars)
+			_diary(ci, live, held, s, x, badges)
 		"settings":
 			_settings(ci, live, held, x, sound_on)
 		"policy":

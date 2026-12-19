@@ -39,9 +39,9 @@ func _process(delta: float) -> bool:
 				v.home.xp = 300
 				v.home.grass = 9
 				v.home.dew = 5
-				main.save.stars[0] = 3
-				main.save.stars[1] = 2
-				main.save.stars[2] = 1
+				main.save.duel_won[0] = true
+				main.save.duel_won[1] = true
+				main.save.road_open = true
 				v.enter("meadow", 225.0)
 				v.mode = ""
 				_go(1)
@@ -92,28 +92,5 @@ func _process(delta: float) -> bool:
 			_go(10, 1.2)
 		10:
 			_shot("15_dau_ket_qua")
-			main.screen = main.Scr.MAP
-			_go(11)
-		11:
-			_shot("16_ban_do_chuong")
-			main._on_key(KEY_F2)
-			_go(12, 0.3)
-		12:
-			_shot("17_gioi_thieu_chuong")
-			main._on_key(KEY_SPACE)
-			_go(13, 2.0)
-		13:
-			_shot("18_chay")
-			main.screen = main.Scr.PAUSE
-			_go(14)
-		14:
-			_shot("19_chay_tam_nghi")
-			main.screen = main.Scr.PLAY
-			main.sim.status = RunSim.Status.WON
-			main._finish_run()
-			main.screen = main.Scr.END
-			_go(15)
-		15:
-			_shot("20_chay_ket_thuc")
 			quit()
 	return false

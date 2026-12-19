@@ -238,9 +238,6 @@ static func _spots(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 		if id.begins_with("duel"):
 			_rival(ci, font, s, int(id.substr(4)), sx, fl)
 			continue
-		match id:
-			"adventure":
-				_pic(ci, "ui/map.png", Vector2(sx, fl - 62.0), 110.0)
 		if DOOR_TAGS.has(id):
 			# Cửa và biển chỉ đường có chữ để người chơi thấy lối đi.
 			var tag_at := Vector2(clampf(sx, 80.0, W - 90.0), fl - 150.0 + 4.0 * sin(s.now / 220.0))
@@ -251,7 +248,7 @@ static func _spots(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 			_mark(ci, font, s, sx, fl - 150.0)
 
 
-const DOOR_TAGS := {"exit": "h_out", "cave": "h_cave", "adventure": "h_adventure", "hole": "h_hole", "out": "h_back", "surface": "h_surface", "den": "h_den",
+const DOOR_TAGS := {"exit": "h_out", "cave": "h_cave", "hole": "h_hole", "out": "h_back", "surface": "h_surface", "den": "h_den",
 	"pasture": "h_pasture", "road": "h_road"}
 
 
@@ -424,7 +421,6 @@ static func _book_map(ci: CanvasItem, s: VillageSim, hits: Array, x: float) -> v
 	# Bãi Cỏ Sương: màn riêng trên đường mòn giữa Đồi cỏ và Gốc Đa, nên chấm nằm giữa hai chấm đó.
 	_book_pin(ci, hits, img.position + PASTURE_PIN * k, Lang.t("h_pasture"), false, false, "go-pasture")
 	DiaryView.ink_left(ci, Lang.t("v_pick"), Vector2(x + 64.0, 652.0), 30)
-	DiaryView.row(ci, hits, false, "adventure", Rect2(x + BOOK_W - 36.0 - 340.0, 618.0, 340.0, 68.0), Lang.t("v_adventure"), true, "", 34)
 
 
 static func _book_bag(ci: CanvasItem, s: VillageSim, x: float) -> void:
@@ -458,16 +454,16 @@ static func _book_bag(ci: CanvasItem, s: VillageSim, x: float) -> void:
 
 
 static func _book_badges(ci: CanvasItem, s: VillageSim, x: float) -> void:
-	var tints := [Color(0.34, 0.32, 0.3, 0.6), Color("d29a6a"), Color("b4c0da"), Color.WHITE]
-	var n := Chapters.count()
-	var step := minf(104.0, 470.0 / float(n))
+	var n := Badges.count()
+	var step := minf(96.0, 480.0 / float(n))
 	for i in n:
 		var cy := 144.0 + step * 0.5 + i * step
-		var st := s.stars[i] if i < s.stars.size() else 0
-		ico(ci, "medal", Vector2(x + 112.0, cy), 76.0, tints[clampi(st, 0, 3)])
-		DiaryView.ink_left(ci, Lang.t("ch%d_name" % (i + 1)), Vector2(x + 180.0, cy), 36, DiaryView.INK if st > 0 else Color("4a2f1799"))
-		for k in 3:
-			Art.star(ci, Vector2(x + BOOK_W - 190.0 + k * 52.0, cy), 19.0, Color("e0a416") if k < st else Color(0.4, 0.28, 0.12, 0.2))
+		var have: bool = i < s.badges.size() and s.badges[i]
+		ico(ci, "medal", Vector2(x + 112.0, cy), 70.0, Color("d29a6a") if have else Color(0.34, 0.32, 0.3, 0.6))
+		DiaryView.ink_left(ci, Lang.t(Badges.NAMES[i]), Vector2(x + 180.0, cy), 34, DiaryView.INK if have else Color("4a2f1799"))
+		if have:
+			var t := Vector2(x + BOOK_W - 150.0, cy)
+			ci.draw_polyline(PackedVector2Array([t + Vector2(-14, 0), t + Vector2(-4, 12), t + Vector2(16, -12)]), Color("3f7a22"), 6.0, true)
 	DiaryView.ink(ci, Lang.t("h_badge_hint"), Vector2(x + 64.0 + (BOOK_W - 100.0) * 0.5, 664.0), 28, Color("6e4a22"))
 
 

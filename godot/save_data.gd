@@ -1,11 +1,9 @@
 class_name SaveData
 extends RefCounted
-## Dữ liệu lưu trên máy: số sao từng chương, kỷ lục chạy bất tận, ngôn ngữ, âm thanh.
+## Dữ liệu lưu trên máy: ngôn ngữ, âm thanh, tiến độ làng, kho cỏ sương, huy hiệu.
 
 const PATH := "user://save.json"
 
-var stars: Array[int] = []
-var best_endless := 0.0
 var lang := 0
 var sound := true
 ## Tiến độ Làng Dế: vật phẩm đã nhặt (khóa từ manifest) và đã mở rương chưa.
@@ -27,30 +25,6 @@ var siege_won := false
 var persist := true
 
 
-func _init() -> void:
-	for i in Chapters.count():
-		stars.append(0)
-
-
-func is_unlocked(idx: int) -> bool:
-	if idx <= 0:
-		return true
-	return stars[idx - 1] > 0
-
-
-func record_run(idx: int, star_count: int, distance_m: float) -> bool:
-	## Trả về true nếu phá kỷ lục chạy bất tận.
-	var broke := false
-	if Chapters.is_endless(idx):
-		if distance_m > best_endless:
-			best_endless = distance_m
-			broke = true
-	elif star_count > stars[idx]:
-		stars[idx] = star_count
-	save()
-	return broke
-
-
 func load_file() -> void:
 	if not persist or not FileAccess.file_exists(PATH):
 		return
@@ -61,11 +35,6 @@ func load_file() -> void:
 	if typeof(data) != TYPE_DICTIONARY:
 		return
 	var d: Dictionary = data
-	var s: Variant = d.get("stars", [])
-	if typeof(s) == TYPE_ARRAY:
-		for i in mini(stars.size(), (s as Array).size()):
-			stars[i] = clampi(int(s[i]), 0, 3)
-	best_endless = maxf(0.0, float(d.get("best_endless", 0.0)))
 	lang = clampi(int(d.get("lang", 0)), 0, Lang.CODES.size() - 1)
 	sound = bool(d.get("sound", true))
 	village_bag.clear()
@@ -94,8 +63,6 @@ func save() -> void:
 	if f == null:
 		return
 	f.store_string(JSON.stringify({
-		"stars": stars,
-		"best_endless": best_endless,
 		"lang": lang,
 		"sound": sound,
 		"village_bag": village_bag,

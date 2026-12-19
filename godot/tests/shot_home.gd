@@ -30,9 +30,9 @@ func _process(delta: float) -> bool:
 				v.home.xp = 300
 				v.home.grass = 12
 				v.home.dew = 8
-				main.save.stars[0] = 3
-				main.save.stars[1] = 2
-				main.save.stars[2] = 1
+				main.save.duel_won[0] = true
+				main.save.duel_won[1] = true
+				main.save.road_open = true
 				v.enter("meadow", 225.0)
 				_shot("h0_idle")
 				v.x = v.spot_x("cave")

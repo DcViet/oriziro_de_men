@@ -7,8 +7,7 @@ extends RefCounted
 ##   Cỏ, sương nay lấy ở Bãi Cỏ Sương (PastureSim, collect): mỗi món một lần chạm, 1 cỏ được 1 XP, 1 sương được 3 XP.
 ##   (Cách hái giữ nút cũ, start/step: hái cỏ mất 1 giây được 2 cỏ, hứng sương mất 2 giây được 1 sương, nay không còn chỗ dùng ở làng.)
 ##   Mỗi kho chứa Progress.capacity(cấp). Kho đầy thì không làm tiếp loại đó.
-##   Sương nhặt được khi chạy cũng vào kho (xem reward_run).
-##   Đấu võ đài, chạy chương và đi Chợ Lá đều tiêu hao cỏ, sương (xem duel_cost, run_cost, ROAD_COST).
+##   Đấu võ đài và đi Chợ Lá đều tiêu hao cỏ, sương (xem duel_cost, ROAD_COST).
 
 const GRASS_TIME := 1.0
 const DEW_TIME := 2.0
@@ -47,11 +46,6 @@ const ROAD_COST := [4, 2]
 ## Một trận ở võ đài với đối thủ i: 2 cỏ, 1 sương cho đối thủ đầu, mỗi bậc thêm 1 cỏ, 1 sương.
 static func duel_cost(i: int) -> Array:
 	return [2 + i, 1 + i]
-
-
-## Một lượt chạy chương ch: 2 cỏ, 1 sương ở chương đầu; cỏ tăng 1 mỗi chương, sương tăng 1 mỗi hai chương.
-static func run_cost(ch: int) -> Array:
-	return [2 + ch, 1 + ch / 2]
 
 
 ## Đủ cỏ và sương để trả chưa.
@@ -191,10 +185,4 @@ func reward_chase() -> void:
 ## Giữ được Gốc Đa lần đầu.
 func reward_siege() -> void:
 	_gain_xp(60)
-
-
-## Thưởng sau một lượt chạy: sương nhặt được vào kho (vừa chứa), XP theo sương và số sao.
-func reward_run(dew_picked: int, star_count: int) -> void:
-	dew = mini(dew + dew_picked, maxi(dew, cap()))
-	_gain_xp(dew_picked * 2 + star_count * 10)
 

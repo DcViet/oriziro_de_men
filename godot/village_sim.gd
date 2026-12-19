@@ -23,7 +23,7 @@ const EDGE_EXIT := 70.0
 ## Các phòng ta thêm ngoài bốn phòng của bộ asset. Phòng chưa có tranh dùng nền trống tạm
 ## ("plain", dựng từ nền phòng nhạc) và đồ mẫu, chờ họa sĩ vẽ.
 ## spots: chỗ bấm bàn tay; x theo hệ 1280 x 720. exit ra khỏi hang, cave vào hang, duelN đối thủ thứ N ngoài hang,
-## adventure đi phiêu lưu, read xem huy hiệu. Cỏ, sương không hái ở làng nữa. Các màn 2,5D (Bãi Cỏ Sương, Chợ Lá, sân đấu) là
+## read xem huy hiệu. Cỏ, sương không hái ở làng nữa. Các màn 2,5D (Bãi Cỏ Sương, Chợ Lá, sân đấu) là
 ## điểm đến riêng: vào qua một chỗ bấm (pasture, road, duelN) có chuyển cảnh, xong việc thì về đúng chỗ cửa đó, không có đường mòn
 ## xuyên qua nối 2D với 2,5D.
 ##
@@ -54,7 +54,7 @@ const EXTRA_ROOMS := {
 		"left": "", "right": "cellar", "bg": "plain"},
 	"banyan": {"name": "Gốc Đa", "floor": 500, "pin": [1150, 170], "item": "", "label": "", "x": 0,
 		"left": "", "right": "", "bg": "banyan",
-		"spots": [{"id": "adventure", "x": 100}, {"id": "duel2", "x": 370}, {"id": "duel3", "x": 640}, {"id": "den", "x": 910}, {"id": "road", "x": 1180}]},
+		"spots": [{"id": "duel2", "x": 370}, {"id": "duel3", "x": 640}, {"id": "den", "x": 910}, {"id": "road", "x": 1180}]},
 }
 ## Đổi lối đi của bốn phòng gốc: đồi cỏ nằm ngoài hang, chỉ vào hang qua cửa hang.
 const LINKS := {
@@ -96,7 +96,8 @@ var bag := {}
 var won := false
 ## Kho cỏ, sương và XP ở hang; số sao từng chương (để vẽ huy hiệu).
 var home := HomeSim.new()
-var stars: Array[int] = []
+## Huy hiệu đã có, cùng thứ tự với Badges.NAMES (main gán mỗi khung hình từ file lưu).
+var badges: Array[bool] = []
 ## Đã mở đường về Chợ Lá (để gắn huy chương ở biển chỉ đường).
 var road_open := false
 ## Đối thủ đã thắng (để gắn huy chương) và đối thủ vừa bị thách đấu.
@@ -113,7 +114,7 @@ var now := 0.0
 var msg := ""
 var msg_args: Array = []
 var until := 0.0
-## Sự kiện của bước vừa chạy: pickup, win, swing, room, climb, click, duel, adventure, road và của kho
+## Sự kiện của bước vừa chạy: pickup, win, swing, room, climb, click, duel, road và của kho
 ## hang (start, grass, dew, full, level).
 var events: Array[String] = []
 
@@ -201,8 +202,6 @@ func _use_spot(spot: String) -> void:
 	elif spot.begins_with("duel"):
 		rival = int(spot.substr(4))
 		events.append("duel")
-	elif spot == "adventure":
-		events.append("adventure")
 	elif spot == "pasture":
 		events.append("pasture")
 	elif spot == "road":

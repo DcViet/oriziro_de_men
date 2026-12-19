@@ -12,6 +12,8 @@ Các tài liệu liên quan: [`ART_SPEC.md`](ART_SPEC.md) (sprite nhân vật, v
 
 Game 2D **trên điện thoại, xoay ngang**, chuyển thể "Dế Mèn phiêu lưu ký" của Tô Hoài. Nhà của Dế Mèn là **hang dế**: nơi đi bộ trong các phòng, hái cỏ, hứng sương, lên cấp, xem huy hiệu. Ra ngoài là **phiêu lưu**: các chương chạy né vật cản trước Chị Cốc, và **giao đấu 1 chọi 1** với bốn đối thủ. Mọi việc cộng XP, XP quy ra cấp và huy hiệu.
 
+> **Cập nhật:** màn chạy bất tận (các mục [13], [14], [15], bản đồ chương và màn giới thiệu chương) đã bỏ khỏi game, không cần vẽ. Chỉ giữ bản đồ hang của họa sĩ. Huy hiệu nay có sáu cái: bốn đối thủ, Người mở lối, Vệ binh Gốc Đa.
+
 ## 2. Luồng màn hình
 
 ```mermaid

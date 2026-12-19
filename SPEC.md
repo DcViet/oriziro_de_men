@@ -4,6 +4,8 @@
 
 ## 1. Tổng quan
 
+> **Đã lỗi thời:** phần chạy bất tận (Chị Cốc đuổi, năm chương, bản đồ cắt ngang vẽ bằng code) đã bỏ khỏi game. Xem README.md và docs/GAME_DESIGN.md. Phần dưới giữ lại làm tham khảo.
+
 Game chạy một ngón, màn hình ngang, mỗi chương 1 đến 2 phút. Dế Mèn tự chạy từ trái sang phải; người chơi nhảy và cúi. Chị Cốc đuổi sau lưng: vấp vật cản thì khoảng cách tới Chị Cốc co lại, hết khoảng cách là thua. Qua chương thì mở chương kế trên bản đồ.
 
 - Kỹ thuật: Godot 4.7 (GDScript), dự án trong `godot/`. Chưa cấu hình xuất Android, iOS, Web.

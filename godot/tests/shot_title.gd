@@ -15,9 +15,9 @@ func _initialize() -> void:
 	main = load("res://main.tscn").instantiate()
 	root.add_child(main)
 	main.save.persist = false
-	main.save.stars[0] = 3
-	main.save.stars[1] = 2
-	main.save.stars[2] = 1
+	main.save.duel_won[0] = true
+	main.save.duel_won[1] = true
+	main.save.road_open = true
 
 
 func _shot(n: String) -> void:

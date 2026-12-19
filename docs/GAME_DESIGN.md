@@ -79,7 +79,7 @@ Loại nhiệm vụ nên có, từ dễ làm đến khó làm:
 | Nhặt | Gom 5 giọt sương cho bà ve | Vật nhặt, bộ đếm |
 | Khám phá | Tìm góc nhìn trên ngọn cỏ | Điểm kích hoạt trên bản đồ |
 | Đố mẹo | Mở cửa hang bằng cách xếp rễ đúng chỗ | Một hai cơ chế nhỏ (đẩy, kéo, bật) |
-| Chạy trốn | Thoát khỏi Chị Cốc (đã có phần chạy) | Giữ `sim.gd` |
+| Chạy trốn | Thoát khỏi Chị Cốc (đoạn đuổi bắt, `chase_sim.gd`) | Phần chạy bất tận cũ (`sim.gd`) đã bỏ |
 | Đấu | Thử sức với đối thủ vùng | Trò đấu 1v1 (mục 6) |
 
 Dữ liệu nhiệm vụ là JSON/GDScript trong `quests.gd`: `id`, `zone`, `kind`, `giver`, `steps[]`, `requires[]`, `xp`, `reward`. Trạng thái trong save: `locked | available | active | done`.
@@ -108,9 +108,7 @@ Cần sim riêng như `sim.gd`: `duel_sim.gd`, thuần mô phỏng, kiểm thử
 | Cái đã có | Dùng làm |
 |---|---|
 | `village_sim.gd`, `village_view.gd` (mới) | **Hang dế**: hub đi bộ giữa phòng, đã chạy được với 4 phòng của họa sĩ |
-| `chapter_view.gd` (trang chọn chương kiểu nhật ký trên nền Bãi Cỏ Sương của họa sĩ) | Chọn chương chạy, tới được từ nút "Ra ngoài phiêu lưu" trên bản đồ làng. Bản đồ cắt ngang vẽ bằng code (`map_art.gd`) đã bỏ; chỉ dùng bản đồ của họa sĩ |
-| `chapters.gd` (5 chương) | Dữ liệu các màn chạy trốn gắn với vùng trên bản đồ isometric |
-| `sim.gd` (chạy, đấm, đá) | Giữ nguyên; thêm cách gọi từ nhiệm vụ |
+| (đã bỏ) `map_art.gd`, `chapter_view.gd`, `sim.gd`, `chapters.gd` | Bản đồ cắt ngang vẽ bằng code, trang chọn chương và màn chạy bất tận đã gỡ; game chỉ dùng bản đồ của họa sĩ. Huy hiệu nay là sáu huy hiệu ở `badges.gd` |
 | `save_data.gd` (sao, kỷ lục) | Mở rộng: XP theo vùng, điểm đã khám phá, nhiệm vụ, huy hiệu, cấp |
 | `lang.gd` | Thêm chuỗi nhiệm vụ, hội thoại, huy hiệu |
 | Tests | Thêm: XP/huy hiệu, vòng đời nhiệm vụ, đấu |

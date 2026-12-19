@@ -1,6 +1,6 @@
 # Cuộc phiêu lưu của Mèn Gió
 
-Game chạy một ngón, màn hình ngang, của **Oriziro Studio** ([orizirostudio.com](https://orizirostudio.com)). Phỏng theo truyện của Tô Hoài: sau chuyện với Dế Choắt, Dế Mèn rời hang, Chị Cốc đuổi sát phía sau. Người chơi chạy qua các chương, nhảy qua đá và vũng nước, cúi dưới chuồn chuồn và mạng nhện, nhặt hạt sương để kéo giãn khoảng cách với Chị Cốc.
+Game chạy một ngón, màn hình ngang, của **Oriziro Studio** ([orizirostudio.com](https://orizirostudio.com)). Dế Mèn sống trong hang, ra ngoài hái cỏ, hứng sương, đấu võ đài, mở đường về Chợ Lá, thoát khỏi Chị Cốc và giữ Gốc Đa. Mỗi nơi là một màn riêng; hình do họa sĩ cung cấp, phần chưa có là hình tạm.
 
 Bản đồ là mặt cắt ngang một khu đất: đồi cỏ phía trên, mạng đường hầm và các căn phòng ấm đèn phía dưới. Mỗi chương là một điểm trên bản đồ; Dế Mèn đi dọc đường hầm tới đó.
 
@@ -23,7 +23,7 @@ godot --path godot
 
 **Làng Dế (đi bộ; Hang của tôi là phòng đầu tiên):** Dế Mèn đi trái phải, nhảy; hái cỏ, hứng sương ở **Bãi Cỏ Sương** (màn riêng, bản đồ của họa sĩ trong `Bai_Co_Suong_Kit`) là **điểm đến riêng** (màn 2,5D): vào qua cửa **Bãi Cỏ Sương** ở cuối phải Đồi cỏ (đứng ở cửa bấm bàn tay, màn tối dần rồi sáng dần), ra bằng đoạn mòn góc dưới trái thì về đúng chỗ cạnh cửa đó. Không còn đường mòn xuyên từ Đồi cỏ sang Gốc Đa: mép Đồi cỏ và Gốc Đa là vách. Bản đồ làng (M) cũng có chấm Bãi Cỏ Sương, chọn là sang thẳng bãi. Trên bãi dùng **cần điều khiển** như võ đài và Chợ Lá (hoặc WASD, mũi tên); tới gần cỏ non hay giọt sương là tự nhặt. Mỗi lượt có 5 cỏ non và 5 giọt sương; nhặt hết là đầy giỏ, bấm Hái lượt mới (hoặc đi ra rồi vào lại bãi). Món nhặt vào kho ngay (kho chứa 10 + cấp, đầy thì để lại), 1 cỏ được 1 XP, 1 sương 3 XP. Đồi cỏ và trong hang không còn chỗ hái (đứng ở cửa bên trái trong Hang của tôi rồi bấm E để ra Đồi cỏ). Huy hiệu theo sao từng chương xem ở nút huy chương (H) hoặc ở Phòng đọc. Sương nhặt khi chạy được cộng vào kho.
 
-**Tiêu hao cỏ non, giọt sương:** ra khỏi hang là phải mang theo hành trang, trả trước và không hoàn lại (thua hay bỏ giữa chừng cũng mất). Một trận võ đài tốn 2 cỏ, 1 sương với Dế đồng, mỗi đối thủ sau thêm 1 cỏ, 1 sương (đến 5 cỏ, 4 sương với Xén tóc); thắng thì thưởng nhiều hơn phí. Một lượt chạy chương tốn 2 cỏ, 1 sương ở chương 1, cỏ tăng 1 mỗi chương, sương tăng 1 mỗi hai chương (chạy lại cũng trả lại phí). Đi sang Chợ Lá từ cửa Chợ Lá ở Gốc Đa tốn 4 cỏ, 2 sương một lần (đoạn Chợ Lá, đuổi bắt, thủ thành là một hành trình liền, không trả thêm). Thiếu thì không vào được: võ đài, màn giới thiệu chương và cửa Chợ Lá đều báo cần bao nhiêu, bảng giá hiện sẵn ở thẻ đối thủ, màn giới thiệu và dòng gợi ý; muốn đi tiếp phải sang Bãi Cỏ Sương hái cỏ, hứng sương. Mọi mức phí đều nhỏ hơn sức chứa kho ở cấp 1 (11), nên kho đầy luôn đủ cho mọi lượt. Hằng số ở `godot/home_sim.gd` (`duel_cost`, `run_cost`, `ROAD_COST`).
+**Tiêu hao cỏ non, giọt sương:** ra khỏi hang là phải mang theo hành trang, trả trước và không hoàn lại (thua hay bỏ giữa chừng cũng mất). Một trận võ đài tốn 2 cỏ, 1 sương với Dế đồng, mỗi đối thủ sau thêm 1 cỏ, 1 sương (đến 5 cỏ, 4 sương với Xén tóc); thắng thì thưởng nhiều hơn phí. Đi sang Chợ Lá từ cửa Chợ Lá ở Gốc Đa tốn 4 cỏ, 2 sương một lần (đoạn Chợ Lá, đuổi bắt, thủ thành là một hành trình liền, không trả thêm). Thiếu thì không vào được: võ đài và cửa Chợ Lá đều báo cần bao nhiêu, bảng giá hiện sẵn ở thẻ đối thủ và dòng gợi ý; muốn đi tiếp phải sang Bãi Cỏ Sương hái cỏ, hứng sương. Mọi mức phí đều nhỏ hơn sức chứa kho ở cấp 1 (11), nên kho đầy luôn đủ cho mọi lượt. Hằng số ở `godot/home_sim.gd` (`duel_cost`, `ROAD_COST`).
 
 **Võ đài Gốc Đa (giao đấu 1 chọi 1):** đối thủ đứng chờ **ngoài hang** (Dế đồng, Dế chũi ở Đồi cỏ; Bọ ngựa, Xén tóc ở Gốc Đa); đứng trước đối thủ rồi bấm E (hoặc nút bàn tay) để thách đấu, rời sân thì về đúng chỗ cũ. Đi tự do trên sân bằng cần điều khiển (hoặc WASD, mũi tên), giữ J để đấm đá liên tiếp, giữ K hoặc Space để đỡ, ba chiêu Q (Lướt Gió), E (Cước Sóng), R (Bão Lá Vàng, cần 100% nộ), Esc tạm dừng. Đối thủ đánh dấu vùng đỏ trước khi ra đòn: chạy ra khỏi đó để né. Hạ đối thủ trong 60 giây để nhận cỏ, sương, XP; thắng lần đầu được huy hiệu và thêm 40 XP. Máu Dế Mèn = 70 + 10 × cấp. Giao diện và luật theo kit của họa sĩ (De_Men_1v1_Kit, ảnh mẫu ở [docs/reference/arena](docs/reference/arena/)).
 
@@ -44,7 +44,7 @@ Lúc game đang tải hiện tranh Thung lũng Lúa Vàng bản đầu (`godot/a
 **Làng Dế (đi bộ):** ← → (hoặc A D) đi, Space/↑ nhảy, giữ ↓ ngồi (↓ ở chân thang thì leo), E dùng hoặc nhặt, M bản đồ, B túi đồ, J đấm, K đá (chỉ trình diễn), Esc tạm nghỉ. Trên điện thoại dùng các nút vẽ sẵn trên màn hình.
 
 - **Trong hang:** Hang của tôi → Phòng nhạc → Xưởng may → Quán trà → Phòng ngủ → Phòng đọc; cuối Phòng đọc và Quán trà có lối lên Gốc Đa; Hầm đèn (leo thang từ phòng nhạc) → Kho thức ăn (bày đúng số cỏ, sương đang có).
-- **Ngoài hang:** mặt đất (Đồi cỏ, Gốc Đa) là màn 2D, mỗi nơi năm chỗ bấm cách đều 270, xếp từ trái sang phải theo thứ tự dùng. Các màn 2,5D (Bãi Cỏ Sương, Chợ Lá, võ đài) là điểm đến riêng, vào qua cửa có chuyển cảnh và về đúng chỗ cửa. Đồi cỏ: cửa hang thật (100, vào Hang của tôi), hang nhỏ lối giả (370, vào hang trống), Dế đồng (640), Dế chũi (910), cửa Bãi Cỏ Sương (1180). Gốc Đa: biển "Đi phiêu lưu" (100), Bọ ngựa (370), Xén tóc (640), hang chủ tiệm trà (Quán trà, nơi sẽ nhận nhiệm vụ) (910), cửa Chợ Lá (1180). Hang trống của lối giả gồm ba đoạn dài, không có gì, đi hoài tới cuối có lối lên Gốc Đa. Nút bản đồ trên màn hình cũng dẫn tới các chương chạy.
+- **Ngoài hang:** mặt đất (Đồi cỏ, Gốc Đa) là màn 2D, mỗi nơi năm chỗ bấm cách đều 270, xếp từ trái sang phải theo thứ tự dùng. Các màn 2,5D (Bãi Cỏ Sương, Chợ Lá, võ đài) là điểm đến riêng, vào qua cửa có chuyển cảnh và về đúng chỗ cửa. Đồi cỏ: cửa hang thật (100, vào Hang của tôi), hang nhỏ lối giả (370, vào hang trống), Dế đồng (640), Dế chũi (910), cửa Bãi Cỏ Sương (1180). Gốc Đa: Bọ ngựa (370), Xén tóc (640), hang chủ tiệm trà (Quán trà, nơi sẽ nhận nhiệm vụ) (910), cửa Chợ Lá (1180). Hang trống của lối giả gồm ba đoạn dài, không có gì, đi hoài tới cuối có lối lên Gốc Đa.
 - **Luật bố cục chỗ tương tác** (có kiểm thử): hai chỗ cùng phòng cách nhau ít nhất 200 px, cách mép phòng ít nhất 100 px; chỗ đứng khi vừa qua cửa, vừa sang phòng hay chọn phòng trên bản đồ không chạm sẵn chỗ nào (nên không bấm nhầm quay ra); đồ trang trí không giả làm đồ tương tác (chỉ một rương thật, ở Hầm đèn). Hằng số ở `godot/village_sim.gd` (`EXTRA_ROOMS`, `LINKS`, `DOORS`, `ENTRY`, `MIN_GAP`, `EDGE_GAP`).
 - Nhặt sáo (phòng nhạc), cuộn chỉ (xưởng may), giọt sương (Quán trà; giọt sương nhặt nằm trong hang từ trước khi có Bãi Cỏ Sương), rồi xuống hầm đèn mở rương.
 
@@ -60,7 +60,7 @@ Bản debug có phím tắt: F1 đến F5 vào thẳng từng chương, F9 mở 
 godot --headless --path godot -s tests/test_sim.gd
 ```
 
-1992 ca (cùng tests/touch_village.gd, touch_arena.gd, touch_road.gd, touch_chase.gd, touch_siege.gd và touch_title.gd cho cảm ứng: giữ, trượt, kéo cần, hai ngón): vật lý nhảy, đấm đá, Làng Dế (đi bộ, nhặt, leo thang, mở rương), từng loại vật cản, luật đuổi bắt và thắng thua, bản dịch, font đủ ký tự tiếng Việt, lưu game. Có một bot chơi thử mỗi chương với nhiều seed để chắc chắn mọi chương vượt được gần như không vấp.
+1844 ca (cùng tests/touch_village.gd, touch_arena.gd, touch_road.gd, touch_chase.gd, touch_siege.gd và touch_title.gd cho cảm ứng: giữ, trượt, kéo cần, hai ngón): đấm đá, Làng Dế (đi bộ, nhặt, leo thang, mở rương), từng loại vật cản, luật đuổi bắt và thắng thua, bản dịch, font đủ ký tự tiếng Việt, lưu game.
 
 ## Cấu trúc
 
@@ -70,16 +70,15 @@ godot --headless --path godot -s tests/test_sim.gd
 | `godot/siege_sim.gd`, `siege_view.gd` | Trận thủ thành Gốc Đa; ảnh ở `godot/art/siege` |
 | `godot/chase_sim.gd`, `chase_view.gd` | Đoạn đuổi bắt, leo hang và đi qua cánh đồng; ảnh ở `godot/art/chase` |
 | `godot/road_sim.gd`, `road_view.gd` | Lối về Chợ Lá: đoạn đi, bẫy tơ, đối thoại, đánh băng nhện; ảnh của họa sĩ ở `godot/art/road`, dùng chung chiêu và nút với `duel_sim.gd`, `duel_view.gd` |
-| `godot/sim.gd` | Lõi mô phỏng một lượt chạy: nhảy, va chạm, sinh vật cản, Chị Cốc. Không đụng đồ họa |
-| `godot/chapters.gd` | Dữ liệu 5 chương: tốc độ, vật cản, bảng màu. Thêm chương mới ở đây |
-| `godot/art.gd` | Vẽ sprite (PNG trong `godot/art/`), nền phần chạy bằng code |
+| `godot/art.gd` | Hàm vẽ dùng chung (sprite PNG trong `godot/art/`, elip, sao) |
+| `godot/badges.gd` | Sáu huy hiệu: bốn đối thủ, Người mở lối, Vệ binh Gốc Đa |
 | `godot/sprite_spec.gd` | Hợp đồng sprite: chiều rộng, điểm neo, tỉ lệ khung cho họa sĩ |
 | `tools/art/` | Bộ dựng hình tạm (Node + resvg): `npm install && node build.mjs` |
 | `docs/ART_SPEC.md` | Bảng yêu cầu đồ họa cho họa sĩ |
 | `godot/chapter_view.gd` | Trang chọn chương kiểu nhật ký trên nền ảnh Bãi Cỏ Sương |
 | `godot/main.gd` | Màn hình, đầu vào, giao diện, hiệu ứng |
 | `godot/lang.gd` | Tiếng Việt và tiếng Anh |
-| `godot/save_data.gd` | Số sao từng chương, kỷ lục chạy bất tận, ngôn ngữ, âm thanh |
+| `godot/save_data.gd` | Ngôn ngữ, âm thanh, tiến độ làng, kho cỏ sương, đối thủ đã thắng, các mốc cốt truyện |
 | `godot/sfx.gd` | Âm thanh tổng hợp |
 | `SPEC.md` | Tài liệu thiết kế |
 
