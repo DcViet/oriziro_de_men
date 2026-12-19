@@ -8,6 +8,7 @@ var step := 0
 var t := 0.0
 var fails := 0
 var f: Array
+var _sound0 := true
 
 
 func _initialize() -> void:
@@ -128,6 +129,80 @@ func _process(delta: float) -> bool:
 			if t > 1.2:
 				_touch(5, Vector2.ZERO, false)
 				_ok(main.screen == main.Scr.VILLAGE and v.room == "meadow" and absf(v.x - v.spot_x("pasture")) < 200.0 and absf(v.x - v.spot_x("pasture")) > 120.0, "ra góc dưới trái thì về Đồi cỏ, cạnh cửa Bãi Cỏ Sương (màn %s, phòng %s, x %.0f)" % [str(main.screen), v.room, v.x])
-				print("Cảm ứng: ", "OK" if fails == 0 else "%d sai" % fails)
-				quit(1 if fails > 0 else 0)
+				# Sổ Nhật ký: nút Nhật ký mở sổ, chạm tab đổi trang, chọn phòng trên bản đồ, chạm ngoài sổ thì gập.
+				v.enter("meadow")
+				step = 9
+				t = 0.0
+		9:
+			if t > 0.3 and not main._vhits.is_empty() and _at("book").x > 0.0:
+				_ok(_at("bag").x < 0.0, "chưa mở sổ thì chưa có tab")
+				_touch(6, _at("book"), true)
+				_touch(6, Vector2.ZERO, false)
+				step = 10
+				t = 0.0
+		10:
+			if v.book_ready():
+				_ok(v.mode == "map", "bấm Nhật ký thì mở sổ ở tab Bản đồ (%s)" % v.mode)
+				_touch(7, _at("bag"), true)
+				_touch(7, Vector2.ZERO, false)
+				step = 11
+				t = 0.0
+			elif t > 2.0:
+				_ok(false, "sổ trượt xong trong 2 giây")
+				step = 16
+		11:
+			if t > 0.1:
+				_ok(v.mode == "bag", "chạm tab Túi đồ (%s)" % v.mode)
+				_touch(7, _at("settings"), true)
+				_touch(7, Vector2.ZERO, false)
+				step = 12
+				t = 0.0
+		12:
+			if t > 0.1:
+				_ok(v.mode == "pause", "chạm tab Cài đặt (%s)" % v.mode)
+				_sound0 = main.save.sound
+				_touch(7, _at("sound"), true)
+				_touch(7, Vector2.ZERO, false)
+				step = 13
+				t = 0.0
+		13:
+			if t > 0.1:
+				_ok(main.save.sound != _sound0, "nút âm thanh trong sổ bật tắt được")
+				_touch(7, _at("sound"), true)
+				_touch(7, Vector2.ZERO, false)
+				_touch(7, _at("map"), true)
+				_touch(7, Vector2.ZERO, false)
+				step = 14
+				t = 0.0
+		14:
+			if t > 0.1:
+				_ok(main.save.sound == _sound0 and v.mode == "map", "bật lại âm thanh rồi sang tab Bản đồ (%s)" % v.mode)
+				_touch(7, _at("go-tea"), true)
+				_touch(7, Vector2.ZERO, false)
+				step = 15
+				t = 0.0
+		15:
+			if t > 0.2:
+				_ok(v.room == "tea" and v.mode == "", "chọn Quán trà trên bản đồ thì đến đó (phòng %s)" % v.room)
+				_touch(8, _at("book"), true)
+				_touch(8, Vector2.ZERO, false)
+				step = 17
+				t = 0.0
+		17:
+			if v.book_ready():
+				_ok(v.mode == "map", "mở lại sổ ở tab vừa xem")
+				_touch(9, Vector2(100, 300) * float(f[0]) + (f[1] as Vector2), true)
+				_touch(9, Vector2.ZERO, false)
+				step = 18
+				t = 0.0
+			elif t > 2.0:
+				_ok(false, "sổ mở lại được")
+				step = 16
+		18:
+			if t > 0.1:
+				_ok(v.mode == "", "chạm ra ngoài sổ thì gập sổ")
+				step = 16
+		16:
+			print("Cảm ứng: ", "OK" if fails == 0 else "%d sai" % fails)
+			quit(1 if fails > 0 else 0)
 	return false

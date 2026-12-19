@@ -4,16 +4,14 @@ class_name TitleView
 
 const W := 1280.0
 const H := 720.0
-## Chữ viết tay của nhật ký (Patrick Hand, giấy phép OFL, có đủ dấu tiếng Việt).
-static var hand: Font = preload("res://ui/PatrickHand-Regular.ttf")
-## Chữ tiêu đề game (Barriecito) và chữ tiêu đề trang, nút bấm (Bangers); cả hai giấy phép OFL, đủ dấu tiếng Việt.
-static var display: Font = preload("res://ui/Barriecito-Regular.ttf")
-static var head: Font = preload("res://ui/Bangers-Regular.ttf")
-const INK := Color("4a2f17")
-const PAPER := Color("f7e9c6")
-const PAPER_LINE := Color("e2cf9f")
-const ORANGE := Color("bb471c")
-const GOLD := Color("e7b762")
+static var hand: Font = DiaryView.hand
+static var display: Font = DiaryView.display
+static var head: Font = DiaryView.head
+const INK := DiaryView.INK
+const PAPER := DiaryView.PAPER
+const PAPER_LINE := DiaryView.PAPER_LINE
+const ORANGE := DiaryView.ORANGE
+const GOLD := DiaryView.GOLD
 ## Bề ngang trang nhật ký khi đã mở.
 const PAGE_W := 440.0
 ## Trang web của studio (mở khi bấm mục Oriziro Studio).
@@ -35,56 +33,20 @@ static func _ease_x(s: TitleSim) -> float:
 	return W - PAGE_W * s.eased()
 
 
-## Chữ canh giữa theo `c`, có viền tối cho dễ đọc trên ảnh.
 static func _shadow_text(ci: CanvasItem, f: Font, s: String, c: Vector2, size: int, col: Color = Color("fff1ca"), outline: int = 8) -> void:
-	var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	var p := Vector2(c.x - w * 0.5, c.y + (f.get_ascent(size) - f.get_descent(size)) * 0.5)
-	ci.draw_string_outline(f, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, outline, Color(0.12, 0.07, 0.03, 0.85))
-	ci.draw_string(f, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+	DiaryView.shadow_text(ci, f, s, c, size, col, outline)
 
 
 static func _ink(ci: CanvasItem, s: String, c: Vector2, size: int, col: Color = INK, f: Font = null) -> void:
-	var ft: Font = f if f != null else hand
-	var w := ft.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	ci.draw_string(ft, Vector2(c.x - w * 0.5, c.y + (ft.get_ascent(size) - ft.get_descent(size)) * 0.5), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+	DiaryView.ink(ci, s, c, size, col, f)
 
 
 static func _row(ci: CanvasItem, hits: Array, held: bool, id: String, r: Rect2, label: String, primary: bool, icon: String = "") -> void:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = ORANGE if primary else Color("ecd9a8")
-	sb.border_color = Color("8a5a24") if not primary else Color("6e2a0e")
-	sb.set_border_width_all(3)
-	sb.set_corner_radius_all(int(r.size.y * 0.5))
-	sb.shadow_color = Color(0.25, 0.14, 0.04, 0.35)
-	sb.shadow_size = 5
-	sb.shadow_offset = Vector2(0, 3)
-	var rr := r.grow(-3.0) if held else r
-	ci.draw_style_box(sb, rr)
-	var col := Color("fff1ca") if primary else INK
-	if icon != "":
-		VillageView.ico(ci, icon, Vector2(rr.position.x + 46.0, rr.get_center().y), 46.0)
-	_ink(ci, label, rr.get_center() + Vector2(18.0 if icon != "" else 0.0, 0.0), 38, col, head)
-	hits.append({"rect": r, "id": id})
+	DiaryView.row(ci, hits, held, id, r, label, primary, icon)
 
 
-## Khung giấy: nền kem, kẻ dòng mờ, gáy lò xo ở mép trái, hai miếng băng dính.
 static func _paper(ci: CanvasItem, x: float) -> void:
-	# bóng đổ sang trái cho trang nổi lên khỏi ảnh nền
-	for k in 6:
-		ci.draw_rect(Rect2(x - 8.0 - k * 7.0, 0, 8.0 + k * 7.0, H), Color(0.05, 0.03, 0.01, 0.07))
-	ci.draw_rect(Rect2(x, 0, W - x + 4.0, H), PAPER)
-	var y := 120.0
-	while y < H - 20.0:
-		ci.draw_line(Vector2(x + 34.0, y), Vector2(W, y), PAPER_LINE, 2.0)
-		y += 46.0
-	ci.draw_line(Vector2(x + 30.0, 0), Vector2(x + 30.0, H), Color("e9a19a"), 2.0)
-	var yy := 34.0
-	while yy < H:
-		ci.draw_circle(Vector2(x + 14.0, yy), 9.0, Color("8a5a24"))
-		ci.draw_circle(Vector2(x + 14.0, yy), 4.0, Color("3a2410"))
-		yy += 64.0
-	ci.draw_rect(Rect2(x + 84.0, 4.0, 150.0, 30.0), Color(0.55, 0.78, 0.62, 0.55))
-	ci.draw_rect(Rect2(x + PAGE_W - 150.0, H - 30.0, 120.0, 26.0), Color(0.95, 0.76, 0.55, 0.6))
+	DiaryView.paper(ci, x, PAGE_W)
 
 
 ## Chữ tên game dạng logo: dòng nhỏ Bangers phía trên, "MÈN GIÓ" Barriecito cỡ lớn nhiều lớp (bóng, viền tối, viền vàng, ánh sáng mép trên, ruột cam).

@@ -1104,6 +1104,11 @@ func _on_key(code: Key) -> void:
 			_title_events()
 		Scr.VILLAGE:
 			var k := ""
+			if village.book_open() and code in [KEY_TAB, KEY_LEFT, KEY_RIGHT]:
+				# Lật qua lại giữa các tab của sổ Nhật ký.
+				village.flip_tab(-1 if code == KEY_LEFT else 1)
+				_village_events()
+				return
 			match code:
 				KEY_UP, KEY_SPACE, KEY_W:
 					k = "up"

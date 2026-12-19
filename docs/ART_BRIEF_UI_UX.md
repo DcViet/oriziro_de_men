@@ -18,10 +18,8 @@ Game 2D **trên điện thoại, xoay ngang**, chuyển thể "Dế Mèn phiêu 
 flowchart TD
     T["Mở game / Tiêu đề: ảnh nền + trang nhật ký trượt từ phải (ĐÃ CÓ bản tạm)"] --> H
     H["Hang của tôi [01][02]<br/>đi bộ, hái cỏ, hứng sương"]
-    H -- "nút huy chương" --> B["Bảng huy hiệu [03]"]
-    H -- "nút bản đồ" --> M["Bản đồ hang: chọn phòng [04]"]
-    H -- "nút túi" --> BG["Túi đồ [05]"]
-    H -- "nút tạm dừng" --> P["Tạm dừng [06]"]
+    H -- "nút Nhật ký" --> N["Sổ Nhật ký (ĐÃ CÓ bản tạm): tab Bản đồ [04], Túi đồ [05], Huy hiệu [03], Cài đặt [06]"]
+    H -- "nút tạm dừng" --> N
     H <-- "đi bộ giữa các phòng" --> R["Phòng nhạc [07], xưởng may, phòng trà [18],<br/>phòng ngủ [19], phòng đọc [20], hầm đèn, kho [21]"]
     H -- "cửa ra, bấm bàn tay" --> O["Ngoài hang: Đồi cỏ [16], Gốc Đa [17]"]
     O -- "đứng trước đối thủ, bấm bàn tay" --> D0["Võ đài Gốc Đa: sân, cách chơi"]
@@ -77,7 +75,7 @@ Mỗi màn giao **một ảnh dựng thử 1280 × 720** (mockup, có chữ đ�
 9. **Nhật ký nhiệm vụ**: danh sách nhiệm vụ (chưa làm, đang làm, xong), phần thưởng XP; **hộp thoại** nhân vật (khung có chỗ ảnh chân dung, tên, 2–3 dòng, nút Tiếp).
 10. **Lên cấp** và **nhận thưởng**: hiệu ứng nổ sao, bảng "Cấp 6", biểu tượng mở khóa; chữ "+XP" bay lên.
 11. **Màn "VS"** đầu trận đấu: hai chân dung đối mặt, tên, lực.
-12. **Túi đồ** [05] và **bản đồ hang** [04]: vẽ tay thay khung code.
+12. **Sổ Nhật ký** (tab Túi đồ [05], Bản đồ hang [04], Huy hiệu [03], Cài đặt [06]): hiện là trang giấy, tab, gáy lò xo, băng dính vẽ bằng code; cần họa sĩ vẽ bìa sổ, trang giấy, bốn tab (có trạng thái đang mở), nút đóng, nút Nhật ký trên màn hình, thẻ vật phẩm, khung ảnh bản đồ.
 13. **Màn hoàn thành Làng Dế** (nhặt đủ 3 món, mở rương) và màn kết thúc truyện.
 
 ### Ưu tiên 3 (sau)

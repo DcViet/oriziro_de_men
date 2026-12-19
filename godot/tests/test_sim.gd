@@ -27,6 +27,7 @@ func _init() -> void:
 	_test_clips()
 	_test_pasture()
 	_test_title()
+	_test_book()
 	_test_duel()
 	_test_road()
 	_test_chase()
@@ -671,6 +672,76 @@ func _test_title() -> void:
 					if not f.has_char(c.unicode_at(0)):
 						miss += "%s:%s " % [fp, c]
 	_check(miss == "", "ba phông của màn mở đầu có đủ chữ tiếng Việt và tiếng Anh (thiếu: %s)" % miss)
+
+
+## Sổ Nhật ký ở làng: bốn tab (bản đồ, túi, huy hiệu, cài đặt), trượt vào, chuyển tab, nhớ tab, chữ đủ dấu.
+func _test_book() -> void:
+	var v := VillageSim.new()
+	_check(not v.book_open() and v.book_t == 0.0, "sổ chưa mở lúc đầu")
+	v.press("map")
+	_check(v.mode == "map" and v.book_open() and not v.book_ready(), "bấm bản đồ thì sổ mở ở tab Bản đồ, chưa trượt xong")
+	v.step(0.1, {})
+	_check(not v.book_ready() and v.book_eased() > 0.0 and v.book_eased() < 1.0, "sổ đang trượt vào")
+	v.step(VillageSim.BOOK_TIME, {})
+	_check(v.book_ready() and is_equal_approx(v.book_eased(), 1.0), "trượt xong thì nhận chạm")
+	v.press("bag")
+	_check(v.mode == "bag" and v.last_tab == "bag" and v.book_ready(), "bấm tab Túi thì đổi tab, sổ không trượt lại")
+	v.press("badges")
+	_check(v.mode == "badges" and v.last_tab == "badges", "bấm tab Huy hiệu")
+	v.press("settings")
+	_check(v.mode == "pause" and v.last_tab == "badges", "tab Cài đặt không làm mất tab đã nhớ")
+	v.press("settings")
+	_check(v.mode == "pause", "bấm lại tab đang mở thì giữ nguyên")
+	v.press("check")
+	_check(v.mode == "" and not v.book_open(), "Tiếp tục thì gập sổ")
+	v.step(0.1, {})
+	_check(v.book_t == 0.0, "đóng sổ thì về 0")
+	v.press("book")
+	_check(v.mode == "badges", "nút Nhật ký mở lại tab đã xem gần nhất")
+	v.press("badges")
+	_check(v.mode == "", "bấm đúng phím của tab đang mở thì đóng (H)")
+	v.press("pause")
+	_check(v.mode == "pause" and v.last_tab == "badges", "nút tạm nghỉ mở sổ ở tab Cài đặt")
+	v.press("pause")
+	_check(v.mode == "", "bấm tạm nghỉ lần nữa thì đóng")
+	v.press("map")
+	var seen := []
+	for i in 4:
+		v.flip_tab(1)
+		seen.append(v.mode)
+	_check(seen == ["bag", "badges", "pause", "map"], "lật tab theo vòng: %s" % str(seen))
+	v.flip_tab(-1)
+	_check(v.mode == "pause", "lật lùi từ Bản đồ về Cài đặt")
+	var w := VillageSim.new()
+	w.mode = "win"
+	w.flip_tab(1)
+	_check(w.mode == "win" and not w.book_open(), "bảng mở rương không phải một tab của sổ")
+	w.step(0.5, {})
+	_check(w.book_t == 0.0, "bảng mở rương không chạy hoạt ảnh sổ")
+	# Chọn phòng trên bản đồ trong sổ: đi tới phòng và đóng sổ.
+	var m := VillageSim.new()
+	m.press("map")
+	m.press("go-banyan")
+	_check(m.room == "banyan" and m.mode == "", "chọn Gốc Đa trên bản đồ thì đến đó")
+	# Chữ trên sổ dùng Patrick Hand và Bangers: đủ dấu.
+	var miss := ""
+	var keys: Array = ["b_map", "v_bag", "h_badges", "t_settings", "h_badge_hint", "v_pick", "v_adventure", "v_items", "v_bag_done", "v_bag_todo", "v_sound_on", "v_sound_off", "h_home", "resume", "h_pasture", "t_diary"]
+	for k in Lang.TEXT:
+		if String(k).begins_with("room_") or String(k).begins_with("item_") or String(k).begins_with("ch") and String(k).ends_with("_name"):
+			keys.append(k)
+	for fp in ["PatrickHand-Regular", "Bangers-Regular"]:
+		var f: FontFile = load("res://ui/%s.ttf" % fp)
+		for key in keys:
+			_check(Lang.TEXT.has(key), "có chữ " + String(key))
+			for lang_i in Lang.CODES.size():
+				for c in String(Lang.TEXT[key][lang_i]):
+					if not f.has_char(c.unicode_at(0)):
+						miss += "%s:%s " % [fp, c]
+	for lang_i in Lang.CODES.size():
+		for c in String(Lang.NAMES[lang_i]):
+			if not (load("res://ui/PatrickHand-Regular.ttf") as FontFile).has_char(c.unicode_at(0)):
+				miss += "tên ngôn ngữ:%s " % c
+	_check(miss == "", "phông của sổ Nhật ký có đủ chữ tiếng Việt và tiếng Anh (thiếu: %s)" % miss)
 
 
 func _test_pasture() -> void:

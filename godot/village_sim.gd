@@ -83,8 +83,15 @@ var anim: Dictionary
 var room := ""
 var x := 354.0
 var dir := "right"
-## "" (đang đi), "map", "bag", "badges", "pause", "win".
+## "" (đang đi), "map", "bag", "badges", "pause", "win". Bốn mục đầu là bốn tab của cuốn sổ Nhật ký
+## ("pause" là tab Cài đặt); "win" là bảng mở rương.
 var mode := ""
+## Sổ Nhật ký trượt vào từ phải: 0 (đóng) đến 1 (mở xong). Chạy cả khi làng đang tạm dừng.
+var book_t := 0.0
+const BOOK_TIME := 0.28
+const BOOK_MODES := ["map", "bag", "badges", "pause"]
+## Tab đã xem gần nhất (không tính Cài đặt); nút Nhật ký trên màn hình mở lại đúng tab này.
+var last_tab := "map"
 var bag := {}
 var won := false
 ## Kho cỏ, sương và XP ở hang; số sao từng chương (để vẽ huy hiệu).
@@ -206,6 +213,8 @@ func _use_spot(spot: String) -> void:
 			tell("v_lack_road", [HomeSim.ROAD_COST[0], HomeSim.ROAD_COST[1]])
 	elif spot == "read":
 		mode = "badges"
+		last_tab = "badges"
+		book_t = 0.0
 		events.append("click")
 	_pull_home()
 
@@ -284,13 +293,27 @@ func press(k: String) -> void:
 			won = false
 			bag.clear()
 			enter(String(cfg["start"]))
+		elif k in BOOK_MODES and mode in BOOK_MODES and k != mode and k != "pause":
+			# Chuyển tab trong sổ Nhật ký.
+			mode = k
+			last_tab = k
+			events.append("click")
+		elif k == "settings" and mode in BOOK_MODES:
+			if mode != "pause":
+				mode = "pause"
+				events.append("click")
 		elif k in ["close", "check", "pause", mode]:
 			mode = ""
 		return
 	if climb != 0:
 		return
+	if k == "book":
+		k = last_tab
 	if k in ["map", "pause", "bag", "badges"]:
 		mode = k
+		if k != "pause":
+			last_tab = k
+		book_t = 0.0
 		events.append("click")
 		return
 	if action != "" or home.busy != "":
@@ -306,6 +329,32 @@ func press(k: String) -> void:
 
 func is_modal() -> bool:
 	return mode != ""
+
+
+## Sổ Nhật ký đang mở (một trong bốn tab).
+func book_open() -> bool:
+	return mode in BOOK_MODES
+
+
+## Độ trượt của sổ đã làm mượt (0 đến 1).
+func book_eased() -> float:
+	return smoothstep(0.0, 1.0, book_t)
+
+
+## Lật sang tab kế (d = 1) hoặc trước (d = -1) khi sổ đang mở.
+func flip_tab(d: int) -> void:
+	var i := BOOK_MODES.find(mode)
+	if i < 0:
+		return
+	mode = BOOK_MODES[posmod(i + d, BOOK_MODES.size())]
+	if mode != "pause":
+		last_tab = mode
+	events.append("click")
+
+
+## Sổ đã trượt xong, nhận chạm được.
+func book_ready() -> bool:
+	return book_open() and book_t >= 1.0
 
 
 func anim_len(id: String) -> float:
@@ -340,6 +389,7 @@ static func frame_in(a: Dictionary, ms: float) -> int:
 func step(dt: float, held: Dictionary) -> void:
 	events.clear()
 	var ms := dt * 1000.0
+	book_t = minf(book_t + dt / BOOK_TIME, 1.0) if mode in BOOK_MODES else 0.0
 	if mode != "":
 		return
 	now += ms

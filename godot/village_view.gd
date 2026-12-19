@@ -292,16 +292,14 @@ static func _home_effects(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 
 static func _hud(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hits: Array) -> void:
 	var h := s.home
-	# Hàng trên giữ đúng bố cục bộ asset: vật phẩm, tên phòng, bản đồ, túi, tạm nghỉ.
+	# Hàng trên: vật phẩm, tên phòng, sổ Nhật ký, tạm nghỉ.
 	_box(ci, Rect2(22, 22, 259, 66), 32, NAVY)
 	_pic(ci, "props/clover.png", Vector2(61, 55), 69.0)
 	_text(ci, font, Lang.tf("v_items", [s.collected(), VillageSim.NEED]), Vector2(177, 56), 23)
 	_box(ci, Rect2(493, 22, 294, 59), 29, NAVY)
 	_text(ci, font, Lang.t("room_%s" % s.room), Vector2(640, 53), 29)
-	ico(ci, "medal", Vector2(886, 59), 84.0)
-	hits.append({"rect": Rect2(842, 12, 88, 96), "id": "badges"})
-	_button(ci, hits, held, "map", Vector2(1008, 59), 109.0)
-	_button(ci, hits, held, "bag", Vector2(1111, 59), 109.0)
+	# Bản đồ, túi, huy hiệu gộp vào một cuốn sổ Nhật ký; nút này mở lại đúng tab đã xem gần nhất.
+	DiaryView.row(ci, hits, false, "book", Rect2(1004, 26, 162, 66), Lang.t("t_diary"), true, "", 34)
 	_button(ci, hits, held, "pause", Vector2(1214, 59), 109.0)
 	# Hàng phụ (thêm từ mẫu giao diện): cấp, kho cỏ, kho sương, ghi "có / sức chứa".
 	var cap := float(h.cap())
@@ -346,87 +344,152 @@ static func _hud(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hi
 		hits.append({"rect": Rect2(314, 524, 652, 50), "id": "hand"})
 
 
-static func _badges(ci: CanvasItem, font: Font, s: VillageSim, hits: Array) -> void:
-	_box(ci, Rect2(160, 110, 960, 480), 32, NAVY)
-	_text(ci, font, Lang.t("h_badges"), Vector2(640, 168), 40)
-	var tints := [Color(0.34, 0.32, 0.3, 0.6), Color("d29a6a"), Color("b4c0da"), Color.WHITE]
-	var n := Chapters.count()
-	for i in n:
-		var cx := 640.0 + (float(i) - float(n - 1) * 0.5) * 180.0
-		var st := s.stars[i] if i < s.stars.size() else 0
-		ico(ci, "medal", Vector2(cx, 290), 150.0, tints[clampi(st, 0, 3)])
-		var nm := Lang.t("ch%d_name" % (i + 1))
-		ci.draw_multiline_string(font, Vector2(cx - 80.0, 392.0), nm, HORIZONTAL_ALIGNMENT_CENTER, 160.0, 20, 2, Color("fff1ca") if st > 0 else Color("fff1ca99"))
-		for k in 3:
-			Art.star(ci, Vector2(cx + (k - 1) * 30.0, 462), 12.0, Color("f7d24a") if k < st else Color(1, 1, 1, 0.18))
-	_text(ci, font, Lang.t("h_badge_hint"), Vector2(640, 546), 20, Color("fff1ca"))
-
-
 ## Chấm Bãi Cỏ Sương trên bản đồ (giữa Đồi cỏ ở (672, 138) và Gốc Đa ở (1150, 170)).
 const PASTURE_PIN := Vector2(910.0, 158.0)
+## Bề ngang sổ Nhật ký khi mở xong; sổ trượt vào từ mép phải.
+const BOOK_W := 1000.0
+## Bản đồ trong sổ vẽ ở 880 x 495 (cùng tỉ lệ 16:9 với ảnh làng).
+const MAP_SIZE := Vector2(880.0, 495.0)
 
 
+## Sổ Nhật ký của Dế Mèn: bốn tab (Bản đồ, Túi đồ, Huy hiệu, Cài đặt) trên một trang giấy trượt từ phải.
+## Hình giấy, tab là hình tạm vẽ bằng code (xem DiaryView) đến khi họa sĩ giao bộ giao diện nhật ký.
+static func _book(ci: CanvasItem, s: VillageSim, held: Dictionary, hits: Array, sound_on: bool) -> void:
+	var e := s.book_eased()
+	ci.draw_rect(Rect2(0, 0, W, H), Color(0.08, 0.09, 0.16, 0.66 * e))
+	var x := W - BOOK_W * e
+	# Chỉ nhận chạm khi sổ đã trượt xong; chạm vào phần làng còn thấy thì gập sổ lại.
+	var live: Array = []
+	if s.book_ready():
+		live = hits
+		hits.append({"rect": Rect2(0, 0, W - BOOK_W, H), "id": "close"})
+	DiaryView.paper(ci, x, BOOK_W)
+	ci.draw_line(Vector2(x + 34.0, 77.0), Vector2(W, 77.0), Color("8a5a24"), 3.0)
+	var tabs := [["map", "b_map"], ["bag", "v_bag"], ["badges", "h_badges"], ["settings", "t_settings"]]
+	for i in tabs.size():
+		var id: String = tabs[i][0]
+		var active: bool = s.mode == ("pause" if id == "settings" else id)
+		DiaryView.tab(ci, live, false, id, Rect2(x + 52.0 + i * 198.0, 16.0, 190.0, 56.0), Lang.t(tabs[i][1]), active)
+	DiaryView.close_x(ci, live, held.get("close", false), Vector2(x + BOOK_W - 52.0, 46.0))
+	match s.mode:
+		"map":
+			_book_map(ci, s, live, x)
+		"bag":
+			_book_bag(ci, s, x)
+		"badges":
+			_book_badges(ci, s, x)
+		"pause":
+			_book_settings(ci, live, held, x, sound_on)
+
+
+## Chấm địa điểm trên bản đồ: nhãn giấy, cam nếu đang ở đó, xanh nếu đã xong.
+static func _book_pin(ci: CanvasItem, hits: Array, c: Vector2, label: String, here: bool, done: bool, id: String) -> void:
+	var w := maxf(118.0, DiaryView.hand.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x + 38.0 + (22.0 if done else 0.0))
+	var r := Rect2(c.x - w * 0.5, c.y - 19.0, w, 38.0)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = DiaryView.ORANGE if here else (Color("cfe3a8") if done else Color("f7e9c6"))
+	sb.border_color = Color("6e2a0e") if here else Color("8a5a24")
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(19)
+	sb.shadow_color = Color(0.2, 0.1, 0.02, 0.4)
+	sb.shadow_size = 4
+	sb.shadow_offset = Vector2(0, 2)
+	ci.draw_style_box(sb, r)
+	var tx := c.x + (10.0 if done else 0.0)
+	DiaryView.ink(ci, label, Vector2(tx, c.y), 23, Color("fff1ca") if here else DiaryView.INK)
+	if done:
+		var t := Vector2(r.position.x + 20.0, c.y)
+		ci.draw_polyline(PackedVector2Array([t + Vector2(-6, 0), t + Vector2(-2, 5), t + Vector2(7, -6)]), Color("3f7a22") if not here else Color("fff1ca"), 3.5, true)
+	hits.append({"rect": r.grow_individual(4, 5, 4, 5), "id": id})
+
+
+static func _book_map(ci: CanvasItem, s: VillageSim, hits: Array, x: float) -> void:
+	var img := Rect2(Vector2(x + 64.0, 100.0), MAP_SIZE)
+	ci.draw_rect(Rect2(img.position - Vector2(7, 7), img.size + Vector2(20, 22)), Color(0.2, 0.1, 0.02, 0.28))
+	ci.draw_rect(img.grow(10.0), Color("fffaf0"))
+	ci.draw_texture_rect(tex("bg/village.webp"), img, false)
+	# hai miếng băng dính ở góc trên
+	ci.draw_colored_polygon(PackedVector2Array([img.position + Vector2(-34, 6), img.position + Vector2(40, -20), img.position + Vector2(56, -2), img.position + Vector2(-18, 24)]), Color(0.55, 0.78, 0.62, 0.7))
+	var tr := Vector2(img.end.x, img.position.y)
+	ci.draw_colored_polygon(PackedVector2Array([tr + Vector2(-56, -2), tr + Vector2(-40, -20), tr + Vector2(34, 6), tr + Vector2(18, 24)]), Color(0.95, 0.76, 0.55, 0.72))
+	var k := MAP_SIZE.x / W
+	for id in s.rooms():
+		var room: Dictionary = s.rooms()[id]
+		if not room.has("pin"):
+			continue
+		var pin: Array = room["pin"]
+		var c := img.position + Vector2(float(pin[0]), float(pin[1])) * k
+		var done: bool = s.bag.has(room["item"]) or (id == "cellar" and s.won)
+		_book_pin(ci, hits, c, Lang.t("room_%s" % id), id == s.room, done, "go-" + id)
+	# Bãi Cỏ Sương: màn riêng trên đường mòn giữa Đồi cỏ và Gốc Đa, nên chấm nằm giữa hai chấm đó.
+	_book_pin(ci, hits, img.position + PASTURE_PIN * k, Lang.t("h_pasture"), false, false, "go-pasture")
+	DiaryView.ink_left(ci, Lang.t("v_pick"), Vector2(x + 64.0, 652.0), 30)
+	DiaryView.row(ci, hits, false, "adventure", Rect2(x + BOOK_W - 36.0 - 340.0, 618.0, 340.0, 68.0), Lang.t("v_adventure"), true, "", 34)
+
+
+static func _book_bag(ci: CanvasItem, s: VillageSim, x: float) -> void:
+	var mid := x + 64.0 + (BOOK_W - 100.0) * 0.5
+	var j := 0
+	for id in s.rooms():
+		var room: Dictionary = s.rooms()[id]
+		if room["item"] == "chest" or room["item"] == "":
+			continue
+		var u := mid + (j - 1) * 250.0
+		j += 1
+		var have: bool = s.bag.has(room["item"])
+		var r := Rect2(u - 105.0, 130.0, 210.0, 270.0)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color("fffaf0") if have else Color("efe0b6")
+		sb.border_color = Color("8a5a24")
+		sb.set_border_width_all(3)
+		sb.set_corner_radius_all(14)
+		sb.shadow_color = Color(0.2, 0.1, 0.02, 0.3)
+		sb.shadow_size = 6
+		sb.shadow_offset = Vector2(0, 4)
+		ci.draw_style_box(sb, r)
+		_pic(ci, "props/%s.png" % room["item"], Vector2(u, 245.0), 150.0, 1.0 if have else 0.25)
+		DiaryView.ink(ci, Lang.t("item_%s" % room["item"]), Vector2(u, 360.0), 32, DiaryView.INK if have else Color("4a2f1799"))
+		if have:
+			var t := Vector2(r.end.x - 28.0, r.position.y + 28.0)
+			ci.draw_polyline(PackedVector2Array([t + Vector2(-9, 0), t + Vector2(-3, 7), t + Vector2(10, -8)]), Color("3f7a22"), 4.5, true)
+	var done := s.collected() >= VillageSim.NEED
+	DiaryView.ink(ci, Lang.tf("v_items", [s.collected(), VillageSim.NEED]), Vector2(mid, 470.0), 40, DiaryView.ORANGE, DiaryView.head)
+	DiaryView.ink(ci, Lang.t("v_bag_done" if done else "v_bag_todo"), Vector2(mid, 540.0), 32)
+
+
+static func _book_badges(ci: CanvasItem, s: VillageSim, x: float) -> void:
+	var tints := [Color(0.34, 0.32, 0.3, 0.6), Color("d29a6a"), Color("b4c0da"), Color.WHITE]
+	var n := Chapters.count()
+	var step := minf(104.0, 470.0 / float(n))
+	for i in n:
+		var cy := 144.0 + step * 0.5 + i * step
+		var st := s.stars[i] if i < s.stars.size() else 0
+		ico(ci, "medal", Vector2(x + 112.0, cy), 76.0, tints[clampi(st, 0, 3)])
+		DiaryView.ink_left(ci, Lang.t("ch%d_name" % (i + 1)), Vector2(x + 180.0, cy), 36, DiaryView.INK if st > 0 else Color("4a2f1799"))
+		for k in 3:
+			Art.star(ci, Vector2(x + BOOK_W - 190.0 + k * 52.0, cy), 19.0, Color("e0a416") if k < st else Color(0.4, 0.28, 0.12, 0.2))
+	DiaryView.ink(ci, Lang.t("h_badge_hint"), Vector2(x + 64.0 + (BOOK_W - 100.0) * 0.5, 664.0), 28, Color("6e4a22"))
+
+
+static func _book_settings(ci: CanvasItem, hits: Array, held: Dictionary, x: float, sound_on: bool) -> void:
+	var cx := x + 64.0 + (BOOK_W - 100.0) * 0.5 - 220.0
+	DiaryView.row(ci, hits, held.get("sound", false), "sound", Rect2(cx, 150.0, 440.0, 84.0), Lang.t("v_sound_on" if sound_on else "v_sound_off"), false)
+	DiaryView.row(ci, hits, held.get("lang", false), "lang", Rect2(cx, 256.0, 440.0, 84.0), Lang.NAMES[Lang.current], false)
+	DiaryView.row(ci, hits, held.get("home", false), "home", Rect2(cx, 362.0, 440.0, 84.0), Lang.t("h_home"), false)
+	DiaryView.row(ci, hits, held.get("check", false), "check", Rect2(cx, 520.0, 440.0, 88.0), Lang.t("resume"), true)
+
+
+## Bảng mở rương (kết thúc phần nhặt đồ ở làng).
 static func _modal(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hits: Array, sound_on: bool) -> void:
-	ci.draw_rect(Rect2(0, 0, W, H), Color("141528ad"))
-	if s.mode == "badges":
-		_badges(ci, font, s, hits)
-		_button(ci, hits, held, "close", Vector2(1218, 58), 110.0)
+	if s.book_open():
+		_book(ci, s, held, hits, sound_on)
 		return
-	if s.mode == "map":
-		ci.draw_texture_rect(tex("bg/village.webp"), Rect2(0, 0, W, H), false)
-		for id in s.rooms():
-			var room: Dictionary = s.rooms()[id]
-			if not room.has("pin"):
-				continue
-			var pin: Array = room["pin"]
-			var c := Vector2(float(pin[0]), float(pin[1]))
-			var done: bool = s.bag.has(room["item"]) or (id == "cellar" and s.won)
-			_box(ci, Rect2(c.x - 101.0, c.y - 26.0, 202.0, 52.0), 22, Color("993f22") if id == s.room else Color("212237"))
-			_text(ci, font, Lang.t("room_%s" % id) + ("  ✓" if done else ""), c, 23)
-			hits.append({"rect": Rect2(c.x - 104.0, c.y - 33.0, 208.0, 66.0), "id": "go-" + id})
-		# Bãi Cỏ Sương: màn riêng trên đường mòn giữa Đồi cỏ và Gốc Đa, nên chấm nằm giữa hai chấm đó.
-		_box(ci, Rect2(PASTURE_PIN.x - 101.0, PASTURE_PIN.y - 26.0, 202.0, 52.0), 22, Color("212237"))
-		_text(ci, font, Lang.t("h_pasture"), PASTURE_PIN, 23)
-		hits.append({"rect": Rect2(PASTURE_PIN.x - 104.0, PASTURE_PIN.y - 33.0, 208.0, 66.0), "id": "go-pasture"})
-		_box(ci, Rect2(426, 16, 428, 52), 26, Color("202335f5"))
-		_text(ci, font, Lang.t("v_pick"), Vector2(640, 43), 25)
-		var b := Rect2(900, 648, 344, 56)
-		_box(ci, b, 28, Color("8e3d24"))
-		_text(ci, font, Lang.t("v_adventure"), b.get_center(), 26)
-		hits.append({"rect": b, "id": "adventure"})
-	else:
-		_box(ci, Rect2(270, 144, 740, 432), 32, Color("202335f5"))
-		var titles := {"pause": "v_paused", "bag": "v_bag", "win": "v_win"}
-		_text(ci, font, Lang.t(titles[s.mode]), Vector2(640, 212), 42)
-		if s.mode == "pause":
-			for k in 2:
-				var bx := Rect2(448.0 + k * 208.0, 244.0, 176.0, 52.0)
-				_box(ci, bx, 26, Color("212237"))
-				_text(ci, font, Lang.CODES[Lang.current].to_upper() if k == 0 else Lang.t("v_sound_on" if sound_on else "v_sound_off"), bx.get_center(), 23)
-				hits.append({"rect": bx, "id": "lang" if k == 0 else "sound"})
-		if s.mode == "pause":
-			var hb := Rect2(488, 330, 304, 60)
-			_box(ci, hb, 30, Color("212237"))
-			_text(ci, font, Lang.t("h_home"), hb.get_center(), 26)
-			hits.append({"rect": hb, "id": "home"})
-		if s.mode == "bag":
-			var j := 0
-			for id in s.rooms():
-				var room: Dictionary = s.rooms()[id]
-				if room["item"] == "chest" or room["item"] == "":
-					continue
-				var u := 440.0 + j * 200.0
-				j += 1
-				_box(ci, Rect2(u - 66.0, 260.0, 132.0, 132.0), 18, Color("ffe6b8"))
-				_pic(ci, "props/%s.png" % room["item"], Vector2(u, 326), 126.0, 1.0 if s.bag.has(room["item"]) else 0.23)
-				_text(ci, font, Lang.t("item_%s" % room["item"]), Vector2(u, 427), 23)
-			_text(ci, font, Lang.t("v_bag_done" if s.collected() >= VillageSim.NEED else "v_bag_todo"), Vector2(640, 508), 25)
-		else:
-			var big := s.mode == "win"
-			if s.mode != "pause":
-				_pic(ci, "props/lamp.png" if big else "props/clover.png", Vector2(640, 332), 162.0)
-			var b := Rect2(488, 447, 304, 72)
-			_box(ci, b, 30, Color("8e3d24"))
-			_text(ci, font, Lang.t("v_again" if s.mode == "win" else "resume"), b.get_center(), 30)
-			hits.append({"rect": b, "id": "restart" if s.mode == "win" else "check"})
+	ci.draw_rect(Rect2(0, 0, W, H), Color("141528ad"))
+	_box(ci, Rect2(270, 144, 740, 432), 32, Color("202335f5"))
+	_text(ci, font, Lang.t("v_win"), Vector2(640, 212), 42)
+	_pic(ci, "props/lamp.png", Vector2(640, 332), 162.0)
+	var b := Rect2(488, 447, 304, 72)
+	_box(ci, b, 30, Color("8e3d24"))
+	_text(ci, font, Lang.t("v_again"), b.get_center(), 30)
+	hits.append({"rect": b, "id": "restart"})
 	_button(ci, hits, held, "close", Vector2(1218, 58), 110.0)

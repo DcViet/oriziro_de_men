@@ -162,6 +162,7 @@ const TEXT := {
 	"t_start": ["Bắt đầu", "Start"],
 	"t_continue": ["Tiếp tục", "Continue"],
 	"t_diary": ["Nhật ký", "Diary"],
+	"b_map": ["Bản đồ", "Map"],
 	"t_diary_title": ["Nhật ký của Mèn", "Mèn's diary"],
 	"t_settings": ["Cài đặt", "Settings"],
 	"t_back": ["Quay lại", "Back"],
