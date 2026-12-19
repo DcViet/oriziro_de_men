@@ -46,32 +46,32 @@ func _process(delta: float) -> bool:
 				v.mode = ""
 				_go(1)
 		1:
-			_shot("01_doi_co")
+			_shot("06_lang_doi_co")
 			v.x = v.spot_x("duel0")
 			_go(2, 0.5)
 		2:
-			_shot("02_hai_co")
+			_shot("07_lang_hai_co")
 			v.mode = "badges"
 			_go(3)
 		3:
-			_shot("03_huy_hieu")
+			_shot("09_nhat_ky_huy_hieu")
 			v.mode = "map"
 			_go(4)
 		4:
-			_shot("04_ban_do_lang")
+			_shot("08_nhat_ky_ban_do")
 			v.mode = "bag"
 			_go(5)
 		5:
-			_shot("05_tui_do")
+			_shot("10_nhat_ky_tui_do")
 			v.mode = "pause"
 			_go(6)
 		6:
-			_shot("06_tam_nghi_lang")
+			_shot("11_nhat_ky_cai_dat")
 			v.mode = ""
 			v.enter("music", 600.0)
 			_go(7)
 		7:
-			_shot("07_phong_nhac")
+			_shot("12_phong_nhac")
 			main.duel.won.assign([true, false, false, false])
 			main.screen = main.Scr.DUEL
 			d.level = v.home.level()
@@ -79,41 +79,41 @@ func _process(delta: float) -> bool:
 			d.press("pick")
 			_go(8)
 		8:
-			_shot("08_dau_chon_doi_thu")
+			_shot("13_dau_chon_doi_thu")
 			d.press("r1")
 			d.press("start")
 			d.foe = d.pos + Vector2(130, 0)
 			d.delay = 0.0
 			_go(9, 0.3)
 		9:
-			_shot("09_dau_tran")
+			_shot("14_dau_tran")
 			d.ehp = 1
 			d.press("punch")
 			_go(10, 1.2)
 		10:
-			_shot("10_dau_ket_qua")
+			_shot("15_dau_ket_qua")
 			main.screen = main.Scr.MAP
 			_go(11)
 		11:
-			_shot("11_ban_do_chuong")
+			_shot("16_ban_do_chuong")
 			main._on_key(KEY_F2)
 			_go(12, 0.3)
 		12:
-			_shot("12_gioi_thieu_chuong")
+			_shot("17_gioi_thieu_chuong")
 			main._on_key(KEY_SPACE)
 			_go(13, 2.0)
 		13:
-			_shot("13_chay")
+			_shot("18_chay")
 			main.screen = main.Scr.PAUSE
 			_go(14)
 		14:
-			_shot("14_chay_tam_nghi")
+			_shot("19_chay_tam_nghi")
 			main.screen = main.Scr.PLAY
 			main.sim.status = RunSim.Status.WON
 			main._finish_run()
 			main.screen = main.Scr.END
 			_go(15)
 		15:
-			_shot("15_chay_ket_thuc")
+			_shot("20_chay_ket_thuc")
 			quit()
 	return false

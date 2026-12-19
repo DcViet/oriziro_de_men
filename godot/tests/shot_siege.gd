@@ -67,8 +67,7 @@ func _set_up(n: String) -> void:
 		"arrive":
 			_walk(8.0)
 		"plan":
-			c.press("siege")
-			main._chase_events()
+			main._open_siege()
 			s.press("card3")
 		"fight":
 			s.press("spot2")
