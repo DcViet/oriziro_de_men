@@ -19,6 +19,7 @@ func _has_role(role: String) -> bool:
 
 func _initialize() -> void:
 	main = load("res://main.tscn").instantiate()
+	main.skip_title = true
 	root.add_child(main)
 
 

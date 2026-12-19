@@ -26,6 +26,7 @@ func _init() -> void:
 	_test_spots()
 	_test_clips()
 	_test_pasture()
+	_test_title()
 	_test_duel()
 	_test_road()
 	_test_chase()
@@ -625,6 +626,45 @@ func _test_home() -> void:
 
 
 ## Bãi Cỏ Sương (PastureSim): đường mòn, cần điều khiển, cầu, nhặt, kho đầy, lượt mới, lối vào và lối ra.
+func _test_title() -> void:
+	var t := TitleSim.new()
+	t.step(0.1)
+	_check(not t.open and t.slide == 0.0, "mới vào: trang nhật ký chưa mở")
+	t.press("play")
+	_check(t.open and t.events.is_empty(), "chạm lần đầu chỉ mở trang, không vào game")
+	t.step(0.1)
+	t.press("play")
+	_check(not t.ready() and t.events.is_empty(), "trang đang trượt thì chưa nhận chạm mục")
+	t.step(TitleSim.SLIDE_TIME)
+	_check(t.ready() and is_equal_approx(t.eased(), 1.0), "trượt xong thì sẵn sàng")
+	t.press("diary")
+	_check(t.page == "diary", "mở trang Nhật ký")
+	t.press("back")
+	t.press("settings")
+	_check(t.page == "settings", "mở trang Cài đặt")
+	t.press("sound")
+	t.press("lang")
+	_check(t.events == ["sound", "lang"], "bật tắt âm thanh, đổi ngôn ngữ báo cho main")
+	t.events.clear()
+	t.press("back")
+	t.press("play")
+	_check(t.events == ["play"] and t.page == "menu", "Tiếp tục báo 'play'")
+	var u := TitleSim.new()
+	u.step(TitleSim.OPEN_AFTER + 0.05)
+	_check(u.open, "tự mở trang sau một lúc")
+	for id in ["t_start", "t_continue", "t_diary", "t_diary_title", "t_settings", "t_back", "t_tap", "t_quote"]:
+		_check(Lang.TEXT.has(id), "có chữ " + id)
+	var f: FontFile = load("res://ui/PatrickHand-Regular.ttf")
+	var miss := ""
+	for key in Lang.TEXT:
+		if not String(key).begins_with("t_"):
+			continue
+		for c in String(Lang.TEXT[key][0]):
+			if not f.has_char(c.unicode_at(0)):
+				miss += c
+	_check(miss == "", "phông viết tay có đủ chữ tiếng Việt ở màn mở đầu (thiếu: %s)" % miss)
+
+
 func _test_pasture() -> void:
 	var p := PastureSim.new()
 	p.open()

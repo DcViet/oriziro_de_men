@@ -3,7 +3,7 @@ extends Node2D
 ## kết quả. Luật chơi nằm trong sim.gd; vẽ nhân vật, nền và bản đồ ở art.gd và
 ## map_art.gd. File này lo đầu vào (chạm, phím), giao diện và hiệu ứng.
 
-enum Scr { MAP, INTRO, PLAY, PAUSE, END, VILLAGE, DUEL, ROAD, CHASE, SIEGE, ENDING, PASTURE }
+enum Scr { MAP, INTRO, PLAY, PAUSE, END, VILLAGE, DUEL, ROAD, CHASE, SIEGE, ENDING, PASTURE, TITLE }
 
 const FIXED_DT := 1.0 / 120.0
 const END_DELAY := 1.0
@@ -14,6 +14,10 @@ var sfx: Sfx
 var map_layer: Node2D
 
 var screen := Scr.VILLAGE
+## Màn mở đầu (ảnh nền + trang nhật ký trượt từ phải); kiểm thử đặt skip_title để vào thẳng làng.
+var title: TitleSim
+var skip_title := false
+var _thits: Array = []
 var sim: RunSim
 var chapter := 0
 var seed_override := -1
@@ -115,6 +119,10 @@ func _ready() -> void:
 		village.bag[k] = true
 	village.won = save.village_won
 	pasture.home = village.home
+	title = TitleSim.new()
+	title.has_progress = save.xp > 0 or not save.village_bag.is_empty() or save.stars.any(func(n): return n > 0)
+	if not skip_title and screen == Scr.VILLAGE:
+		screen = Scr.TITLE
 	_layout()
 
 
@@ -167,6 +175,9 @@ func _process(delta: float) -> void:
 	match screen:
 		Scr.MAP:
 			_update_travel(delta)
+		Scr.TITLE:
+			title.step(minf(delta, 0.06))
+			_title_events()
 		Scr.VILLAGE:
 			_update_village(delta)
 		Scr.DUEL:
@@ -787,6 +798,35 @@ func _village_events() -> void:
 		save.save()
 
 
+## Chạm ở màn mở đầu: tìm mục trên trang nhật ký, chạm chỗ khác thì mở trang.
+func _title_press(pos: Vector2) -> void:
+	var f := VillageView.fit(Vector2(W, H))
+	var p := (pos - (f[1] as Vector2)) / float(f[0])
+	var id := "tap"
+	for i in range(_thits.size() - 1, -1, -1):
+		if (_thits[i]["rect"] as Rect2).has_point(p):
+			id = _thits[i]["id"]
+			break
+	if id != "tap":
+		sfx.play("click")
+	title.press(id)
+	_title_events()
+
+
+func _title_events() -> void:
+	for e in title.events:
+		match e:
+			"play":
+				_transition(_leave_title)
+			"lang", "sound":
+				_on_button(e)
+	title.events.clear()
+
+
+func _leave_title() -> void:
+	screen = Scr.VILLAGE
+
+
 ## Chạm ở Làng Dế: đổi sang hệ 1280 x 720 rồi tìm nút.
 func _village_press(index: int, pos: Vector2) -> void:
 	var f := VillageView.fit(Vector2(W, H))
@@ -1053,6 +1093,13 @@ func _on_key(code: Key) -> void:
 			_siege_key(code)
 		Scr.ENDING:
 			_ending_key(code)
+		Scr.TITLE:
+			match code:
+				KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
+					title.press("play" if title.open and title.page == "menu" else "tap")
+				KEY_ESCAPE, KEY_BACKSPACE:
+					title.press("back")
+			_title_events()
 		Scr.VILLAGE:
 			var k := ""
 			match code:
@@ -1138,6 +1185,8 @@ func _on_press(index: int, pos: Vector2) -> void:
 				else:
 					_touches[index] = "jump"
 					_jump_flag = true
+		Scr.TITLE:
+			_title_press(pos)
 		Scr.VILLAGE:
 			_village_press(index, pos)
 		Scr.DUEL:
@@ -1231,6 +1280,14 @@ func _choose_chapter(i: int) -> void:
 func _draw() -> void:
 	_buttons.clear()
 	match screen:
+		Scr.TITLE:
+			var tf := VillageView.fit(Vector2(W, H))
+			draw_rect(Rect2(0, 0, W, H), Color.BLACK)
+			draw_set_transform(tf[1], 0.0, Vector2(tf[0], tf[0]))
+			_thits.clear()
+			TitleView.draw(self, font, title, {}, _thits, save.sound, save.stars)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			_draw_letterbox(tf)
 		Scr.VILLAGE:
 			var f := VillageView.fit(Vector2(W, H))
 			draw_rect(Rect2(0, 0, W, H), Color.BLACK)

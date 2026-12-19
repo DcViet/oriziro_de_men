@@ -17,6 +17,7 @@ func _initialize() -> void:
 	if args.size() > 1:
 		kind = int(args[1])
 	main = load("res://main.tscn").instantiate()
+	main.skip_title = true
 	root.add_child(main)
 
 

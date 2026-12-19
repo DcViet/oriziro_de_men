@@ -19,6 +19,7 @@ var _ledge := -1
 
 func _initialize() -> void:
 	main = load("res://main.tscn").instantiate()
+	main.skip_title = true
 	root.add_child(main)
 
 
