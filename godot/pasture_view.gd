@@ -22,8 +22,21 @@ static func tex(file: String) -> Texture2D:
 	return _cache[file]
 
 
+## Hình cỏ, sương dùng bộ icon cũ (art/ui): bản của kit Bãi Cỏ Sương vẽ lệch phong cách nên không dùng.
+## Ngoài bảng số liệu: cỏ non và giọt sương; trên mặt đất: bụi cỏ và lá đọng sương (như Đồi cỏ trước đây).
 static func kind_icon(k: int) -> Texture2D:
-	return tex("dew.png" if k == 1 else "sprout.png")
+	return ui("drop" if k == 1 else "grass")
+
+
+static func ground_pic(k: int) -> Texture2D:
+	return ui("leaf" if k == 1 else "grass")
+
+
+static func ui(name: String) -> Texture2D:
+	var key := "ui/" + name
+	if not _cache.has(key):
+		_cache[key] = load("res://art/ui/%s.png" % name)
+	return _cache[key]
 
 
 static func draw(ci: CanvasItem, font: Font, s: PastureSim, hits: Array, xform: Transform2D) -> void:
@@ -53,6 +66,13 @@ static func draw(ci: CanvasItem, font: Font, s: PastureSim, hits: Array, xform: 
 	_hud(ci, font, s, hits)
 	if s.done:
 		_done(ci, font, s, hits)
+
+
+## Vẽ hình vừa trong ô vuông cạnh d, tâm c (giữ tỉ lệ).
+static func _icon(ci: CanvasItem, t: Texture2D, c: Vector2, d: float, col: Color = Color.WHITE) -> void:
+	var k := d / float(maxi(t.get_width(), t.get_height()))
+	var sz := Vector2(t.get_width(), t.get_height()) * k
+	ci.draw_texture_rect(t, Rect2(c - sz * 0.5, sz), false, col)
 
 
 static func _shine(ci: CanvasItem, x: float, y: float, r: float) -> void:
@@ -89,8 +109,8 @@ static func _item(ci: CanvasItem, s: PastureSim, i: int) -> void:
 	var x := float(site[1])
 	var y := float(site[2])
 	var sc := 0.81 + y * 0.00054
-	var w := (53.0 if k == 1 else 64.0) * sc
-	var t := kind_icon(k)
+	var w := (84.0 if k == 1 else 82.0) * sc
+	var t := ground_pic(k)
 	var h := w * float(t.get_height()) / float(t.get_width())
 	DuelView._ellipse(ci, x, y, w * 0.43, 8.0, Color("49381650"))
 	DuelView._set_local(ci, Transform2D(0.042 * sin(s.age * 2.0 + float(i)), Vector2.ONE, 0.0, Vector2(x, y + 1.0)))
@@ -119,8 +139,7 @@ static func _pop(ci: CanvasItem, font: Font, s: PastureSim, z: Dictionary) -> vo
 	var top := y - 66.0 - f * 70.0
 	var al := 1.0 - f * f
 	DuelView._rect(ci, x, top, 90, 42, 20, Color(DuelView.NAVY, al), Color(DuelView.GOLD, al))
-	var t := kind_icon(int(z["k"]))
-	ci.draw_texture_rect(t, Rect2(x - 19.0 - 16.0, top - 16.0, 32.0, 32.0 * float(t.get_height()) / float(t.get_width())), false, Color(1, 1, 1, al))
+	_icon(ci, kind_icon(int(z["k"])), Vector2(x - 19.0, top), 34.0, Color(1, 1, 1, al))
 	DuelView._text(ci, font, "+1", x + 17.0, top, 21, Color(DuelView.GOLD, al))
 
 
@@ -130,8 +149,7 @@ static func _hud(ci: CanvasItem, font: Font, s: PastureSim, hits: Array) -> void
 	for k in 2:
 		var x := 455.0 + 218.0 * float(k)
 		DuelView._rect(ci, x, 48, 207, 60, 28)
-		var t := kind_icon(k)
-		ci.draw_texture_rect(t, Rect2(x - 71.0 - 21.0, 48.0 - 21.0, 42.0, 42.0 * float(t.get_height()) / float(t.get_width())), false)
+		_icon(ci, kind_icon(k), Vector2(x - 71.0, 48.0), 44.0)
 		DuelView._text(ci, font, Lang.t("pa_dew" if k == 1 else "pa_grass"), x - 14.0, 49, 18)
 		DuelView._text(ci, font, "%d/5" % s.stock(k), x + 62.0, 49, 21, DEW_COL if k == 1 else GRASS_COL)
 	# Kho ở hang: chứa tối đa bấy nhiêu, đầy thì không nhặt thêm.
@@ -150,8 +168,7 @@ static func _done(ci: CanvasItem, font: Font, s: PastureSim, hits: Array) -> voi
 	DuelView._text(ci, font, Lang.t("pa_full"), 640, 249, 38, DuelView.GOLD)
 	for k in 2:
 		var x := 514.0 + 249.0 * float(k)
-		var t := kind_icon(k)
-		ci.draw_texture_rect(t, Rect2(x - 51.0 - 31.0, 321.0 - 31.0, 62.0, 62.0 * float(t.get_height()) / float(t.get_width())), false)
+		_icon(ci, kind_icon(k), Vector2(x - 51.0, 321.0), 66.0)
 		DuelView._text(ci, font, Lang.t("pa_plus_dew" if k == 1 else "pa_plus_grass"), x + 32.0, 325, 21)
 	DuelView._text(ci, font, Lang.tf("pa_total", [s.home.grass, s.home.dew]), 640, 387, 21, DuelView.MINT)
 	DuelView._btn(ci, font, hits, "again", Lang.t("pa_again"), 502, 460, 235)

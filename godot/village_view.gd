@@ -241,11 +241,9 @@ static func _spots(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 			continue
 		match id:
 			"pasture":
-				# Cỏ non và giọt sương của họa sĩ (kit Bãi Cỏ Sương) làm biển chỉ lối sang bãi.
-				var sprout := PastureView.tex("sprout.png")
-				var drop := PastureView.tex("dew.png")
-				ci.draw_texture_rect(sprout, Rect2(sx - 92.0, fl - 118.0, 100.0, 96.0), false)
-				ci.draw_texture_rect(drop, Rect2(sx - 4.0, fl - 108.0, 88.0, 86.0), false)
+				# Bụi cỏ và lá đọng sương (như hai chỗ hái cũ) làm biển chỉ lối sang bãi.
+				ico(ci, "grass", Vector2(sx - 40.0, fl - 40.0), 84.0)
+				ico(ci, "leaf", Vector2(sx + 44.0, fl - 28.0), 100.0)
 			"adventure":
 				_pic(ci, "ui/map.png", Vector2(sx, fl - 62.0), 110.0)
 		if DOOR_TAGS.has(id):
