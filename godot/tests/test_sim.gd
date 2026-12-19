@@ -1254,6 +1254,14 @@ func _test_chase() -> void:
 		if s.mode == "climb":
 			break
 	_check(s.miss == 3 and s.mode == "climb" and s.ground and s.level == 0, "vấp 3 lần thì xuống hang (%s, vấp %d)" % [s.mode, s.miss])
+	# Nhịp chân theo quãng đường đã bước: đi phải hay đi trái đều tăng, không chạy ngược khi quay trái.
+	var o0 := s.odo
+	for i in 20:
+		s.step(1.0 / 60.0, {"left": true})
+	var o1 := s.odo
+	for i in 20:
+		s.step(1.0 / 60.0, {"right": true})
+	_check(o1 > o0 and s.odo > o1, "đi trái hay phải trong hang thì nhịp chân đều tăng (%.0f, %.0f, %.0f)" % [o0, o1, s.odo])
 	var run := _chase_climb(s)
 	_check(s.mode == "sunrise" and s.checkpoint == 12, "leo đủ 12 bậc thì thoát (%s, bậc %d)" % [s.mode, s.level])
 	_check(run["secs"] > 9.0 and run["secs"] < 90.0 and run["caught"] == 0, "người leo giỏi lên được mà không bị tóm (%.0f giây, bị tóm %d, ngã %d)" % [run["secs"], run["caught"], run["falls"]])

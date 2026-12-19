@@ -276,7 +276,7 @@ static func _cave(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hit
 		else:
 			if s.ground:
 				# Hang đi nhanh (392 điểm ảnh mỗi giây): bước đi nhỏ phải đổi chân hơn sáu lần mỗi giây nên trượt; dùng dáng chạy.
-				Clip.draw(ci, tex("sprint.png"), "sprint", Clip.at_phase("sprint", s.x / CAVE_STRIDE), hero, CAVE_RUN_SCALE, s.face < 0)
+				Clip.draw(ci, tex("sprint.png"), "sprint", Clip.at_phase("sprint", s.odo / CAVE_STRIDE), hero, CAVE_RUN_SCALE, s.face < 0)
 			else:
 				_runner(ci, hero, 116.0, "jump", 2 if s.v > 0.0 else 4, s.face)
 	if falling:

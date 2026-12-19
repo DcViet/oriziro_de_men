@@ -65,6 +65,8 @@ var paused := false
 var time := 0.0
 var t := 0.0
 var x := HERO_X
+## Quãng đường chân đã bước (luôn tăng, cả khi đi lùi): nhịp chân tính theo đây, không theo x, nên đi trái chân không chạy ngược.
+var odo := 0.0
 var y := 0.0
 var v := 0.0
 var d := 0.0
@@ -388,7 +390,9 @@ func _climb(dt: float, held: Dictionary) -> void:
 	moving = dir != 0
 	if moving:
 		face = dir
+	var x0 := x
 	x = clampf(x + dir * dt * CLIMB_SPEED, 246.0, 1034.0)
+	odo += absf(x - x0)
 	# Bước hụt khỏi mép bậc thì rơi.
 	if ground and absf(x - ledge_x(level)) > HALF_STEP:
 		ground = false
