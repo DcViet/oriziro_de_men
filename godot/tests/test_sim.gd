@@ -777,6 +777,13 @@ func _test_clips() -> void:
 		_check(Clip.at_phase(id, (n - 0.5) / n) == int(c["seq"][n - 1]), "%s: cuối vòng là ô cuối" % id)
 		_check(Clip.at_time(id, float(n) / float(c["fps"])) == int(c["seq"][0]), "%s: hết một vòng quay lại ô đầu" % id)
 		_check(Clip.at_phase(id, -0.25) >= 0, "%s: pha âm vẫn hợp lệ" % id)
+		# Lật ngang: Godot vẽ từ mép trái position, nên điểm neo sau khi lật vẫn phải rơi đúng chỗ đặt (đi trái không trượt sang phải).
+		var at := Vector2(700.0, 600.0)
+		var fr := Clip.dest_rect(id, at, 0.4, false)
+		var fl := Clip.dest_rect(id, at, 0.4, true)
+		var pvx: float = (c["pivot"] as Vector2).x
+		_check(absf((fr.position.x + pvx * 0.4) - at.x) < 0.001, "%s: không lật, điểm neo đúng chỗ" % id)
+		_check(fl.size.x < 0.0 and absf((fl.position.x + (Clip.CELL - pvx) * 0.4) - at.x) < 0.001 and absf(fl.position.y - fr.position.y) < 0.001, "%s: lật ngang, điểm neo vẫn đúng chỗ" % id)
 	# Chuyển ô mượt: vị trí liên tục, đứng nghỉ chậm hơn nhịp gốc, hoạt ảnh đi báo vị trí lẻ.
 	_check(absf(Clip.pos_time("idle", 1.0, Clip.IDLE_SPEED) - 3.0) < 0.001, "idle chạy nửa nhịp gốc (1 giây = 3 ô)")
 	_check(absf(Clip.pos_time("sprint", 0.0625) - 1.0) < 0.001 and absf(Clip.pos_phase("sprint", 0.5) - 4.0) < 0.001, "pos_time, pos_phase theo ô")

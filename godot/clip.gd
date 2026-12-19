@@ -62,13 +62,21 @@ static func draw_pos(ci: CanvasItem, tex: Texture2D, id: String, pos: float, at:
 	draw(ci, tex, id, int(seq[int(floorf(pos)) % seq.size()]), at, scale, flip, tint)
 
 
+## Hình chữ nhật đích của một ô: điểm neo rơi đúng `at`. Lật ngang thì bề rộng âm; Godot vẫn vẽ từ mép TRÁI `position` sang phải,
+## nên mép trái phải đặt cách điểm neo (CELL - pivot.x) ô (đặt theo pivot.x như lúc không lật thì Mèn trượt sang phải cả nửa ô).
+static func dest_rect(id: String, at: Vector2, scale: float, flip: bool) -> Rect2:
+	var pv: Vector2 = (CLIPS[id] as Dictionary)["pivot"]
+	var y := at.y - pv.y * scale
+	if flip:
+		return Rect2(at.x - (CELL - pv.x) * scale, y, -CELL * scale, CELL * scale)
+	return Rect2(at.x - pv.x * scale, y, CELL * scale, CELL * scale)
+
+
 ## Vẽ ô `cell` của atlas `tex`, điểm neo đặt ở `at`, `scale` là số điểm ảnh màn hình trên một điểm ảnh gốc.
 ## flip lật ngang quanh điểm neo.
 static func draw(ci: CanvasItem, tex: Texture2D, id: String, cell: int, at: Vector2, scale: float, flip: bool = false, tint: Color = Color.WHITE) -> void:
 	var c: Dictionary = CLIPS[id]
 	var cols: int = c["cols"]
-	var pv: Vector2 = c["pivot"]
 	var src := Rect2(float(cell % cols) * CELL, float(cell / cols) * CELL, CELL, CELL)
-	var y := at.y - pv.y * scale
-	var dest := Rect2(at.x + pv.x * scale, y, -CELL * scale, CELL * scale) if flip else Rect2(at.x - pv.x * scale, y, CELL * scale, CELL * scale)
+	var dest := dest_rect(id, at, scale, flip)
 	ci.draw_texture_rect_region(tex, dest, src, tint)
