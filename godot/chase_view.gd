@@ -504,8 +504,7 @@ static func _cap(ci: CanvasItem, font: Font, label: String, x: float, y: float, 
 ## Nút điều khiển của bộ UI kit (art/village/ui), cùng cỡ và chỗ đứng như ở Làng Dế; đang giữ thì
 ## thụt nhẹ. Vùng chạm do nơi gọi đặt, rộng hơn hình.
 static func _kit(ci: CanvasItem, icon: String, x: float, y: float, w: float, on: bool) -> void:
-	var d := w * (0.91 if on else 1.0)
-	ci.draw_texture_rect(VillageView.tex("ui/%s.png" % icon), Rect2(x - d * 0.5, y - d * 0.5, d, d), false)
+	VillageView.kit_button(ci, icon, Vector2(x, y), w * (0.91 if on else 1.0))
 
 
 ## Hai mũi tên đi trái, phải (trong hang và trên cánh đồng).

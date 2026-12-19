@@ -760,7 +760,7 @@ func _village_events() -> void:
 
 
 ## Chạm ở màn mở đầu: tìm mục trên trang nhật ký, chạm chỗ khác thì mở trang.
-func _title_press(pos: Vector2) -> void:
+func _title_press(index: int, pos: Vector2) -> void:
 	var f := VillageView.fit(Vector2(W, H))
 	var p := (pos - (f[1] as Vector2)) / float(f[0])
 	var id := "tap"
@@ -770,6 +770,8 @@ func _title_press(pos: Vector2) -> void:
 			break
 	if id != "tap":
 		sfx.play("click")
+		# Giữ nút để nút đổi sang hình nhấn xuống (nhả ngón thì _touches tự xóa).
+		_touches[index] = id
 	title.press(id)
 	_title_events()
 
@@ -915,7 +917,7 @@ func _on_key(code: Key) -> void:
 		Scr.TITLE:
 			match code:
 				KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
-					title.press("play" if title.open and title.page == "menu" else "tap")
+					title.press("play")
 				KEY_ESCAPE, KEY_BACKSPACE:
 					title.press("back")
 			_title_events()
@@ -992,7 +994,7 @@ func _on_press(index: int, pos: Vector2) -> void:
 		return
 	match screen:
 		Scr.TITLE:
-			_title_press(pos)
+			_title_press(index, pos)
 		Scr.VILLAGE:
 			_village_press(index, pos)
 		Scr.DUEL:
@@ -1042,7 +1044,10 @@ func _draw() -> void:
 			draw_rect(Rect2(0, 0, W, H), Color.BLACK)
 			draw_set_transform(tf[1], 0.0, Vector2(tf[0], tf[0]))
 			_thits.clear()
-			TitleView.draw(self, font, title, {}, _thits, save.sound, Badges.earned(save))
+			var th := {}
+			for k in _touches:
+				th[_touches[k]] = true
+			TitleView.draw(self, font, title, th, _thits, save.sound, Badges.earned(save))
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			_draw_letterbox(tf)
 		Scr.VILLAGE:

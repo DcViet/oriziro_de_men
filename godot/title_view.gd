@@ -1,6 +1,7 @@
 class_name TitleView
 ## Vẽ màn mở đầu và trang nhật ký trượt từ phải. Hệ tọa độ 1280 x 720 như làng.
-## Hình nền, giấy nhật ký, băng dính là hình TẠM (ảnh sẵn có và vẽ bằng code) đến khi họa sĩ giao bộ thật.
+## Màn chính theo bộ giao diện 01 của họa sĩ (art/kit): tranh nền, logo, nút chính (khăn đỏ) và hai nút phụ. Trang nhật ký
+## (giấy, băng dính) còn là hình TẠM vẽ bằng code đến khi họa sĩ giao bộ nhật ký.
 
 const W := 1280.0
 const H := 720.0
@@ -24,10 +25,21 @@ const PAN := 300.0
 
 static var _cover: Texture2D
 
+## Bố cục theo phần trăm khung thiết kế (CLAUDE.md của bộ giao diện 01): logo, nút chính, hai nút phụ.
+const LOGO_AT := Vector2(0.027, 0.09)
+const LOGO_W := 0.355
+const PRIMARY_AT := Vector2(0.02, 0.44)
+const PRIMARY_W := 0.37
+const SECOND_Y := 0.71
+const SECOND_W := 0.14
+const SECOND_X := [0.046, 0.196]
+const CREAM := Color("fff0c7")
+const SHADOW := Color("361e0d")
+
 
 static func tex_cover() -> Texture2D:
 	if _cover == null:
-		_cover = load("res://art/title/cover.webp") as Texture2D
+		_cover = load("res://art/kit/brand/scene.webp") as Texture2D
 	return _cover
 
 
@@ -51,33 +63,50 @@ static func _paper(ci: CanvasItem, x: float) -> void:
 	DiaryView.paper(ci, x, PAGE_W)
 
 
-## Chữ tên game dạng logo: dòng nhỏ Bangers phía trên, "MÈN GIÓ" Barriecito cỡ lớn nhiều lớp (bóng, viền tối, viền vàng, ánh sáng mép trên, ruột cam).
-static func _logo(ci: CanvasItem) -> void:
-	var c1 := Vector2(300.0, 52.0)
-	_shadow_text(ci, head, Lang.t("t_logo_1"), c1, 44, Color("fff1ca"), 9)
-	var big := Lang.t("t_logo_2")
-	var size := 118
-	var w := display.get_string_size(big, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	var p := Vector2(300.0 - w * 0.5, 150.0 + (display.get_ascent(size) - display.get_descent(size)) * 0.5)
-	# bóng đổ xuống dưới
-	ci.draw_string_outline(display, p + Vector2(0, 9), big, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 22, Color(0.1, 0.05, 0.02, 0.55))
-	# viền tối, rồi viền vàng mỏng bên trong
-	ci.draw_string_outline(display, p, big, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 18, Color("2a1608"))
-	ci.draw_string_outline(display, p, big, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 9, Color("e7b762"))
-	# ánh sáng mép trên rồi ruột chữ
-	ci.draw_string(display, p + Vector2(-2, -4), big, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("fff0a8"))
-	ci.draw_string(display, p, big, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("e9852a"))
+## Chữ có viền nâu, canh giữa theo c.
+static func _label(ci: CanvasItem, f: Font, text: String, c: Vector2, size: int, a: float = 1.0) -> void:
+	var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var p := Vector2(c.x - w * 0.5, c.y + (f.get_ascent(size) - f.get_descent(size)) * 0.5)
+	ci.draw_string_outline(f, p + Vector2(0, 2), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, int(size * 0.22), Color(SHADOW, a))
+	ci.draw_string(f, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(CREAM, a))
 
 
-static func _menu(ci: CanvasItem, hits: Array, held: Dictionary, s: TitleSim, x: float) -> void:
-	_ink(ci, Lang.t("t_diary_title"), Vector2(x + PAGE_W * 0.5 + 8.0, 78.0), 50, INK, head)
-	var cx := x + 64.0
-	var w := PAGE_W - 104.0
-	_row(ci, hits, held.get("play", false), "play", Rect2(cx, 152.0, w, 88.0), Lang.t("t_continue" if s.has_progress else "t_start"), true, "leaf")
-	_row(ci, hits, held.get("diary", false), "diary", Rect2(cx, 258.0, w, 76.0), Lang.t("t_diary"), false, "medal")
-	_row(ci, hits, held.get("settings", false), "settings", Rect2(cx, 350.0, w, 76.0), Lang.t("t_settings"), false, "bottle")
-	_row(ci, hits, held.get("policy", false), "policy", Rect2(cx, 442.0, w, 76.0), Lang.t("t_policy"), false)
-	_link(ci, hits, held, x, 624.0)
+## Logo, nút chính (tấm khăn đỏ), hai nút phụ (xanh rêu): vị trí theo phần trăm khung 1280 x 720.
+static func _menu(ci: CanvasItem, hits: Array, held: Dictionary, s: TitleSim, a: float) -> void:
+	var live := s.page == "menu" and s.ready()
+	var logo := VillageView.kit("brand/logo")
+	var lw := LOGO_W * W
+	ci.draw_texture_rect(logo, Rect2(LOGO_AT * Vector2(W, H), Vector2(lw, lw * float(logo.get_height()) / float(logo.get_width()))), false, Color(1, 1, 1, a))
+	# Nút chính: Tiếp tục (đã có tiến trình) hoặc Bắt đầu. Khi nhấn đổi sang tấm khăn nhấn xuống.
+	var on: bool = held.get("play", false)
+	var pt := VillageView.kit("plates/primary_pressed" if on else "plates/primary")
+	var pw := PRIMARY_W * W
+	var pr := Rect2(PRIMARY_AT * Vector2(W, H), Vector2(pw, pw * float(pt.get_height()) / float(pt.get_width())))
+	ci.draw_texture_rect(pt, pr, false, Color(1, 1, 1, a))
+	var text := Lang.t("t_continue" if s.has_progress else "t_start").to_upper()
+	var size := 54
+	var tw := head.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var isz := 56.0
+	var group := isz + 12.0 + tw
+	var cx := pr.position.x + pr.size.x * 0.42
+	var cy := pr.position.y + pr.size.y * 0.42
+	VillageView.ico_kit(ci, "actions/play", Vector2(cx - group * 0.5 + isz * 0.5, cy), isz, Color(1, 1, 1, a))
+	_label(ci, head, text, Vector2(cx - group * 0.5 + isz + 12.0 + tw * 0.5, cy), size, a)
+	if live:
+		hits.append({"rect": pr.grow_individual(0, -pr.size.y * 0.12, -pr.size.x * 0.05, -pr.size.y * 0.1), "id": "play"})
+	# Nút phụ: Nhật ký, Cài đặt.
+	var seconds := [["diary", "nav/journal", "t_diary"], ["settings", "nav/settings", "t_settings"]]
+	for i in 2:
+		var st := VillageView.kit("plates/secondary")
+		var sw := SECOND_W * W
+		var r := Rect2(Vector2(float(SECOND_X[i]) * W, SECOND_Y * H), Vector2(sw, sw * float(st.get_height()) / float(st.get_width())))
+		if held.get(seconds[i][0], false):
+			r.position.y += 3.0
+		ci.draw_texture_rect(st, r, false, Color(1, 1, 1, a))
+		VillageView.ico_kit(ci, seconds[i][1], Vector2(r.position.x + r.size.x * 0.2, r.get_center().y), r.size.y * 0.78, Color(1, 1, 1, a))
+		_label(ci, head, Lang.t(seconds[i][2]), Vector2(r.position.x + r.size.x * 0.6, r.get_center().y), 29, a)
+		if live:
+			hits.append({"rect": r, "id": seconds[i][0]})
 
 
 ## Dòng liên kết tới trang web của studio (không nhắc truyện gốc).
@@ -132,6 +161,7 @@ static func _settings(ci: CanvasItem, hits: Array, held: Dictionary, x: float, s
 	var w := PAGE_W - 104.0
 	_row(ci, hits, held.get("sound", false), "sound", Rect2(cx, 168.0, w, 84.0), Lang.t("v_sound_on" if sound_on else "v_sound_off"), false)
 	_row(ci, hits, held.get("lang", false), "lang", Rect2(cx, 276.0, w, 84.0), Lang.NAMES[Lang.current], false)
+	_row(ci, hits, held.get("policy", false), "policy", Rect2(cx, 384.0, w, 84.0), Lang.t("t_policy"), false)
 	_back(ci, hits, held, x)
 
 
@@ -139,26 +169,22 @@ static func _back(ci: CanvasItem, hits: Array, held: Dictionary, x: float) -> vo
 	_row(ci, hits, held.get("back", false), "back", Rect2(x + 64.0, 608.0, PAGE_W - 104.0, 72.0), Lang.t("t_back"), false)
 
 
-## Vẽ cả màn. `hits` nhận vùng chạm {rect, id} (chỉ khi trang đã mở xong); `held` là các nút đang giữ.
+## Vẽ cả màn. `hits` nhận vùng chạm {rect, id} (chỉ khi đã sẵn sàng); `held` là các nút đang giữ.
 static func draw(ci: CanvasItem, font: Font, s: TitleSim, held: Dictionary, hits: Array, sound_on: bool, badges: Array) -> void:
-	# Nền: ảnh bìa, phóng chậm; khi trang nhật ký mở thì ảnh trượt sang trái nhường chỗ.
-	var zoom := 1.0 + 0.04 * minf(s.t / 12.0, 1.0)
+	# Nền: tranh của họa sĩ, phóng rất chậm; khi trang nhật ký mở thì tranh trượt sang trái nhường chỗ.
+	var zoom := 1.0 + 0.03 * minf(s.t / 12.0, 1.0)
 	var pan := PAN * s.eased()
 	ci.draw_texture_rect(tex_cover(), Rect2(Vector2(-pan, 0.0) - (zoom - 1.0) * Vector2(W, H) * 0.5, Vector2(W, H) * zoom), false)
-	ci.draw_rect(Rect2(0, 0, W, H), Color(0.08, 0.06, 0.02, 0.05 + 0.1 * s.eased()))
-	_logo(ci)
+	ci.draw_rect(Rect2(0, 0, W, H), Color(0.08, 0.06, 0.02, 0.12 * s.eased()))
+	if s.eased() < 0.99:
+		_menu(ci, hits, held, s, 1.0 - s.eased())
 	_shadow_text(ci, hand, "Oriziro Studio · orizirostudio.com", Vector2(260.0, 692.0), 24, Color("fff1ca"), 5)
-	if not s.open:
-		var a := 0.55 + 0.45 * sin(s.t * 3.0)
-		_shadow_text(ci, head, Lang.t("t_tap"), Vector2(330.0, 628.0), 38, Color(1, 0.95, 0.8, a), 6)
 	if s.slide <= 0.0:
 		return
 	var x := _ease_x(s)
 	_paper(ci, x)
-	var live: Array = hits if s.ready() else []
-	match s.page:
-		"menu":
-			_menu(ci, live, held, s, x)
+	var live: Array = hits if s.ready() and s.page != "menu" else []
+	match s.shown:
 		"diary":
 			_diary(ci, live, held, s, x, badges)
 		"settings":

@@ -1,5 +1,5 @@
 extends SceneTree
-## Thử màn mở đầu bằng chạm giả: chạm nền thì mở trang nhật ký, vào Cài đặt đổi âm thanh, quay lại,
+## Thử màn mở đầu bằng chạm giả: ba nút hiện ngay trên tranh, vào Cài đặt đổi âm thanh, mở Chính sách, quay lại,
 ## bấm Bắt đầu/Tiếp tục thì tối dần rồi vào Làng Dế.
 ##   godot --path godot --resolution 1280x720 -s tests/touch_title.gd
 
@@ -50,31 +50,48 @@ func _process(delta: float) -> bool:
 		0:
 			if t > 0.3:
 				_ok(main.screen == main.Scr.TITLE, "mở game vào màn mở đầu")
-				_ok(not main.title.open, "chưa mở trang nhật ký")
-				_tap_at(Vector2(300, 300))
-				step = 1
-		1:
-			if main.title.ready() and main._thits.size() >= 3:
+				_ok(main.title.page == "menu" and main.title.ready(), "ba nút hiện ngay, không cần chạm nền")
+				var ids := []
+				for h in main._thits:
+					ids.append(String(h["id"]))
+				_ok(ids.has("play") and ids.has("diary") and ids.has("settings"), "đủ ba nút: %s" % str(ids))
+				for h in main._thits:
+					_ok((h["rect"] as Rect2).size.x >= 44.0 and (h["rect"] as Rect2).size.y >= 44.0, "vùng chạm tối thiểu 44: %s" % str(h["id"]))
 				_tap("settings")
 				step = 2
 				t = 0.0
-			elif t > 6.0:
-				_ok(false, "trang nhật ký không mở")
-				quit(1)
 		2:
-			if main.title.page == "settings" and not main._thits.is_empty() and main._thits[0]["id"] == "sound":
+			if main.title.page == "settings" and main.title.ready() and not main._thits.is_empty() and main._thits[0]["id"] == "sound":
 				var s0: bool = main.save.sound
 				_tap("sound")
 				_ok(main.save.sound != s0, "đổi âm thanh")
 				_tap("sound")
-				_tap("back")
-				step = 3
+				_tap("policy")
+				_ok(main.title.page == "policy", "Chính sách nằm trong Cài đặt")
+				step = 21
 				t = 0.0
 			elif t > 3.0:
 				_ok(false, "không vào được Cài đặt")
 				quit(1)
+		21:
+			if main.title.ready() and main.title.page == "policy" and not main._thits.is_empty():
+				_tap("back")
+				_ok(main.title.page == "settings", "Quay lại từ Chính sách thì về Cài đặt")
+				step = 22
+				t = 0.0
+			elif t > 3.0:
+				_ok(false, "không mở được trang Chính sách")
+				quit(1)
+		22:
+			if main.title.ready() and main.title.page == "settings" and not main._thits.is_empty():
+				_tap("back")
+				step = 3
+				t = 0.0
+			elif t > 3.0:
+				_ok(false, "không quay lại Cài đặt")
+				quit(1)
 		3:
-			if main.title.page == "menu" and main._thits.size() >= 3:
+			if main.title.page == "menu" and main.title.ready() and main._thits.size() >= 3:
 				_tap("play")
 				step = 4
 				t = 0.0

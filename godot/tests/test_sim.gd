@@ -171,6 +171,17 @@ func _test_village() -> void:
 			_check(tx.get_width() == 960 and tx.get_height() == 640, "%s là sheet 960x640" % id)
 	for key in VillageSim.data()["assets"]:
 		_check(ResourceLoader.exists("res://art/village/" + String(VillageSim.data()["assets"][key])), "có asset %s" % key)
+	# Bộ giao diện 01 của họa sĩ (art/kit): nút điều khiển, icon, khung dùng trong game đều có file.
+	var kit_files: Array[String] = []
+	for id in ["left", "right", "down", "up", "punch", "kick", "pause", "close", "hand", "check", "map", "bag"]:
+		kit_files.append(String(VillageView.KIT_BUTTON.get(id, "actions/" + id)))
+	kit_files.append_array(Array(VillageView.KIT_ICON.values(), TYPE_STRING, "", null))
+	kit_files.append_array(VillageView.TAB_ICON.values())
+	kit_files.append_array(VillageView.BAG_KIT.values())
+	kit_files.append_array(["actions/play", "nav/journal", "plates/primary", "plates/primary_pressed", "plates/secondary", "plates/resource", "brand/logo"])
+	for f in kit_files:
+		_check(ResourceLoader.exists("res://art/kit/%s.png" % f), "có file bộ giao diện 01: %s" % f)
+	_check(ResourceLoader.exists("res://art/kit/brand/scene.webp"), "có tranh nền màn mở đầu")
 
 	# Chưa đứng gần vật phẩm: bị nhắc đến gần hơn.
 	v.x = 200.0
@@ -333,26 +344,26 @@ func _test_home() -> void:
 func _test_title() -> void:
 	var t := TitleSim.new()
 	t.step(0.1)
-	_check(not t.open and t.slide == 0.0, "mới vào: trang nhật ký chưa mở")
-	t.press("play")
-	_check(t.open and t.events.is_empty(), "chạm lần đầu chỉ mở trang, không vào game")
-	t.step(0.1)
-	t.press("play")
-	_check(not t.ready() and t.events.is_empty(), "trang đang trượt thì chưa nhận chạm mục")
+	_check(t.page == "menu" and t.slide == 0.0 and t.ready(), "mới vào: ba nút hiện ngay trên tranh, chưa có trang nhật ký")
+	t.press("diary")
+	_check(t.page == "diary" and not t.ready(), "bấm Nhật ký thì trang bắt đầu trượt, chưa nhận chạm mục")
+	t.press("sound")
+	_check(t.events.is_empty(), "trang đang trượt thì chưa nhận chạm mục")
 	t.step(TitleSim.SLIDE_TIME)
 	_check(t.ready() and is_equal_approx(t.eased(), 1.0), "trượt xong thì sẵn sàng")
-	t.press("diary")
-	_check(t.page == "diary", "mở trang Nhật ký")
 	t.press("back")
+	_check(t.page == "menu" and not t.ready(), "Quay lại thì trang gập lại")
+	t.step(TitleSim.SLIDE_TIME)
+	_check(t.ready() and t.slide == 0.0, "gập xong thì nhận chạm ba nút")
 	t.press("settings")
+	t.step(TitleSim.SLIDE_TIME)
 	_check(t.page == "settings", "mở trang Cài đặt")
 	t.press("sound")
 	t.press("lang")
 	_check(t.events == ["sound", "lang"], "bật tắt âm thanh, đổi ngôn ngữ báo cho main")
 	t.events.clear()
-	t.press("back")
 	t.press("policy")
-	_check(t.page == "policy", "mở trang Chính sách")
+	_check(t.page == "policy", "mở trang Chính sách từ Cài đặt")
 	t.press("studio")
 	_check(t.events == ["studio"], "mở trang web studio")
 	t.events.clear()
@@ -361,12 +372,12 @@ func _test_title() -> void:
 	_check(TitleView.POLICY_URL.begins_with("https://orizirostudio.com/chinhsachriengtu/"), "địa chỉ chính sách riêng tư")
 	t.events.clear()
 	t.press("back")
+	_check(t.page == "settings", "Quay lại từ Chính sách thì về Cài đặt")
+	t.press("back")
+	t.step(TitleSim.SLIDE_TIME)
 	t.press("play")
 	_check(t.events == ["play"] and t.page == "menu", "Tiếp tục báo 'play'")
-	var u := TitleSim.new()
-	u.step(TitleSim.OPEN_AFTER + 0.05)
-	_check(u.open, "tự mở trang sau một lúc")
-	for id in ["t_start", "t_continue", "t_diary", "t_diary_title", "t_settings", "t_back", "t_tap", "t_policy", "t_policy_title", "t_policy_1", "t_policy_2", "t_policy_3", "t_policy_full", "t_studio"]:
+	for id in ["t_start", "t_continue", "t_diary", "t_settings", "t_back", "t_policy", "t_policy_title", "t_policy_1", "t_policy_2", "t_policy_3", "t_policy_full", "t_studio"]:
 		_check(Lang.TEXT.has(id), "có chữ " + id)
 	var miss := ""
 	for fp in ["PatrickHand-Regular", "Barriecito-Regular", "Bangers-Regular"]:

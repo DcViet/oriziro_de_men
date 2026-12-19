@@ -214,7 +214,7 @@ static func _lack_warn(ci: CanvasItem, font: Font, d: DuelSim) -> void:
 
 
 static func _fight_extras(ci: CanvasItem, font: Font, d: DuelSim, hits: Array) -> void:
-	ci.draw_texture_rect(VillageView.tex("ui/pause.png"), Rect2(602, 80, 76, 76), false)
+	VillageView.kit_button(ci, "pause", Vector2(640, 118), 100.0)
 	hits.append({"id": "pause", "circle": Vector2(640, 118), "r": 36.0})
 	if not d.zone.is_empty() and float(d.zone["age"]) < DuelSim.WARN:
 		var y := maxf(160.0, d.foe.y - 271.0)

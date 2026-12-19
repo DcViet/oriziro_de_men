@@ -146,7 +146,7 @@ static func _hud(ci: CanvasItem, font: Font, s: SiegeSim, hits: Array) -> void:
 	DuelView._rect(ci, 642, 36, 332, 51, 20)
 	DuelView._text(ci, font, Lang.tf("td_wave", [maxi(1, mini(5, s.wave + (1 if s.phase == "plan" else 0)))]), 642, 36, 20, DuelView.GOLD)
 	_round(ci, font, hits, "help", "?", 1046, false)
-	ci.draw_texture_rect(VillageView.tex("ui/pause.png"), Rect2(1092, 0, 76, 76), false)
+	VillageView.kit_button(ci, "pause", Vector2(1130, 38), 100.0)
 	hits.append({"id": "pause", "rect": Rect2(1096, 4, 68, 68)})
 	_round(ci, font, hits, "speed", "×%d" % s.speed, 1214, s.speed > 1)
 

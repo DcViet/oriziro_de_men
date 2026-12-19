@@ -10,8 +10,6 @@ static var current := 0
 
 const TEXT := {
 	"title": ["Cuộc phiêu lưu của Mèn Gió", "The Adventure of Mèn Gió"],
-	"t_logo_1": ["Cuộc phiêu lưu của", "The adventure of"],
-	"t_logo_2": ["MÈN GIÓ", "MÈN GIÓ"],
 	"home": ["Hang nhà Dế Mèn", "Dế Mèn's burrow"],
 	"resume": ["Tiếp tục", "Resume"],
 	"language": ["Ngôn ngữ", "Language"],
@@ -112,10 +110,8 @@ const TEXT := {
 	"t_continue": ["Tiếp tục", "Continue"],
 	"t_diary": ["Nhật ký", "Diary"],
 	"b_map": ["Bản đồ", "Map"],
-	"t_diary_title": ["Nhật ký của Mèn", "Mèn's diary"],
 	"t_settings": ["Cài đặt", "Settings"],
 	"t_back": ["Quay lại", "Back"],
-	"t_tap": ["Chạm để mở nhật ký", "Tap to open the diary"],
 	"t_policy": ["Chính sách", "Policy"],
 	"t_policy_title": ["Chính sách của game", "Game policy"],
 	"t_policy_1": ["Tiến trình chơi chỉ được lưu ngay trên thiết bị của bạn.", "Your progress is saved only on your own device."],

@@ -1,5 +1,5 @@
 extends SceneTree
-## Chụp màn mở đầu: ảnh bìa, trang menu, Nhật ký (huy hiệu), Cài đặt, Chính sách.
+## Chụp màn mở đầu: menu (ba nút trên tranh), Nhật ký (huy hiệu), Cài đặt, Chính sách.
 ##   godot --path godot --resolution 1280x720 -s tests/shot_title.gd -- <thư-mục-xuất> --nosave
 
 var main: Node
@@ -36,24 +36,24 @@ func _process(delta: float) -> bool:
 	match step:
 		0:
 			if t > 0.5:
-				_shot("01_man_mo_dau_bia")
-				main.title.press("tap")
-				_go(1, 1.6)
-		1:
-			_shot("02_man_mo_dau_menu")
+				main.title.has_progress = true
+				_go(10, 0.2)
+		10:
+			_shot("01_man_mo_dau_menu")
 			main.title.press("diary")
-			_go(2, 0.3)
+			_go(2, 0.7)
 		2:
-			_shot("03_man_mo_dau_nhat_ky")
+			_shot("02_man_mo_dau_nhat_ky")
 			main.title.press("back")
+			_go(11, 0.7)
+		11:
 			main.title.press("settings")
-			_go(3, 0.3)
+			_go(3, 0.7)
 		3:
-			_shot("04_man_mo_dau_cai_dat")
-			main.title.press("back")
+			_shot("03_man_mo_dau_cai_dat")
 			main.title.press("policy")
-			_go(4, 0.3)
+			_go(4, 0.2)
 		4:
-			_shot("05_man_mo_dau_chinh_sach")
+			_shot("04_man_mo_dau_chinh_sach")
 			quit()
 	return false

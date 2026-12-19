@@ -282,18 +282,6 @@
     }
   },
   "assets": {
-    "bag": "ui/bag.png",
-    "check": "ui/check.png",
-    "close": "ui/close.png",
-    "down": "ui/down.png",
-    "hand": "ui/hand.png",
-    "kick": "ui/kick.png",
-    "left": "ui/left.png",
-    "map": "ui/map.png",
-    "pause": "ui/pause.png",
-    "punch": "ui/punch.png",
-    "right": "ui/right.png",
-    "up": "ui/up.png",
     "book": "props/book.png",
     "chair": "props/chair.png",
     "chest": "props/chest.png",

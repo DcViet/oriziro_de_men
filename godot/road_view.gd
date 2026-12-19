@@ -67,7 +67,7 @@ static func _walk_controls(ci: CanvasItem, font: Font, r: RoadSim, held: Diction
 	if r.mode != "trap" and r.mode != "free":
 		return
 	var what := r.target()
-	ci.draw_texture_rect(VillageView.tex("ui/hand.png"), Rect2(HAND - Vector2(84, 84), Vector2(168, 168)), false, Color(1, 1, 1, 1.0 if what != "" else 0.45))
+	VillageView.kit_button(ci, "hand", HAND, 190.0, 1.0 if what != "" else 0.45)
 	if what != "":
 		DuelView._ellipse(ci, HAND.x, HAND.y, 82, 82, Color.TRANSPARENT, Color("ffda46"), 4.0)
 		var hint := Lang.t("road_use_report" if what == "report" else "road_use_knot")

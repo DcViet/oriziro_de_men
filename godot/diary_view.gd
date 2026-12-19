@@ -80,7 +80,7 @@ static func paper(ci: CanvasItem, x: float, w: float) -> void:
 
 
 ## Một tab dán ở mép trên trang. Tab đang mở liền với giấy và nhô cao hơn.
-static func tab(ci: CanvasItem, hits: Array, held: bool, id: String, r: Rect2, label: String, active: bool) -> void:
+static func tab(ci: CanvasItem, hits: Array, held: bool, id: String, r: Rect2, label: String, active: bool, icon: String = "") -> void:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = PAPER if active else TAB_IDLE
 	sb.border_color = Color("8a5a24")
@@ -97,7 +97,16 @@ static func tab(ci: CanvasItem, hits: Array, held: bool, id: String, r: Rect2, l
 		if held:
 			rr = Rect2(r.position + Vector2(0, 3), r.size - Vector2(0, 3))
 		ci.draw_style_box(sb, rr)
-	ink(ci, label, rr.get_center() + Vector2(0, -3.0 if active else 1.0), 30, INK if active else Color("6e4a22"), head)
+	var dy := -3.0 if active else 1.0
+	if icon != "":
+		# Icon của họa sĩ nằm bên trái chữ; cả cụm giữ giữa tab.
+		var tw := head.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
+		var isz := 40.0
+		var x0 := rr.get_center().x - (isz + 6.0 + tw) * 0.5
+		VillageView.ico_kit(ci, icon, Vector2(x0 + isz * 0.5, rr.get_center().y + dy), isz, Color.WHITE if active else Color(1, 1, 1, 0.78))
+		ink(ci, label, Vector2(x0 + isz + 6.0 + tw * 0.5, rr.get_center().y + dy), 30, INK if active else Color("6e4a22"), head)
+	else:
+		ink(ci, label, rr.get_center() + Vector2(0, dy), 30, INK if active else Color("6e4a22"), head)
 	if not active:
 		hits.append({"rect": r.grow_individual(0, 6, 0, 6), "id": id})
 

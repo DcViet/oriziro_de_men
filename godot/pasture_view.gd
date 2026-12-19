@@ -22,10 +22,10 @@ static func tex(file: String) -> Texture2D:
 	return _cache[file]
 
 
-## Hình cỏ, sương dùng bộ icon cũ (art/ui): bản của kit Bãi Cỏ Sương vẽ lệch phong cách nên không dùng.
+## Icon cỏ non, giọt sương ở bảng số liệu lấy từ bộ giao diện 01 của họa sĩ (art/kit).
 ## Ngoài bảng số liệu: cỏ non và giọt sương; trên mặt đất: bụi cỏ và lá đọng sương (như Đồi cỏ trước đây).
 static func kind_icon(k: int) -> Texture2D:
-	return ui("drop" if k == 1 else "grass")
+	return VillageView.kit("items/dew" if k == 1 else "items/grass")
 
 
 static func ground_pic(k: int) -> Texture2D:

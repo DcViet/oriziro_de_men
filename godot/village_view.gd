@@ -16,6 +16,14 @@ const GOLD := Color("e7b762")
 static var _tex := {}
 static var _icons := {}
 static var _duel := {}
+static var _kit := {}
+
+## Tên icon cũ (art/ui) đã có bản mới trong bộ giao diện 01 của họa sĩ (art/kit).
+const KIT_ICON := {"grass": "items/grass", "drop": "items/dew", "medal": "nav/medal"}
+## Tên nút điều khiển (art/village/ui cũ) ứng với icon trong art/kit; không có ở đây thì tên nút chính là tên icon.
+## Đường kính đĩa nút so với ô đặt nút.
+const DISC := 0.76
+const KIT_BUTTON := {"hand": "actions/interact", "check": "actions/confirm", "map": "nav/map", "bag": "nav/bag"}
 
 
 ## Ảnh của màn giao đấu (art/duel).
@@ -26,14 +34,41 @@ static func tex_duel(name: String) -> Texture2D:
 const NAVY := Color("202335f5")
 
 
-## Icon giao diện (art/ui) giữ tỉ lệ, cạnh dài nhất là `size`, tâm ở c.
+## Ảnh trong bộ giao diện 01 (art/kit), ví dụ "nav/map", "actions/punch", "plates/primary".
+static func kit(path: String) -> Texture2D:
+	if not _kit.has(path):
+		_kit[path] = load("res://art/kit/%s.png" % path) as Texture2D
+	return _kit[path]
+
+
+## Icon giao diện giữ tỉ lệ, cạnh dài nhất là `size`, tâm ở c. Tên có trong KIT_ICON thì dùng bản của bộ giao diện 01,
+## còn lại là icon cũ ở art/ui.
 static func ico(ci: CanvasItem, name: String, c: Vector2, size: float, col: Color = Color.WHITE) -> void:
-	if not _icons.has(name):
-		_icons[name] = load("res://art/ui/%s.png" % name) as Texture2D
-	var t: Texture2D = _icons[name]
+	var t: Texture2D
+	if KIT_ICON.has(name):
+		t = kit(KIT_ICON[name])
+	else:
+		if not _icons.has(name):
+			_icons[name] = load("res://art/ui/%s.png" % name) as Texture2D
+		t = _icons[name]
 	var k := size / float(maxi(t.get_width(), t.get_height()))
 	var sz := Vector2(t.get_width(), t.get_height()) * k
 	ci.draw_texture_rect(t, Rect2(c - sz * 0.5, sz), false, col)
+
+
+## Nút tròn điều khiển: đĩa tối viền vàng, icon vàng của họa sĩ ở giữa ("đặt biểu tượng lên nền tối cho nổi").
+## `id` là tên nút (left, right, down, up, punch, kick, hand, pause, close, check, map, bag); `d` là đường kính.
+static func kit_button(ci: CanvasItem, id: String, c: Vector2, cell: float, a: float = 1.0) -> void:
+	# `cell` là ô đặt nút (như hình nút cũ có chừa lề); đĩa vẽ nhỏ hơn ô một chút để hai nút cạnh nhau không dính.
+	var d := cell * DISC
+	var r := d * 0.5
+	ci.draw_circle(c + Vector2(0, d * 0.03), r, Color(0.04, 0.03, 0.02, 0.35 * a))
+	ci.draw_circle(c, r, Color(0.09, 0.12, 0.18, 0.96 * a))
+	ci.draw_arc(c, r - d * 0.02, 0.0, TAU, 48, Color(0.93, 0.76, 0.45, a), maxf(2.0, d * 0.035), true)
+	ci.draw_arc(c, r - d * 0.075, 0.0, TAU, 48, Color(1.0, 0.95, 0.8, 0.28 * a), 1.5, true)
+	var t := kit(KIT_BUTTON.get(id, "actions/" + id))
+	var s := d * 0.64
+	ci.draw_texture_rect(t, Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), false, Color(1, 1, 1, a))
 
 
 static func _pill(ci: CanvasItem, r: Rect2) -> void:
@@ -57,6 +92,20 @@ static func _bar(ci: CanvasItem, r: Rect2, frac: float, fill: Color, label: Stri
 		var p := Vector2(r.get_center().x - tw * 0.5, r.get_center().y + 6.0)
 		ci.draw_string_outline(font, p, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color(0.1, 0.05, 0.02, 0.85))
 		ci.draw_string(font, p, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("fff6dc"))
+
+
+## Thanh tài nguyên (cỏ, sương) trên khung rỗng của họa sĩ (plates/resource): phần màu nằm trong lòng thanh
+## (x 6 đến 94%, y 26 đến 74%), cắt theo tỉ lệ còn lại chứ không kéo giãn viền.
+static func res_bar(ci: CanvasItem, r: Rect2, frac: float, fill: Color, label: String, font: Font) -> void:
+	var inner := Rect2(r.position + Vector2(r.size.x * 0.06, r.size.y * 0.26), Vector2(r.size.x * 0.88, r.size.y * 0.48))
+	ci.draw_texture_rect(kit("plates/resource"), r, false)
+	if frac > 0.0:
+		ci.draw_rect(Rect2(inner.position, Vector2(inner.size.x * clampf(frac, 0.0, 1.0), inner.size.y)), fill)
+		ci.draw_rect(Rect2(inner.position, Vector2(inner.size.x * clampf(frac, 0.0, 1.0), inner.size.y * 0.4)), Color(1, 1, 1, 0.16))
+	var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+	var p := Vector2(r.get_center().x - tw * 0.5, r.get_center().y + 6.0)
+	ci.draw_string_outline(font, p, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color(0.1, 0.05, 0.02, 0.85))
+	ci.draw_string(font, p, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("fff6dc"))
 
 
 static func tex(path: String) -> Texture2D:
@@ -91,7 +140,7 @@ static func _text(ci: CanvasItem, font: Font, s: String, c: Vector2, size: int, 
 
 
 static func _button(ci: CanvasItem, hits: Array, held: Dictionary, id: String, c: Vector2, w: float) -> void:
-	_pic(ci, "ui/%s.png" % id, c, w * (0.91 if held.get(id, false) else 1.0))
+	kit_button(ci, id, c, w * (0.91 if held.get(id, false) else 1.0))
 	hits.append({"rect": Rect2(c - Vector2(w, w) * 0.5, Vector2(w, w)), "id": id})
 
 
@@ -304,9 +353,9 @@ static func _hud(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hi
 	_pill(ci, lv)
 	_text(ci, font, Lang.tf("h_level", [h.level()]), lv.get_center(), 20)
 	ico(ci, "grass", Vector2(158, 118), 38.0)
-	_bar(ci, Rect2(182, 106, 150, 26), float(h.grass) / cap, Color("6fae3c"), "%d/%d" % [h.grass, h.cap()], font)
+	res_bar(ci, Rect2(182, 105, 156, 28), float(h.grass) / cap, Color("6fae3c"), "%d/%d" % [h.grass, h.cap()], font)
 	ico(ci, "drop", Vector2(364, 118), 36.0)
-	_bar(ci, Rect2(386, 106, 150, 26), float(h.dew) / cap, Color("4aa3d8"), "%d/%d" % [h.dew, h.cap()], font)
+	res_bar(ci, Rect2(386, 105, 156, 28), float(h.dew) / cap, Color("4aa3d8"), "%d/%d" % [h.dew, h.cap()], font)
 	_button(ci, hits, held, "left", Vector2(79, 638), 146.0)
 	_button(ci, hits, held, "right", Vector2(213, 638), 146.0)
 	_button(ci, hits, held, "down", Vector2(337, 638), 111.0)
@@ -341,6 +390,22 @@ static func _hud(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hi
 		hits.append({"rect": Rect2(314, 524, 652, 50), "id": "hand"})
 
 
+## Món trong túi đã có icon của họa sĩ (thiếu thì dùng hình cũ ở art/village/props, chờ họa sĩ vẽ tiếp).
+const BAG_KIT := {"thread": "items/silk", "dew": "items/dew"}
+
+
+## Hình trong bộ giao diện 01, giữ tỉ lệ, cạnh dài nhất là `size`.
+static func ico_kit(ci: CanvasItem, path: String, c: Vector2, size: float, col: Color = Color.WHITE) -> void:
+	var t := kit(path)
+	var k := size / float(maxi(t.get_width(), t.get_height()))
+	var sz := Vector2(t.get_width(), t.get_height()) * k
+	ci.draw_texture_rect(t, Rect2(c - sz * 0.5, sz), false, col)
+
+
+## Icon nhỏ của từng tab trong sổ Nhật ký.
+const TAB_ICON := {"map": "nav/map", "bag": "nav/bag", "badges": "nav/medal", "settings": "nav/settings"}
+
+
 ## Chấm Bãi Cỏ Sương trên bản đồ (giữa Đồi cỏ ở (672, 138) và Gốc Đa ở (1150, 170)).
 const PASTURE_PIN := Vector2(910.0, 158.0)
 ## Bề ngang sổ Nhật ký khi mở xong; sổ trượt vào từ mép phải.
@@ -366,7 +431,7 @@ static func _book(ci: CanvasItem, s: VillageSim, held: Dictionary, hits: Array, 
 	for i in tabs.size():
 		var id: String = tabs[i][0]
 		var active: bool = s.mode == ("pause" if id == "settings" else id)
-		DiaryView.tab(ci, live, false, id, Rect2(x + 52.0 + i * 198.0, 16.0, 190.0, 56.0), Lang.t(tabs[i][1]), active)
+		DiaryView.tab(ci, live, false, id, Rect2(x + 52.0 + i * 198.0, 16.0, 190.0, 56.0), Lang.t(tabs[i][1]), active, TAB_ICON[id])
 	DiaryView.close_x(ci, live, held.get("close", false), Vector2(x + BOOK_W - 52.0, 46.0))
 	match s.mode:
 		"map":
@@ -443,7 +508,11 @@ static func _book_bag(ci: CanvasItem, s: VillageSim, x: float) -> void:
 		sb.shadow_size = 6
 		sb.shadow_offset = Vector2(0, 4)
 		ci.draw_style_box(sb, r)
-		_pic(ci, "props/%s.png" % room["item"], Vector2(u, 245.0), 150.0, 1.0 if have else 0.25)
+		var kit_item: String = BAG_KIT.get(room["item"], "")
+		if kit_item != "":
+			ico_kit(ci, kit_item, Vector2(u, 245.0), 150.0, Color(1, 1, 1, 1.0 if have else 0.25))
+		else:
+			_pic(ci, "props/%s.png" % room["item"], Vector2(u, 245.0), 150.0, 1.0 if have else 0.25)
 		DiaryView.ink(ci, Lang.t("item_%s" % room["item"]), Vector2(u, 360.0), 32, DiaryView.INK if have else Color("4a2f1799"))
 		if have:
 			var t := Vector2(r.end.x - 28.0, r.position.y + 28.0)
