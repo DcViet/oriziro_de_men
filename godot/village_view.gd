@@ -240,10 +240,6 @@ static func _spots(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 			_rival(ci, font, s, int(id.substr(4)), sx, fl)
 			continue
 		match id:
-			"pasture":
-				# Bụi cỏ và lá đọng sương (như hai chỗ hái cũ) làm biển chỉ lối sang bãi.
-				ico(ci, "grass", Vector2(sx - 40.0, fl - 40.0), 84.0)
-				ico(ci, "leaf", Vector2(sx + 44.0, fl - 28.0), 100.0)
 			"adventure":
 				_pic(ci, "ui/map.png", Vector2(sx, fl - 62.0), 110.0)
 		if DOOR_TAGS.has(id):
@@ -255,15 +251,22 @@ static func _spots(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 
 ## Biển ở mép phải Gốc Đa: đi tiếp sang là tới Chợ Lá.
 static func _road_sign(ci: CanvasItem, font: Font, s: VillageSim) -> void:
+	var bob := 4.0 * sin(s.now / 260.0)
+	var fl := float(s.cur()["floor"])
+	# Đường mòn sang Bãi Cỏ Sương: mép phải Đồi cỏ, mép trái Gốc Đa.
+	if String(s.cur()["right"]) == "pasture":
+		_tag(ci, font, Lang.t("h_pasture") + "  ›", Vector2(W - 112.0, fl - 306.0 + bob))
+	if String(s.cur()["left"]) == "pasture":
+		_tag(ci, font, "‹  " + Lang.t("h_pasture"), Vector2(120.0, fl - 262.0 + bob))
 	if String(s.cur()["right"]) != "road":
 		return
-	var c := Vector2(W - 108.0, float(s.cur()["floor"]) - 262.0 + 4.0 * sin(s.now / 260.0))
+	var c := Vector2(W - 108.0, fl - 262.0 + bob)
 	_tag(ci, font, Lang.t("h_road") + "  ›", c)
 	if s.road_open:
 		ico(ci, "medal", c + Vector2(0, -48.0), 44.0)
 
 
-const DOOR_TAGS := {"exit": "h_out", "cave": "h_cave", "adventure": "h_adventure", "pasture": "h_pasture"}
+const DOOR_TAGS := {"exit": "h_out", "cave": "h_cave", "adventure": "h_adventure"}
 
 
 static func _tag(ci: CanvasItem, font: Font, label: String, c: Vector2) -> void:
@@ -343,7 +346,7 @@ static func _hud(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hi
 			var i := int(spot.substr(4))
 			what = Lang.tf("h_duel", [Lang.t("duel_n%d" % i)])
 		else:
-			what = Lang.t({"pasture": "h_pasture", "exit": "h_out", "cave": "h_cave", "adventure": "h_adventure", "read": "h_read"}[spot])
+			what = Lang.t({"exit": "h_out", "cave": "h_cave", "adventure": "h_adventure", "read": "h_read"}[spot])
 		hint = Lang.tf("v_take", [what])
 		if spot.begins_with("duel"):
 			var c := HomeSim.duel_cost(int(spot.substr(4)))

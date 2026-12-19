@@ -395,7 +395,7 @@ func _test_village() -> void:
 	for id in cfg["rooms"]:
 		var rm: Dictionary = cfg["rooms"][id]
 		for side in ["left", "right"]:
-			_check(String(rm[side]) in ["", "road"] or cfg["rooms"].has(rm[side]), "%s: lối %s dẫn tới phòng có thật" % [id, side])
+			_check(String(rm[side]) in ["", "road", "pasture"] or cfg["rooms"].has(rm[side]), "%s: lối %s dẫn tới phòng có thật" % [id, side])
 		_check(Lang.has_key("room_%s" % id), "%s có tên phòng" % id)
 	# Trong hang không có đối thủ; bốn đối thủ đều đứng ngoài hang.
 	var met := {}
@@ -540,7 +540,7 @@ func _test_home() -> void:
 	h.reward_run(99, 0)
 	_check(h.dew == cap_before, "kho sương không vượt sức chứa (có %d, chứa %d)" % [h.dew, cap_before])
 
-	# Cỏ, sương lấy ở Bãi Cỏ Sương, không còn hái ở Đồi cỏ: trong hang không có chỗ hái; ngoài Đồi cỏ có lối sang bãi.
+	# Cỏ, sương lấy ở Bãi Cỏ Sương (đường mòn giữa Đồi cỏ và Gốc Đa), không còn hái ở làng.
 	var v := VillageSim.new()
 	for sp in v.spots():
 		_check(not String(sp["id"]) in ["grass", "dew", "pasture"], "trong hang không có chỗ hái cỏ, hứng sương")
@@ -549,15 +549,21 @@ func _test_home() -> void:
 	v.press("hand")
 	_check(v.room == "meadow" and v.events.has("room"), "đứng ở cửa ra bấm E thì ra đồi cỏ")
 	_check(v.spot_near() == "", "vừa ra đồi cỏ không đứng sẵn chỗ nào")
-	var px := v.spot_x("pasture")
-	_check(v.spot_x("grass") < -9000.0 and v.spot_x("dew") < -9000.0, "đồi cỏ không còn bụi cỏ, lá sương")
-	_check(px > v.spot_x("cave") and v.spot_x("duel0") > px, "đồi cỏ: cửa hang, lối sang Bãi Cỏ Sương, rồi mới tới đối thủ")
-	v.x = 225.0
-	v.press("hand")
-	_check(v.msg == "v_far" and not v.events.has("pasture"), "xa biển chỉ lối thì không sang bãi được")
-	v.x = px
-	v.press("hand")
-	_check(v.events.has("pasture") and v.home.busy == "", "đứng ở biển Bãi Cỏ Sương bấm E thì sang bãi")
+	_check(v.spot_x("grass") < -9000.0 and v.spot_x("dew") < -9000.0 and v.spot_x("pasture") < -9000.0, "đồi cỏ không còn bụi cỏ, lá sương, biển")
+	_check(String(v.cfg["rooms"]["meadow"]["right"]) == "pasture" and String(v.cfg["rooms"]["banyan"]["left"]) == "pasture", "đường mòn: Đồi cỏ - Bãi Cỏ Sương - Gốc Đa")
+	var went := false
+	v.x = 1200.0
+	for i in 120:
+		v.step(1.0 / 60.0, {"right": true})
+		went = went or v.events.has("pasture")
+	_check(went and v.room == "meadow" and v.pasture_from == "left" and v.x <= 1242.0, "ra mép phải Đồi cỏ thì vào Bãi Cỏ Sương từ lối dưới trái")
+	v.enter("banyan", 100.0)
+	went = false
+	for i in 120:
+		v.step(1.0 / 60.0, {"left": true})
+		went = went or v.events.has("pasture")
+	_check(went and v.room == "banyan" and v.pasture_from == "right", "ra mép trái Gốc Đa thì vào Bãi Cỏ Sương từ lối trên phải")
+	v.enter("meadow")
 	v.x = v.spot_x("cave")
 	v.press("hand")
 	_check(v.room == "home", "đứng ở cửa hang bấm E thì vào lại hang")
@@ -573,62 +579,111 @@ func _test_home() -> void:
 		_check(ResourceLoader.exists("res://art/ui/%s.png" % n), "có icon %s" % n)
 
 
-## Bãi Cỏ Sương (PastureSim): đường đi, cầu, nhặt, kho đầy, lượt mới.
+## Bãi Cỏ Sương (PastureSim): đường mòn, cần điều khiển, cầu, nhặt, kho đầy, lượt mới, lối vào và lối ra.
 func _test_pasture() -> void:
 	var p := PastureSim.new()
-	p.open()
-	_check(PastureSim.side(PastureSim.START) == 0 and p.pos == PastureSim.START, "Mèn xuất phát ở bờ trái")
+	p.open("left")
+	_check(PastureSim.walkable(PastureSim.START_LEFT) and PastureSim.walkable(PastureSim.START_RIGHT), "hai chỗ vào đều đi được")
+	_check(not PastureSim.BACK_EXIT.has_point(PastureSim.START_LEFT) and not PastureSim.ONWARD_EXIT.has_point(PastureSim.START_RIGHT), "chỗ vào không nằm sẵn trong vùng rời bãi")
+	_check(PastureSim.walkable(PastureSim.INTRO_GOAL_LEFT) and PastureSim.walkable(PastureSim.INTRO_GOAL_RIGHT), "chỗ cầm lái đi được")
+	_check(PastureSim.walkable(Vector2(PastureSim.BACK_EXIT.get_center())) and PastureSim.walkable(Vector2(PastureSim.ONWARD_EXIT.get_center())), "hai lối ra đều nằm trên đường mòn")
 	var kinds := [0, 0]
 	for s in PastureSim.SITES:
 		kinds[int(s[0])] += 1
-		_check(PastureSim.side(Vector2(float(s[1]), float(s[2]))) >= 0, "chỗ nhặt (%d, %d) nằm trên đường đi" % [s[1], s[2]])
+		_check(PastureSim.walkable(Vector2(float(s[1]), float(s[2]))), "chỗ nhặt (%d, %d) nằm trên đường đi" % [s[1], s[2]])
 	_check(kinds == [5, 5], "mỗi lượt có 5 cỏ và 5 sương")
-	_check(PastureSim.side(Vector2(5, 700)) == -1, "ngoài bãi không đi được")
-	p.tap(5.0, 700.0)
-	_check(p.route.is_empty() and p.msg == "pa_pick", "chạm ngoài bãi thì báo chọn chỗ khác")
-	# Đi bàn phím không ra khỏi bãi.
+	_check(not PastureSim.walkable(Vector2(5, 300)) and not PastureSim.walkable(Vector2(600, 700)), "ngoài đường mòn và bãi không đi được")
+	_check(PastureSim.heading({"dir": Vector2(0.05, 0.05)}) == Vector2.ZERO and PastureSim.heading({"right": true}) == Vector2.RIGHT, "cần nghiêng nhẹ thì đứng yên, phím thì đi hết cỡ")
+	_check(PastureSim.heading({"dir": Vector2(3, 4)}).length() <= 1.0001, "cần không vượt độ dài 1")
+	# Cần điều khiển không đưa Mèn ra ngoài đường.
 	var q := PastureSim.new()
-	q.open()
+	q.open("left")
+	# Vừa vào thì tự đi dọc đường mòn, bỏ qua cần, rồi mới tới tay người chơi.
+	q.step(0.2, {"dir": Vector2(-1, 1)})
+	_check(q.intro and q.pos.x > PastureSim.START_LEFT.x, "vừa vào bãi Mèn tự đi vào, không theo cần")
+	for i in 400:
+		q.step(0.016, {})
+	_check(not q.intro and PastureSim.walkable(q.pos), "đi vào xong thì tới tay người chơi")
+	q.skip_intro()
 	for i in 600:
-		q.step(0.016, {"right": true, "down": true})
-		_check(PastureSim.side(q.pos) >= 0, "đi bàn phím vẫn trong bãi")
-	_check(q.pos != PastureSim.START, "đi bàn phím thì Mèn dời chỗ")
-	# Nhặt đủ mười món theo thứ tự cho qua cầu hai lần.
+		q.step(0.016, {"dir": Vector2(0.8, -0.5)})
+		_check(PastureSim.walkable(q.pos), "đi bằng cần vẫn trong đường mòn và bãi")
+	_check(q.dist > 50.0, "đẩy cần thì Mèn đi")
+	var idle := PastureSim.new()
+	idle.open("left")
+	idle.skip_intro()
+	idle.step(0.1, {"dir": Vector2(0.05, 0.0)})
+	_check(idle.pos == PastureSim.INTRO_GOAL_LEFT and not idle.walking, "cần ở giữa thì đứng yên")
+	# Nhặt đủ mười món, qua cầu: đi tới từng chỗ bằng cách đẩy cần về phía chỗ đó.
+	p.skip_intro()
 	var order := [1, 8, 3, 7, 0, 9, 2, 4, 6, 5]
-	var crossed := false
 	for i in order:
 		var s: Array = PastureSim.SITES[i]
-		p.tap(float(s[1]), float(s[2]) - 22.0)
-		if PastureSim.side(Vector2(float(s[1]), float(s[2]))) != PastureSim.side(p.pos):
-			crossed = crossed or p.route.size() >= 2
+		var goal := Vector2(float(s[1]), float(s[2]))
 		var n := 0
-		while not p.route.is_empty() and n < 3000:
-			p.step(0.016, {})
-			_check(PastureSim.side(p.pos) >= 0, "đi tới chỗ nhặt vẫn trong bãi")
+		while not p.flags.has(i) and n < 6000:
+			p.step(0.016, {"dir": _steer(p.pos, goal)})
 			n += 1
-		p.step(0.016, {})
 		_check(p.flags.has(i), "nhặt được chỗ %d" % i)
-	_check(crossed, "sang bờ khác thì phải qua hai đầu cầu")
-	_check(p.done and p.events.size() >= 0, "nhặt đủ mười món thì đầy giỏ")
+	_check(p.done and not p.events.has("back"), "nhặt đủ mười món thì đầy giỏ, không tự rời bãi")
 	_check(p.home.grass == 5 and p.home.dew == 5 and p.home.xp == 5 * HomeSim.XP_PICK_GRASS + 5 * HomeSim.XP_PICK_DEW, "kho có 5 cỏ, 5 sương và đủ XP (cỏ %d, sương %d, XP %d)" % [p.home.grass, p.home.dew, p.home.xp])
 	p.press("again")
-	_check(not p.done and p.flags.is_empty() and p.pos == PastureSim.START, "hái lượt mới thì bãi đầy lại")
+	_check(not p.done and p.flags.is_empty(), "hái lượt mới thì bãi đầy lại")
 	# Kho đầy thì để lại, báo đầy, không mất gì.
 	p.home.grass = p.home.cap()
 	var gs: Array = PastureSim.SITES[0]
-	p.tap(float(gs[1]), float(gs[2]) - 22.0)
-	for i in 600:
-		p.step(0.016, {})
+	var goal0 := Vector2(float(gs[1]), float(gs[2]))
+	for i in 1500:
+		p.step(0.016, {"dir": _steer(p.pos, goal0)})
 	_check(not p.flags.has(0) and p.home.grass == p.home.cap() and p.msg == "h_full_grass", "kho cỏ đầy thì không nhặt cỏ")
 	# Mở lại: lượt dở dang giữ nguyên; lượt đã đầy thì vào lượt mới.
 	var n_before: int = p.flags.size()
-	p.open()
-	_check(p.flags.size() == n_before and p.pos == PastureSim.START, "mở lại giữa chừng thì giữ phần đã nhặt")
+	p.open("left")
+	_check(p.flags.size() == n_before and p.pos == PastureSim.START_LEFT and p.dir == 1 and p.intro, "mở lại giữa chừng thì giữ phần đã nhặt")
 	p.done = true
-	p.open()
-	_check(not p.done and p.flags.is_empty(), "mở lại sau khi đầy thì vào lượt mới")
-	p.press("leave")
-	_check(p.events.has("leave"), "nút về Đồi cỏ")
+	p.open("right")
+	_check(not p.done and p.flags.is_empty() and p.pos == PastureSim.START_RIGHT and p.dir == -1, "mở lại sau khi đầy thì vào lượt mới, vào từ lối trên phải")
+	# Lối ra: đi dọc đường mòn ra góc dưới trái thì về Đồi cỏ, ra góc trên phải thì sang Gốc Đa.
+	var out := PastureSim.new()
+	out.open("left")
+	out.skip_intro()
+	var back := false
+	for i in 3000:
+		out.step(0.016, {"dir": _steer(out.pos, PastureSim.BACK_EXIT.get_center())})
+		if out.events.has("back"):
+			back = true
+			break
+	_check(back and PastureSim.BACK_EXIT.has_point(out.pos), "đi ra góc dưới trái thì về Đồi cỏ")
+	out.open("left")
+	out.skip_intro()
+	var onward := false
+	for i in 8000:
+		out.step(0.016, {"dir": _steer(out.pos, PastureSim.ONWARD_EXIT.get_center())})
+		if out.events.has("onward"):
+			onward = true
+			break
+	_check(onward and PastureSim.ONWARD_EXIT.has_point(out.pos), "đi qua cầu ra góc trên phải thì sang Gốc Đa")
+	out.open("right")
+	out.press("leave")
+	_check(out.events.has("onward"), "Esc quay về lối đã vào (vào từ Gốc Đa thì về Gốc Đa)")
+	out.open("left")
+	out.press("leave")
+	_check(out.events.has("back"), "Esc quay về lối đã vào (vào từ Đồi cỏ thì về Đồi cỏ)")
+
+
+## Hướng đẩy cần để đi từ `from` tới `to` (có tính độ dẹt phối cảnh): sang bờ khác thì đi qua hai đầu cầu,
+## ra góc trên phải thì men theo đường mòn.
+func _steer(from: Vector2, to: Vector2) -> Vector2:
+	var goal := to
+	if to.x < 835.0 and from.x >= 835.0:
+		goal = Vector2(1028.0, 278.0) if from.x > 1032.0 else Vector2(828.0, 300.0)
+	elif to.x > 1045.0 and from.x <= 1040.0:
+		goal = Vector2(850.0, 300.0) if from.x < 840.0 else Vector2(1050.0, 278.0)
+	elif to.y < 30.0 and to.x > 1100.0 and from.x > 1000.0:
+		goal = Vector2(1090.0, 160.0) if from.y > 170.0 else (Vector2(1170.0, 70.0) if from.x < 1160.0 else to)
+	var d := goal - from
+	d.y *= PastureSim.SQUASH
+	return d.normalized() if d.length() > 0.5 else Vector2.ZERO
 
 
 ## Atlas chuyển động V3 (Clip): có file, đúng kích cỡ ô, chuỗi ô hợp lệ, chạy theo quãng đường và theo giờ.
@@ -698,6 +753,9 @@ func _test_spots() -> void:
 	for door in VillageSim.DOORS:
 		(arrive[String(VillageSim.DOORS[door][0])] as Array).append(float(VillageSim.DOORS[door][1]))
 	(arrive["banyan"] as Array).append(1100.0)
+	# Ra khỏi Bãi Cỏ Sương: về mép phải Đồi cỏ (1210), sang mép trái Gốc Đa (70).
+	(arrive["meadow"] as Array).append(1210.0)
+	(arrive["banyan"] as Array).append(70.0)
 	# Chọn phòng trên bản đồ (và nút Hang): chỗ đứng theo ENTRY, mặc định 350.
 	for id in rooms:
 		(arrive[id] as Array).append(float(VillageSim.ENTRY.get(id, VillageSim.ENTRY_DEFAULT)))
@@ -712,7 +770,7 @@ func _test_spots() -> void:
 				_check(absf(x - float(spots[j]["x"])) >= VillageSim.MIN_GAP, "%s: %s và %s đủ xa nhau" % [id, spots[i]["id"], spots[j]["id"]])
 			for ax in arrive[id]:
 				_check(absf(float(ax) - x) > reach, "%s: vừa tới x %.0f không chạm sẵn chỗ %s" % [id, ax, spots[i]["id"]])
-	_check(count == 9, "có 9 chỗ tương tác (%d)" % count)
+	_check(count == 8, "có 8 chỗ tương tác (%d)" % count)
 	# Lối sang Bãi Cỏ Sương nằm ở Đồi cỏ, không còn chỗ hái trong làng; vật nhặt không đè lên chỗ bấm nào trong cùng phòng.
 	var has_gather := {}
 	for id in rooms:
@@ -723,7 +781,7 @@ func _test_spots() -> void:
 		if String(rm.get("item", "")) != "":
 			for sp in rm.get("spots", []):
 				_check(absf(float(rm["x"]) - float(sp["x"])) >= VillageSim.MIN_GAP, "%s: vật nhặt cách chỗ %s" % [id, sp["id"]])
-	_check(has_gather.get("pasture", "") == "meadow" and not has_gather.has("grass") and not has_gather.has("dew"), "Đồi cỏ chỉ có lối sang Bãi Cỏ Sương (%s)" % str(has_gather))
+	_check(has_gather.is_empty(), "làng không còn chỗ hái cỏ, hứng sương (%s)" % str(has_gather))
 	_check(String((rooms["tea"] as Dictionary)["item"]) == "dew" and String((rooms["meadow"] as Dictionary)["item"]) == "", "giọt sương nhặt nằm ở Phòng trà")
 	# Chỉ có một rương thật (ở Hầm đèn), phòng khác không bày rương giả.
 	var chests := 0

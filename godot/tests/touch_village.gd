@@ -90,36 +90,38 @@ func _process(delta: float) -> bool:
 		5:
 			if t > 1.6:
 				v.action = ""
-				# Lối sang Bãi Cỏ Sương ở Đồi cỏ (ngoài hang): bấm bàn tay ở biển thì chuyển màn.
+				# Đường mòn: giữ mũi tên phải ở mép phải Đồi cỏ thì sang Bãi Cỏ Sương.
 				v.enter("meadow")
-				v.x = v.spot_x("pasture")
-				_touch(3, _at("hand"), true)
-				_touch(3, Vector2.ZERO, false)
+				v.x = 1225.0
+				_touch(3, _at("right"), true)
 				step = 6
 				t = 0.0
 		6:
 			if t > 0.4:
-				_ok(main.screen == main.Scr.PASTURE, "chạm nút bàn tay ở biển thì sang Bãi Cỏ Sương (màn %s)" % str(main.screen))
-				# Chạm vào mặt đất thì Mèn đi tới đó: một điểm trên bờ trái.
-				_touch(4, Vector2(300, 400) * float(f[0]) + (f[1] as Vector2), true)
-				_touch(4, Vector2.ZERO, false)
+				_touch(3, Vector2.ZERO, false)
+				_ok(main.screen == main.Scr.PASTURE, "ra mép phải Đồi cỏ thì sang Bãi Cỏ Sương (màn %s)" % str(main.screen))
+				_ok(main.pasture.intro, "vừa vào bãi Mèn tự đi vào dọc đường mòn")
+				main.pasture.skip_intro()
+				# Cần điều khiển như các map 2.5D: đẩy cần lên phải thì Mèn đi dọc đường mòn.
+				var stick := DuelView.STICK * float(f[0]) + (f[1] as Vector2)
+				_touch(4, stick + Vector2(40, -25) * float(f[0]), true)
 				step = 7
 				t = 0.0
 		7:
-			if t > 0.5:
+			if t > 0.8:
 				var pa: PastureSim = main.pasture
-				_ok(pa.pos.distance_to(PastureSim.START) > 5.0, "chạm đất ở Bãi Cỏ Sương thì Mèn đi (x %.0f)" % pa.pos.x)
-				var leave := Vector2(-1000, -1000)
-				for h in main._phits:
-					if String(h["id"]) == "leave":
-						leave = (h["rect"] as Rect2).get_center() * float(f[0]) + (f[1] as Vector2)
-				_touch(5, leave, true)
-				_touch(5, Vector2.ZERO, false)
+				_ok(pa.pos.distance_to(PastureSim.INTRO_GOAL_LEFT) > 20.0 and pa.walking, "đẩy cần thì Mèn đi (x %.0f)" % pa.pos.x)
+				_touch(4, Vector2.ZERO, false)
+				# Quay lại, đi ra góc dưới trái thì về Đồi cỏ.
+				pa.pos = Vector2(60.0, 672.0)
+				var stick2 := DuelView.STICK * float(f[0]) + (f[1] as Vector2)
+				_touch(5, stick2 + Vector2(-45, 20) * float(f[0]), true)
 				step = 8
 				t = 0.0
 		8:
-			if t > 0.3:
-				_ok(main.screen == main.Scr.VILLAGE and v.room == "meadow", "chạm nút về thì trở lại Đồi cỏ")
+			if t > 0.8:
+				_touch(5, Vector2.ZERO, false)
+				_ok(main.screen == main.Scr.VILLAGE and v.room == "meadow" and v.x > 1100.0, "ra góc dưới trái thì về mép phải Đồi cỏ (màn %s, phòng %s, x %.0f)" % [str(main.screen), v.room, v.x])
 				print("Cảm ứng: ", "OK" if fails == 0 else "%d sai" % fails)
 				quit(1 if fails > 0 else 0)
 	return false

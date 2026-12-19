@@ -1,7 +1,7 @@
 class_name PastureView
 ## Vẽ Bãi Cỏ Sương (hệ 1280 x 720), chuyển từ mã vẽ trong Bai_Co_Suong_Kit của họa sĩ (meadow.js).
 ## Nền 2.5D, cỏ non và giọt sương xếp theo chiều sâu (thấp hơn vẽ sau để đè lên). Nút và chữ dùng chung với võ đài.
-## `hits` nhận {id, rect}; chạm ngoài nút là chạm vào mặt đất (PastureSim.tap).
+## `hits` nhận {id, rect} và cần điều khiển {id: joy, circle} (dùng chung với võ đài); `held` mang vị trí cần.
 
 const W := 1280.0
 const H := 720.0
@@ -39,7 +39,7 @@ static func ui(name: String) -> Texture2D:
 	return _cache[key]
 
 
-static func draw(ci: CanvasItem, font: Font, s: PastureSim, hits: Array, xform: Transform2D) -> void:
+static func draw(ci: CanvasItem, font: Font, s: PastureSim, held: Dictionary, hits: Array, xform: Transform2D) -> void:
 	DuelView.begin(xform)
 	DuelView._set_local(ci, Transform2D.IDENTITY)
 	ci.draw_texture_rect(tex("meadow.webp"), Rect2(0, 0, W, H), false)
@@ -47,8 +47,6 @@ static func draw(ci: CanvasItem, font: Font, s: PastureSim, hits: Array, xform: 
 	for i in 13:
 		var u := fposmod(s.age * 0.4 + float(i) * 0.213, 1.0)
 		_shine(ci, 941.0 + 24.0 * sin(float(i) * 34.0) + u * 8.0, 355.0 + u * 315.0, 3.0 * sin(PI * u))
-	if not s.route.is_empty():
-		_route(ci, s)
 	# Xếp theo chiều sâu: y nhỏ (xa) vẽ trước.
 	var order: Array = []
 	for i in PastureSim.SITES.size():
@@ -64,8 +62,7 @@ static func draw(ci: CanvasItem, font: Font, s: PastureSim, hits: Array, xform: 
 	for z in s.fx:
 		_pop(ci, font, s, z)
 	_hud(ci, font, s, hits)
-	if s.done:
-		_done(ci, font, s, hits)
+	DuelView._stick(ci, held, hits)
 
 
 ## Vẽ hình vừa trong ô vuông cạnh d, tâm c (giữ tỉ lệ).
@@ -88,19 +85,6 @@ static func _shine(ci: CanvasItem, x: float, y: float, r: float) -> void:
 		pts.append(Vector2(x + cos(ang) * k, y + sin(ang) * k * 1.23))
 	for i in 8:
 		ci.draw_colored_polygon(PackedVector2Array([c, pts[i], pts[(i + 1) % 8]]), SPARK)
-
-
-static func _route(ci: CanvasItem, s: PastureSim) -> void:
-	var last := s.pos
-	for q in s.route:
-		var l := PastureSim.gap(last, q)
-		var n := 16.0
-		while n < l:
-			var p := last + (q - last) * (n / l)
-			DuelView._ellipse(ci, p.x, p.y, 3.2, 2.3, Color("fffee2"), Color("79421880"), 1.0)
-			n += 20.0
-		last = q
-	DuelView._ellipse(ci, last.x, last.y, 22.0, 10.0, Color("fffd9d30"), DuelView.IVORY, 2.0)
 
 
 static func _item(ci: CanvasItem, s: PastureSim, i: int) -> void:
@@ -156,20 +140,7 @@ static func _hud(ci: CanvasItem, font: Font, s: PastureSim, hits: Array) -> void
 	var hm := s.home
 	DuelView._rect(ci, 564, 104, 425, 34, 16)
 	DuelView._text(ci, font, Lang.tf("pa_stock", [hm.grass, hm.dew, hm.cap()]), 564, 105, 16)
-	DuelView._btn(ci, font, hits, "leave", Lang.t("pa_leave"), 1159, 48, 194)
-	if not s.done:
-		DuelView._rect(ci, 640, 670, 560, 53, 25, HINT)
-		DuelView._text(ci, font, Lang.t(s.msg) if s.msg_left > 0.0 else Lang.t("pa_hint"), 640, 671, 18)
-
-
-static func _done(ci: CanvasItem, font: Font, s: PastureSim, hits: Array) -> void:
-	ci.draw_rect(Rect2(0, 0, W, H), Color("0e271d77"))
-	DuelView._rect(ci, 640, 360, 662, 346, 36, PANEL, DuelView.GOLD, 3)
-	DuelView._text(ci, font, Lang.t("pa_full"), 640, 249, 38, DuelView.GOLD)
-	for k in 2:
-		var x := 514.0 + 249.0 * float(k)
-		_icon(ci, kind_icon(k), Vector2(x - 51.0, 321.0), 66.0)
-		DuelView._text(ci, font, Lang.t("pa_plus_dew" if k == 1 else "pa_plus_grass"), x + 32.0, 325, 21)
-	DuelView._text(ci, font, Lang.tf("pa_total", [s.home.grass, s.home.dew]), 640, 387, 21, DuelView.MINT)
-	DuelView._btn(ci, font, hits, "again", Lang.t("pa_again"), 502, 460, 235)
-	DuelView._btn(ci, font, hits, "leave", Lang.t("pa_back"), 776, 460, 235, true)
+	if s.done:
+		DuelView._btn(ci, font, hits, "again", Lang.t("pa_again"), 1130, 48, 235, true)
+	DuelView._rect(ci, 640, 672, 700, 50, 24, HINT)
+	DuelView._text(ci, font, Lang.t(s.msg) if s.msg_left > 0.0 else Lang.t("pa_hint"), 640, 673, 18)

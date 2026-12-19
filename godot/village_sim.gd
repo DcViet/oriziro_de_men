@@ -20,9 +20,9 @@ const EDGE_GAP := 100.0
 
 ## Các phòng ta thêm ngoài bốn phòng của bộ asset. Phòng chưa có tranh dùng nền trống tạm
 ## ("plain", dựng từ nền phòng nhạc) và đồ mẫu, chờ họa sĩ vẽ.
-## spots: chỗ bấm bàn tay; x theo hệ 1280 x 720. pasture là lối sang màn Bãi Cỏ Sương (PastureSim), nơi hái cỏ, hứng sương
-## (không còn hái ở Đồi cỏ), exit ra khỏi hang, cave vào hang, duelN đối thủ thứ N ngoài hang, adventure đi phiêu lưu,
-## read xem huy hiệu.
+## spots: chỗ bấm bàn tay; x theo hệ 1280 x 720. exit ra khỏi hang, cave vào hang, duelN đối thủ thứ N ngoài hang,
+## adventure đi phiêu lưu, read xem huy hiệu. Cỏ, sương không hái ở làng nữa: đường mòn ra Đồi cỏ qua Bãi Cỏ Sương
+## (PastureSim, màn riêng) rồi mới tới Gốc Đa; "pasture" ở left/right nghĩa là lối sang màn đó.
 ##
 ## Cách bày (có kiểm thử ở test_sim, `_test_spots`): hai chỗ tương tác cách nhau ít nhất MIN_GAP; chỗ đặt cách
 ## mép phòng ít nhất EDGE_GAP; đứng ở chỗ vừa tới (qua cửa, qua phòng, chọn trên bản đồ) không chạm sẵn chỗ nào,
@@ -43,7 +43,7 @@ const EXTRA_ROOMS := {
 	"pantry": {"name": "Kho thức ăn", "floor": 494, "pin": [317, 584], "item": "", "label": "", "x": 0,
 		"left": "", "right": "cellar", "bg": "plain"},
 	"banyan": {"name": "Gốc Đa", "floor": 500, "pin": [1150, 170], "item": "", "label": "", "x": 0,
-		"left": "meadow", "right": "road", "bg": "banyan",
+		"left": "pasture", "right": "road", "bg": "banyan",
 		"spots": [{"id": "adventure", "x": 250}, {"id": "duel2", "x": 560}, {"id": "duel3", "x": 900}]},
 }
 ## Đổi lối đi của bốn phòng gốc: đồi cỏ nằm ngoài hang, chỉ vào hang qua cửa hang.
@@ -51,7 +51,7 @@ const LINKS := {
 	"music": {"left": "home"},
 	"workshop": {"right": "tea"},
 	# Đồi cỏ chật chỗ (năm chỗ bấm), nên giọt sương nhặt dời sang Phòng trà.
-	"meadow": {"left": "", "right": "banyan", "item": "", "label": "", "spots": [{"id": "cave", "x": 100}, {"id": "pasture", "x": 450},
+	"meadow": {"left": "", "right": "pasture", "item": "", "label": "", "spots": [{"id": "cave", "x": 100},
 		{"id": "duel0", "x": 790}, {"id": "duel1", "x": 1010}]},
 	"cellar": {"left": "pantry", "right": ""},
 }
@@ -77,6 +77,8 @@ var home := HomeSim.new()
 var stars: Array[int] = []
 ## Đã mở đường về Chợ Lá (để gắn huy chương ở biển chỉ đường).
 var road_open := false
+## Lối vào Bãi Cỏ Sương khi sự kiện "pasture" nổ: "left" (từ Đồi cỏ) hoặc "right" (từ Gốc Đa).
+var pasture_from := "left"
 ## Đối thủ đã thắng (để gắn huy chương) và đối thủ vừa bị thách đấu.
 var beaten: Array[bool] = [false, false, false, false]
 var rival := 0
@@ -181,8 +183,6 @@ func _use_spot(spot: String) -> void:
 		events.append("duel")
 	elif spot == "adventure":
 		events.append("adventure")
-	elif spot == "pasture":
-		events.append("pasture")
 	elif spot == "read":
 		mode = "badges"
 		events.append("click")
@@ -347,10 +347,15 @@ func step(dt: float, held: Dictionary) -> void:
 		x += float(v) * WALK_SPEED * dt
 		if x < 38.0 or x > 1242.0:
 			var to := String(cur()[dir])
-			if to == "" or to == "road":
+			if to == "" or to == "road" or to == "pasture":
 				x = clampf(x, 38.0, 1242.0)
 				walk = 0.0
-				if to == "road":
+				if to == "pasture":
+					# Đường mòn Đồi cỏ - Bãi Cỏ Sương - Gốc Đa: ra mép phải Đồi cỏ thì vào bãi từ lối dưới trái,
+					# ra mép trái Gốc Đa thì vào bãi từ lối trên phải. Màn bãi do main điều khiển.
+					pasture_from = "left" if dir == "right" else "right"
+					events.append("pasture")
+				elif to == "road":
 					# Đi Chợ Lá tốn hành trang: thiếu thì ở lại Gốc Đa, về hang hái thêm.
 					if home.pay(HomeSim.ROAD_COST):
 						events.append("road")

@@ -34,7 +34,7 @@ func _process(delta: float) -> bool:
 				main.save.stars[2] = 1
 				v.enter("meadow", 225.0)
 				_shot("h0_idle")
-				v.x = v.spot_x("pasture")
+				v.x = v.spot_x("cave")
 				step = 1
 				t = 0.0
 		1:

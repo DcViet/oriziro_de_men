@@ -46,8 +46,7 @@ func _process(delta: float) -> bool:
 				_go(1)
 		1:
 			_shot("01_doi_co")
-			v.x = v.spot_x("pasture")
-			v.press("hand")
+			v.x = v.spot_x("duel0")
 			_go(2, 0.5)
 		2:
 			_shot("02_hai_co")
