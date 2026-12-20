@@ -127,18 +127,31 @@ const HEAD_SHOT := Rect2(192, 42, 126, 126)
 const TOP_TEXT := 20
 
 
-## Thanh thông số gọn một hàng ở góc trên trái: ảnh đại diện Mèn, cấp, rồi cỏ và sương dạng biểu tượng kèm "số/sức chứa" (vàng khi đầy).
-static func stats_pill(ci: CanvasItem, font: Font, p: Vector2, level: int, grass: int, dew: int, cap: int) -> void:
-	# Ảnh Mèn to hơn thanh một chút, nhô ra khỏi đầu thanh; mọi chữ trên thanh trên cùng cùng cỡ TOP_TEXT.
-	_pill(ci, Rect2(p + Vector2(22, 0), Vector2(292, 38)))
-	_portrait(ci, "slots/portrait_red", Vector2(p.x + 36.0, p.y + 26.0), 72.0, ChaseView.tex("idle.png"), HEAD_SHOT)
-	_text(ci, font, Lang.tf("h_level", [level]), Vector2(p.x + 98.0, p.y + 19.0), TOP_TEXT, Color("f3c969"))
-	var cols := [["grass", grass, 152.0], ["drop", dew, 234.0]]
-	for col in cols:
-		var ix: float = p.x + float(col[2])
-		ico(ci, String(col[0]), Vector2(ix, p.y + 19.0), 30.0)
-		var val: int = col[1]
-		_text(ci, font, "%d/%d" % [val, cap], Vector2(ix + 37.0, p.y + 19.0), TOP_TEXT, Color("f3c969") if val >= cap else Color("fff1ca"))
+## Phông viết tay của họa sĩ (MenGioPen, bản tùy chỉnh từ Caveat) cho thanh trên cùng, biển gỗ và tên đối thủ.
+static var PEN: Font = preload("res://ui/MenGioPen.ttf")
+const PEN_INK := Color("593618")
+const PEN_FULL := Color("a03719")
+
+
+## Chữ viết tay canh giữa quanh (cx, cy), co nhỏ cho vừa bề rộng `maxw`.
+static func pen(ci: CanvasItem, s: String, cx: float, cy: float, size: int, maxw: float, col: Color = PEN_INK) -> void:
+	var sz := size
+	while sz > 14 and PEN.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x > maxw:
+		sz -= 1
+	var w := PEN.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
+	var base := cy + (PEN.get_ascent(sz) - PEN.get_descent(sz)) * 0.5
+	ci.draw_string(PEN, Vector2(cx - w * 0.5, base), s, HORIZONTAL_ALIGNMENT_LEFT, -1, sz, col)
+
+
+## Thanh thông số góc trên trái (hud/stats, hud/avatar của bộ UI màu nước): ảnh Mèn, cấp, rồi cỏ và sương dạng biểu tượng kèm "số/sức chứa" (đỏ gạch khi đầy).
+static func stats_pill(ci: CanvasItem, _font: Font, _p: Vector2, level: int, grass: int, dew: int, cap: int) -> void:
+	ci.draw_texture_rect(kit("hud/stats"), Rect2(59, 26, 406, 61), false)
+	ci.draw_texture_rect(kit("hud/avatar"), Rect2(15, 13, 91, 91), false)
+	pen(ci, Lang.tf("h_level", [level]), 151, 56, 35, 96)
+	ci.draw_texture_rect(kit("hud/grass"), Rect2(207, 32, 45, 45), false)
+	pen(ci, "%d/%d" % [grass, cap], 289, 56, 35, 76, PEN_FULL if grass >= cap else PEN_INK)
+	ci.draw_texture_rect(kit("hud/dew"), Rect2(326, 32, 45, 45), false)
+	pen(ci, "%d/%d" % [dew, cap], 401, 56, 35, 78, PEN_FULL if dew >= cap else PEN_INK)
 
 
 ## Ảnh đại diện trong vòng tròn của khung chân dung (slots/portrait_*): tâm vòng ở 50% ngang, 41% dọc, bán kính 29% bề ngang.
@@ -201,14 +214,10 @@ static func _text(ci: CanvasItem, font: Font, s: String, c: Vector2, size: int, 
 
 ## Nút vuông nhỏ chỉ có biểu tượng (khung nút của họa sĩ), vùng chạm bằng cả nút.
 static func _chip(ci: CanvasItem, hits: Array, held: Dictionary, id: String, c: Vector2, w: float, icon: String, primary: bool) -> void:
-	var r := Rect2(c - Vector2(w, w) * 0.5, Vector2(w, w))
-	var d := w * (0.95 if held.get(id, false) else 1.0)
-	# Nút nhật ký là nút ghép sẵn; các nút khác (đồng xu...) là ô vàng với biểu tượng ở 63% (bộ UI màu nước).
-	if id == "book":
-		kit_button(ci, "journal", c, d * 1.0, 1.0, held.get(id, false))
-	else:
-		ci.draw_texture_rect(kit("slots/key_gold"), Rect2(c - Vector2(d, d) * 0.57, Vector2(d, d) * 1.14), false)
-		ico_kit(ci, icon, c, d * 0.63)
+	var r := Rect2(c - Vector2(w, w) * 0.5, Vector2(w, w)).grow(4.0)
+	var d := w * (0.93 if held.get(id, false) else 1.0)
+	# Đồng xu và sổ nhật ký là biểu tượng rời, không có nút nền (bộ UI màu nước).
+	ico_kit(ci, icon, c, d)
 	hits.append({"rect": r, "id": id})
 
 
@@ -378,13 +387,16 @@ static func _spots(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 			_tag(ci, font, Lang.t("h_upgrade_max") if uc.is_empty() else Lang.tf("h_upgrade", [JournalSim.cost_text(uc)]), tag_up)
 		elif DOOR_TAGS.has(id):
 			# Cửa và biển chỉ đường có chữ để người chơi thấy lối đi.
-			var tag_at := Vector2(clampf(sx, 80.0, W - 90.0), fl - 150.0 + 4.0 * sin(s.now / 220.0))
-			_tag(ci, font, Lang.t(DOOR_TAGS[id]), tag_at)
-			if id == "road" and s.road_open:
-				ico(ci, "medal", tag_at + Vector2(0, -48.0), 44.0)
+			var tag_at := Vector2(clampf(sx, 90.0, W - 110.0), fl - 150.0 + 4.0 * sin(s.now / 220.0))
 			var gate_of := {"pasture": "pasture", "road": "road", "surface": "banyan"}
-			if gate_of.has(id) and not s.gate_open(String(gate_of[id])):
-				ico_kit(ci, "nav/lock", tag_at + Vector2(0, -50.0), 44.0)
+			var shut: bool = gate_of.has(id) and not s.gate_open(String(gate_of[id]))
+			# Cửa hang có biển "mũi tên xuống"; lối ra ngoài, Bãi Cỏ Sương, Chợ Lá là biển cắm đất (bản khóa có ổ khóa).
+			if id in ["exit", "cave", "hole", "out", "den"]:
+				Kit.sign(ci, PEN, "entrance", Lang.t(DOOR_TAGS[id]), tag_at, 76.0, false, 26)
+			else:
+				Kit.sign(ci, PEN, "post", Lang.t(DOOR_TAGS[id]), tag_at, 104.0, shut, 26)
+			if id == "road" and s.road_open:
+				ico(ci, "medal", tag_at + Vector2(0, -66.0), 44.0)
 		else:
 			_mark(ci, font, s, sx, fl - 150.0)
 
@@ -394,7 +406,7 @@ const DOOR_TAGS := {"exit": "h_out", "cave": "h_cave", "hole": "h_hole", "out": 
 
 
 static func _tag(ci: CanvasItem, font: Font, label: String, c: Vector2) -> void:
-	Kit.sign(ci, font, "wood", label, c, 50.0, false, 19)
+	Kit.sign(ci, PEN, "wood", label, c, 50.0, false, 26)
 
 
 ## Đối thủ đứng chờ ngoài hang: quay mặt về phía Dế Mèn, có biển tên; đã thắng thì kèm huy chương.
@@ -405,10 +417,15 @@ static func _rival(ci: CanvasItem, font: Font, s: VillageSim, i: int, x: float, 
 	var w := -RIVAL_D if s.x > x else RIVAL_D
 	ci.draw_texture_rect_region(tex_duel("anim%d.webp" % i), Rect2(x - RIVAL_D * 0.5, fl - RIVAL_D * 438.0 / 480.0, w, RIVAL_D), Rect2(480.0 * f, 0, 480, 480))
 	var y := fl - 252.0
-	_box(ci, Rect2(x - 92.0, y - 19.0, 184.0, 38.0), 19, NAVY)
-	_text(ci, font, "%s · %s" % [Lang.t("duel_n%d" % i), Lang.tf("h_level", [DuelSim.LEVELS[i]])], Vector2(x, y), 18)
+	# Tên đối thủ là chữ viết tay có viền kem (đọc được cả trên nền tối) và mũi tên vàng chỉ xuống đầu.
+	var nm := "%s · %s" % [Lang.t("duel_n%d" % i), Lang.tf("h_level", [DuelSim.LEVELS[i]])]
+	var nw := PEN.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
+	var nb := y + (PEN.get_ascent(32) - PEN.get_descent(32)) * 0.5
+	ci.draw_string_outline(PEN, Vector2(x - nw * 0.5, nb), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, 8, Color(1.0, 0.96, 0.82, 0.85))
+	ci.draw_string(PEN, Vector2(x - nw * 0.5, nb), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, PEN_INK)
+	ico_kit(ci, "hud/pointer", Vector2(x, y + 28.0), 24.0)
 	if s.beaten[i]:
-		ico(ci, "medal", Vector2(x + 92.0, y - 6.0), 46.0)
+		ico(ci, "medal", Vector2(x + nw * 0.5 + 30.0, y - 6.0), 46.0)
 
 
 ## Thanh tiến độ khi đang hái, và số "+n" bay lên sau khi nhận.
@@ -441,9 +458,9 @@ static func _edges(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, 
 		var shut := s.room_locked(to) != ""
 		var nudge := (-1.0 if side == "left" else 1.0) * 5.0 * pulse
 		# Biển gỗ mũi tên (signs/left, right); bị khóa thì biển có ổ khóa.
-		var probe := Kit.sign(ci, font, side, name, Vector2(-9999, -9999), 56.0, shut, 20)
+		var probe := Kit.sign(ci, PEN, side, name, Vector2(-9999, -9999), 56.0, shut, 26)
 		var cx := (6.0 + nudge + probe.size.x * 0.5) if side == "left" else (W - 6.0 + nudge - probe.size.x * 0.5)
-		var r := Kit.sign(ci, font, side, name, Vector2(cx, fl - 90.0), 56.0, shut, 20)
+		var r := Kit.sign(ci, PEN, side, name, Vector2(cx, fl - 90.0), 56.0, shut, 26)
 		var hr := r.grow_individual(4, 8, 4, 8)
 		hits.append({"rect": hr, "id": "edge-" + side})
 
@@ -451,27 +468,24 @@ static func _edges(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, 
 static func _hud(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hits: Array) -> void:
 	var h := s.home
 	# Thanh trên cùng một hàng mảnh để nhường chỗ cho cảnh: thanh thông số, tên phòng, số vật phẩm, ba nút tròn nhỏ ở góc phải.
-	stats_pill(ci, font, Vector2(4, 6), h.level(), h.grass, h.dew, h.cap())
-	var room_box := Rect2(520, 8, 190, 34)
-	_box(ci, room_box, 17, NAVY)
-	_text(ci, font, Lang.t("room_%s" % s.room), Vector2(room_box.get_center().x + 10.0, 26), TOP_TEXT)
-	# Chạm tên phòng để mở bản đồ hang (biết mình đang ở đâu, đi đâu).
-	ico_kit(ci, "nav/map", Vector2(room_box.position.x + 22.0, 26), 24.0)
-	hits.append({"rect": room_box.grow(4), "id": "map"})
-	var items := Rect2(716, 8, 70, 34)
-	_pill(ci, items)
-	_pic(ci, "props/clover.png", Vector2(items.position.x + 18.0, items.get_center().y), 26.0)
-	_text(ci, font, "%d/%d" % [s.collected(), VillageSim.NEED], Vector2(items.get_center().x + 11.0, items.get_center().y), TOP_TEXT)
-	_chip(ci, hits, held, "shop", Vector2(1098, 28), 50.0, "nav/coin", false)
-	_chip(ci, hits, held, "book", Vector2(1156, 28), 50.0, "nav/journal", true)
-	_button(ci, hits, held, "pause", Vector2(1226, 30), 58.0)
-	_button(ci, hits, held, "left", Vector2(79, 638), 146.0)
-	_button(ci, hits, held, "right", Vector2(213, 638), 146.0)
-	_button(ci, hits, held, "down", Vector2(337, 638), 111.0)
+	stats_pill(ci, font, Vector2.ZERO, h.level(), h.grass, h.dew, h.cap())
+	# Thẻ tên phòng và số vật phẩm (hud/location, hud/clover). Chạm vào để mở bản đồ hang (biết mình đang ở đâu, đi đâu).
+	ci.draw_texture_rect(kit("hud/location"), Rect2(567, 26, 256, 58), false)
+	pen(ci, Lang.t("room_%s" % s.room), 626, 56, 34, 112)
+	ci.draw_texture_rect(kit("hud/clover"), Rect2(687, 34, 43, 43), false)
+	pen(ci, "%d/%d" % [s.collected(), VillageSim.NEED], 765, 56, 34, 76)
+	hits.append({"rect": Rect2(567, 18, 256, 74), "id": "map"})
+	_chip(ci, hits, held, "shop", Vector2(1081, 50), 62.0, "nav/coin", false)
+	_chip(ci, hits, held, "book", Vector2(1159.5, 50.5), 75.0, "nav/journal", true)
+	# Các nút tròn: đĩa 107 điểm (ô đặt = đĩa chia DISC).
+	_button(ci, hits, held, "pause", Vector2(1235.5, 50.5), 70.0)
+	_button(ci, hits, held, "left", Vector2(87.5, 643.5), 141.0)
+	_button(ci, hits, held, "right", Vector2(213.5, 643.5), 141.0)
+	_button(ci, hits, held, "down", Vector2(330.5, 643.5), 141.0)
 	# Chỉ năm nút: đi trái phải, ngồi (cụm trái), bàn tay và nhảy (cụm phải). Đấm đá ở làng chỉ là hoạt ảnh nên bỏ khỏi màn hình
 	# (vẫn bấm được bằng phím J, K trên máy tính); leo thang và vào cửa đã có bàn tay.
-	_button(ci, hits, held, "hand", Vector2(1062, 638), 150.0)
-	_button(ci, hits, held, "up", Vector2(1213, 638), 150.0)
+	_button(ci, hits, held, "hand", Vector2(1061.5, 643.5), 141.0)
+	_button(ci, hits, held, "up", Vector2(1184.5, 643.5), 141.0)
 	var r := s.cur()
 	var hint := ""
 	var spot := s.spot_near()

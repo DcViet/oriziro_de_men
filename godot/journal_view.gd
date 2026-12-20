@@ -17,7 +17,9 @@ const TAB_ICON := ["nav/journal", "nav/map", "nav/quest", "nav/bag", "nav/medal"
 ## Ảnh nhỏ cắt từ ảnh chặng: góc trái, góc trên (phần trăm ảnh) và cạnh (phần trăm chiều cao).
 const CROP := [[0.09, 0.12, 0.72], [0.21, 0.18, 0.34], [0.12, 0.12, 0.72], [0.56, 0.03, 0.62], [0.30, 0.08, 0.62]]
 
-static var note_font: Font = preload("res://ui/Nunito_700Bold_Italic.ttf")
+## Phông viết tay MenGioPen cho tab, tiêu đề và lời kể (bộ UI màu nước); Nunito Bold Italic là phông dự phòng. MenGioPen nhỏ hơn cùng cỡ nên chữ được nhân PEN_SCALE.
+static var note_font: Font = preload("res://ui/MenGioPen.ttf")
+const PEN_SCALE := 1.3
 static var page_font: Font = preload("res://ui/Caveat_700Bold.ttf")
 static var _tex := {}
 static var _tab_on: Texture2D
@@ -56,7 +58,7 @@ static func rect(ci: CanvasItem, x: float, y: float, w: float, h: float, col: Co
 
 ## Chữ co nhỏ cho vừa bề rộng `maxw`; align: -1 trái, 0 giữa, 1 phải; (x, y) là giữa dòng theo chiều dọc.
 static func txt(ci: CanvasItem, font: Font, s: String, x: float, y: float, size: int, col: Color, align: int = -1, maxw: float = 1500.0) -> void:
-	var sz := float(size)
+	var sz := float(size) * (PEN_SCALE if font == note_font else 1.0)
 	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, int(sz)).x
 	if w > maxw:
 		sz = sz * maxw / w
@@ -78,7 +80,7 @@ static func note_wrap(ci: CanvasItem, s: String, x: float, y: float, size: int, 
 	var cur := ""
 	for w in words:
 		var t := w if cur == "" else cur + " " + w
-		if cur != "" and note_font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > maxw:
+		if cur != "" and note_font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(size * PEN_SCALE)).x > maxw:
 			lines.append(cur)
 			cur = w
 		else:
@@ -138,7 +140,7 @@ static func line(ci: CanvasItem, x: float, y: float, w: float) -> void:
 
 
 static func head(ci: CanvasItem, font: Font, t: String) -> void:
-	txt(ci, DuelView._font(font), t, 879, 199, 43, GREEN, -1, 535)
+	txt(ci, note_font, t, 879, 199, 43, GREEN, -1, 535)
 	line(ci, 880, 238, 546)
 
 
@@ -166,7 +168,7 @@ static func book(ci: CanvasItem) -> void:
 static func tab(ci: CanvasItem, f: Font, x: float, icon: String, label: String, on: bool) -> void:
 	ci.draw_texture_rect(img("journal/tab_selected" if on else "journal/tab"), Rect2(x, 40, 264, 74), false)
 	pic(ci, icon, x + 22, 49, 56, 56)
-	txt(ci, f, label, x + 86, 78, 27, CREAM, -1, 130)
+	txt(ci, note_font, label, x + 86, 78, 27, CREAM, -1, 130)
 
 
 # ---------------------------------------------------------------- cuốn sổ

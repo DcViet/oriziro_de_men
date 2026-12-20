@@ -23,34 +23,39 @@ const PANEL_K := 0.7
 
 const WARM := Color(1.0, 0.5, 0.38)
 
-## Biển gỗ (signs/): lề cắt 9 phần [trái, trên, phải, dưới] và lề chữ [trái, phải] theo ảnh nguồn 512 x 160 (manifest.json của bộ UI màu nước).
+## Biển gỗ (signs/): mỗi kiểu là [lề cắt 9 phần trái và phải, cao ảnh nguồn, ô chữ x, y, rộng, cao] theo ảnh nguồn rộng 512 (manifest.json của bộ UI màu nước).
 ## Ổ khóa nằm ở đuôi biển nên bản _locked chừa lề phải rộng hơn.
 const SIGNS := {
-	"wood": [[70, 40, 70, 40], [52, 52]],
-	"wood_locked": [[70, 40, 140, 40], [52, 140]],
-	"left": [[116, 40, 60, 40], [116, 52]],
-	"left_locked": [[116, 40, 144, 40], [116, 144]],
-	"right": [[60, 40, 116, 40], [52, 116]],
-	"right_locked": [[60, 40, 208, 40], [52, 208]],
+	"wood": [70, 70, 160, 52, 28, 408, 100],
+	"wood_locked": [70, 140, 160, 52, 28, 320, 100],
+	"post": [70, 70, 230, 54, 17, 404, 116],
+	"post_locked": [70, 146, 230, 54, 17, 312, 116],
+	"entrance": [70, 70, 212, 59, 22, 394, 90],
+	"left": [116, 60, 160, 116, 28, 344, 100],
+	"left_locked": [116, 144, 160, 116, 28, 252, 100],
+	"right": [60, 116, 160, 52, 28, 344, 100],
+	"right_locked": [60, 208, 160, 52, 28, 252, 100],
 }
 const SIGN_INK := Color("502b16")
 
 
-## Biển gỗ rộng vừa chữ, cao `h` (ảnh nguồn cao 160), tâm `c`. `kind` là wood, left (mũi tên trái) hoặc right; `locked` thêm ổ khóa.
+## Biển gỗ rộng vừa chữ, cao `h` (cao ảnh nguồn nhân tỉ lệ), tâm `c`. `kind`: wood, post (có cọc), entrance (mũi tên xuống), left, right; `locked` thêm ổ khóa.
 ## Trả về ô đã vẽ để đặt vùng chạm.
 static func sign(ci: CanvasItem, font: Font, kind: String, label: String, c: Vector2, h: float, locked: bool = false, size: int = 20) -> Rect2:
-	var key := kind + ("_locked" if locked else "")
+	var key := kind + ("_locked" if locked and kind != "entrance" else "")
 	var sp: Array = SIGNS[key]
-	var k := h / 160.0
-	var m: Array = sp[1]
+	var sh := float(sp[2])
+	var k := h / sh
+	var ml := float(sp[3])
+	var mr := 512.0 - float(sp[3]) - float(sp[5])
 	var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	var w := tw + (float(m[0]) + float(m[1])) * k + 12.0
+	var w := tw + (ml + mr) * k + 12.0
 	var r := Rect2(c - Vector2(w, h) * 0.5, Vector2(w, h))
-	var sl: Array = sp[0]
-	_nine(ci, "signs/" + key, [sl[0], sl[1], sl[2], sl[3], 512, 160], r, k)
-	var tc := Vector2(r.position.x + (float(m[0]) + (w / k - float(m[0]) - float(m[1])) * 0.5) * k, c.y - 2.0)
-	var base := tc.y + (font.get_ascent(size) - font.get_descent(size)) * 0.5
-	ci.draw_string(font, Vector2(tc.x - tw * 0.5, base), label, HORIZONTAL_ALIGNMENT_LEFT, -1, size, SIGN_INK)
+	_nine(ci, "signs/" + key, [sp[0], 40, sp[1], 40, 512, sh], r, k)
+	var tcx := r.position.x + (ml + (w / k - ml - mr) * 0.5) * k
+	var tcy := r.position.y + (float(sp[4]) + float(sp[6]) * 0.5) * k
+	var base := tcy + (font.get_ascent(size) - font.get_descent(size)) * 0.5
+	ci.draw_string(font, Vector2(tcx - tw * 0.5, base), label, HORIZONTAL_ALIGNMENT_LEFT, -1, size, SIGN_INK)
 	return r
 
 
