@@ -21,7 +21,7 @@ const RUSH_TIME := 0.91
 const SLOPE_FLOOR: Array[Vector2] = [Vector2(80, 345), Vector2(300, 190), Vector2(520, 135), Vector2(700, 120), Vector2(850, 165), Vector2(985, 205), Vector2(1095, 128), Vector2(1200, 70), Vector2(1245, 92), Vector2(1145, 165), Vector2(1092, 235), Vector2(1225, 330), Vector2(1060, 438), Vector2(900, 530), Vector2(750, 610), Vector2(640, 640), Vector2(500, 585), Vector2(380, 522), Vector2(280, 545), Vector2(120, 628), Vector2(25, 692), Vector2(0, 665), Vector2(95, 598), Vector2(255, 498), Vector2(200, 455), Vector2(95, 388)]
 ## Chợ là con đường thẳng: chân luôn ở MARKET_Y, đi từ MARKET_MIN tới hết mép phải.
 const MARKET_Y := 519.0
-const MARKET_MIN := 60.0
+const MARKET_MIN := 30.0
 const MARKET_EXIT := 1236.0
 const MARKET_START := Vector2(134, MARKET_Y)
 ## Chị Phấn đứng cuối chợ; Dế Mèn tới cách chị chừng này thì nhận việc.
@@ -359,6 +359,10 @@ func _stroll(dt: float, dir: Vector2) -> void:
 			face_left = d.x < 0.0
 	match mode:
 		"market":
+			# Đi hết mép trái chợ thì về Cánh đồng (đi qua lại tự do, không tốn gì).
+			if walking and dir.x < 0.0 and pos.x <= MARKET_MIN + 0.5:
+				events.append("back")
+				return
 			if not asked and pos.x >= ASK_AT:
 				mode = "ask"
 				walking = false

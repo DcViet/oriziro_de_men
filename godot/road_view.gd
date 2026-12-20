@@ -45,7 +45,7 @@ static func _heading(ci: CanvasItem, font: Font, label: String) -> void:
 
 
 static func _back(ci: CanvasItem, font: Font, hits: Array) -> void:
-	DuelView._btn(ci, font, hits, "leave", Lang.t("road_back"), 1140, 52, 220)
+	DuelView._btn(ci, font, hits, "leave", Lang.t("road_back_field"), 1140, 52, 220)
 
 
 static func _anywhere(hits: Array, id: String) -> void:
@@ -99,6 +99,9 @@ static func _walkers(ci: CanvasItem, r: RoadSim, spots: Array, size: float) -> v
 
 static func _market(ci: CanvasItem, font: Font, r: RoadSim, held: Dictionary, hits: Array) -> void:
 	_walkers(ci, r, [Vector2(311, 490), Vector2(565, 490), Vector2(915, 490), Vector2(1165, 490)], 121.0)
+	# Mép trái chợ dẫn về Cánh đồng.
+	var probe := Kit.sign(ci, VillageView.PEN, "left", Lang.t("room_field"), Vector2(-9999, -9999), 56.0, false, 26)
+	Kit.sign(ci, VillageView.PEN, "left", Lang.t("room_field"), Vector2(6.0 + probe.size.x * 0.5, 290.0), 56.0, false, 26)
 	if r.asked:
 		_exit_sign(ci, font, r, "road_exit_market", Vector2(1140, 610))
 	_heading(ci, font, Lang.t("road_h1"))
@@ -283,12 +286,12 @@ static func _panel_body(ci: CanvasItem, font: Font, r: RoadSim, hits: Array) -> 
 		for i in 3:
 			DuelView._text(ci, font, Lang.t("road_help%d" % i), 640, 291.0 + 45.0 * i, 20)
 	if win:
-		DuelView._btn(ci, font, hits, "leave", Lang.t("road_back"), 390, 506, 230)
+		DuelView._btn(ci, font, hits, "leave", Lang.t("road_back_field"), 390, 506, 230)
 		DuelView._btn(ci, font, hits, "again", Lang.t("road_again"), 640, 506, 230)
 		DuelView._btn(ci, font, hits, "onward", Lang.t("chase_onward"), 890, 506, 230, true)
 		return
 	var main := "resume" if r.mode == "pause" else "retry"
-	DuelView._btn(ci, font, hits, "leave", Lang.t("road_back"), 492, 506, 250)
+	DuelView._btn(ci, font, hits, "leave", Lang.t("road_back_field"), 492, 506, 250)
 	DuelView._btn(ci, font, hits, main, Lang.t("duel_resume" if main == "resume" else "road_retry"), 788, 506, 250, true)
 
 

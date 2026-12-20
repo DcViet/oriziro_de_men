@@ -121,17 +121,16 @@ func _process(delta: float) -> bool:
 			main.save.road_open = false
 			main.save.duel_won.assign([true, true, true, true])
 			v.enter("field", 1000.0)
-			v.x = v.spot_x("road")
 			v.home.grass = 10
 			v.home.dew = 10
 			main.screen = main.Scr.VILLAGE
 		1:
 			for h in main._vhits:
-				if String(h["id"]) == "hand":
+				if String(h["id"]) == "edge-right":
 					_touch(0, _screen((h["rect"] as Rect2).get_center()), true)
 					_touch(0, Vector2.ZERO, false)
 		2:
-			if not _until(main.screen == main.Scr.ROAD, 3.0, "bấm cửa sang Chợ Lá"):
+			if not _until(main.screen == main.Scr.ROAD, 3.0, "chạm mũi tên phải sang Chợ Lá"):
 				return false
 			_ok(r.mode == "market", "vào màn ở chợ (%s)" % r.mode)
 			_touch(0, Vector2.ZERO, false)
@@ -243,7 +242,7 @@ func _process(delta: float) -> bool:
 		33:
 			if not _until(main.screen == main.Scr.VILLAGE, 3.0, "về Cánh đồng"):
 				return false
-			_ok(main.screen == main.Scr.VILLAGE and v.room == "field" and absf(v.x - v.spot_x("road")) > 120.0, "về lại Cánh đồng, cạnh biển Chợ Lá")
+			_ok(main.screen == main.Scr.VILLAGE and v.room == "field" and v.x > 1000.0, "về lại Cánh đồng, gần mép Chợ Lá")
 			print("Cảm ứng Chợ Lá: ", "OK" if fails == 0 else "%d SAI" % fails)
 			quit(1 if fails > 0 else 0)
 	step += 1

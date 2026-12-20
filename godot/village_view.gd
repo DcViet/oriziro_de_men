@@ -478,10 +478,11 @@ static func _edges(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, 
 	var pulse := 0.5 + 0.5 * sin(s.now / 320.0)
 	for side in ["left", "right"]:
 		var to := String(s.cur()[side])
-		if to == "":
+		var go := String(s.cur().get(side + "_go", ""))
+		if to == "" and go == "":
 			continue
-		var name := Lang.t("room_%s" % to)
-		var shut := s.room_locked(to) != ""
+		var name := Lang.t("room_%s" % (to if to != "" else go))
+		var shut := (s.room_locked(to) != "") if to != "" else (not s.gate_open(go))
 		var nudge := (-1.0 if side == "left" else 1.0) * 5.0 * pulse
 		# Biển gỗ mũi tên (signs/left, right); bị khóa thì biển có ổ khóa.
 		var probe := Kit.sign(ci, PEN, side, name, Vector2(-9999, -9999), 56.0, shut, 26)

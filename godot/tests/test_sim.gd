@@ -919,7 +919,7 @@ func _test_spots() -> void:
 				_check(absf(x - float(spots[j]["x"])) >= VillageSim.MIN_GAP, "%s: %s và %s đủ xa nhau" % [id, spots[i]["id"], spots[j]["id"]])
 			for ax in arrive[id]:
 				_check(absf(float(ax) - x) > reach, "%s: vừa tới x %.0f không chạm sẵn chỗ %s" % [id, ax, spots[i]["id"]])
-	_check(count == 16, "có 16 chỗ tương tác (%d)" % count)
+	_check(count == 15, "có 15 chỗ tương tác (%d)" % count)
 	# Cửa Bãi Cỏ Sương nằm ở Đồi cỏ, không còn chỗ hái trong làng; vật nhặt không đè lên chỗ bấm nào trong cùng phòng.
 	var has_gather := {}
 	for id in rooms:
@@ -969,12 +969,13 @@ func _test_gates() -> void:
 	v.x = v.spot_x("surface")
 	v.press("hand")
 	_check(v.room == "tunnel3", "cuối hang trống lên Gốc Đa khi chưa thắng Bọ ngựa thì khóa")
-	v.enter("field", VillageSim.RETURN_AT["road"][1])
-	v.x = v.spot_x("road")
-	v.home.grass = 10
-	v.home.dew = 10
-	v.press("hand")
-	_check(not v.events.has("road") and v.msg == "v_lock_road", "chưa thắng Dế đồng thì biển Chợ Lá khóa")
+	v.enter("field", 1100.0)
+	v.until = 0.0
+	var crossed := false
+	for i in 120:
+		v.step(1.0 / 60.0, {"right": true})
+		crossed = crossed or v.events.has("road")
+	_check(not crossed and v.room == "field" and v.msg == "v_lock_road", "chưa thắng Dế đồng thì mép phải Cánh đồng khóa")
 	# Thắng lần lượt: mỗi khóa mở đúng một lối.
 	v.beaten[0] = true
 	v.enter("meadow")
@@ -993,12 +994,12 @@ func _test_gates() -> void:
 	v.beaten[2] = true
 	v.press("hand")
 	_check(v.room == "banyan", "thắng Bọ ngựa thì lên được Gốc Đa")
-	v.enter("field", VillageSim.RETURN_AT["road"][1])
-	v.x = v.spot_x("road")
-	v.home.grass = 10
-	v.home.dew = 10
-	v.press("hand")
-	_check(v.events.has("road"), "thắng Dế đồng thì ra được Chợ Lá từ Cánh đồng")
+	v.enter("field", 1100.0)
+	crossed = false
+	for i in 120:
+		v.step(1.0 / 60.0, {"right": true})
+		crossed = crossed or v.events.has("road")
+	_check(crossed, "thắng Dế đồng thì đi hết mép phải Cánh đồng là sang Chợ Lá")
 	# Sổ: hàng Bãi Cỏ Sương và Gốc Đa mở theo nhiệm vụ đấu.
 	var j := JournalSim.new()
 	_check(j.place_open(0) and not j.place_open(1) and not j.place_open(2), "sổ: chưa thắng ai thì chỉ Đồi Cỏ mở")
@@ -1113,25 +1114,20 @@ func _test_costs() -> void:
 	_check(d.page == "fight" and d.events.has("fight") and d.paid == want and d.have == [20 - int(want[0]), 20 - int(want[1])], "đủ thì vào trận và trả trước (%s)" % str(d.paid))
 	_check(d.warn == "", "vào trận thì xóa báo thiếu")
 
-	# Cánh đồng: thiếu thì không sang Chợ Lá, đủ thì trả phí đúng một lần.
+	# Cánh đồng sang Chợ Lá không tốn cỏ, sương, dù kho trống.
 	var v := _vs()
 	v.beaten[0] = true
-	v.enter("field", VillageSim.RETURN_AT["road"][1])
-	v.x = v.spot_x("road")
-	v.home.grass = 1
-	v.home.dew = 1
+	v.enter("field", 1100.0)
+	v.home.grass = 0
+	v.home.dew = 0
 	var went := false
-	v.events.clear()
-	v.press("hand")
-	went = went or v.events.has("road")
-	_check(not went and v.room == "field" and v.msg == "v_lack_road" and v.home.grass == 1 and v.home.dew == 1, "thiếu hành trang thì ở lại Cánh đồng, kho giữ nguyên")
-	v.home.grass = 6
-	v.home.dew = 3
-	went = false
-	v.events.clear()
-	v.press("hand")
-	went = went or v.events.has("road")
-	_check(went and v.home.grass == 6 - int(HomeSim.ROAD_COST[0]) and v.home.dew == 3 - int(HomeSim.ROAD_COST[1]), "đủ hành trang thì sang Chợ Lá và trả phí (cỏ %d, sương %d)" % [v.home.grass, v.home.dew])
+	for i in 120:
+		v.step(1.0 / 60.0, {"right": true})
+		went = went or v.events.has("road")
+	_check(went and v.home.grass == 0 and v.home.dew == 0, "đi sang Chợ Lá không tốn cỏ, sương")
+	v.enter("field", 1100.0)
+	v.press("edge-right")
+	_check(v.events.has("road"), "chạm mũi tên phải ở Cánh đồng cũng sang Chợ Lá")
 
 	# Chữ báo thiếu có đủ hai thứ tiếng và không lỗi định dạng.
 	for lang_i in Lang.CODES.size():
@@ -1339,22 +1335,16 @@ func _test_road() -> void:
 	for n in ["market.webp", "road.webp", "moth.png", "bee.png", "ant.png", "lady.png", "spider.png", "leap.png", "queen.png"]:
 		_check(ResourceLoader.exists("res://art/road/" + n), "có ảnh Lối về Chợ Lá %s" % n)
 
-	# Cánh đồng: bấm tay ở biển Chợ Lá thì sang Chợ Lá; mép phải là vách.
-	var v := _vs()
-	v.beaten[0] = true
-	v.enter("field", 1200.0)
-	v.home.grass = 10
-	v.home.dew = 10
-	var seen := false
-	for i in 60:
-		v.step(1.0 / 60.0, {"right": true})
-		seen = seen or v.events.has("road")
-	_check(not seen and v.x <= 1242.0, "đi sát mép phải Cánh đồng thì dừng, không tự sang Chợ Lá")
-	v.x = v.spot_x("road")
-	v.events.clear()
-	v.press("hand")
-	seen = v.events.has("road")
-	_check(seen and v.room == "field", "bấm tay ở biển Chợ Lá thì sang Chợ Lá")
+	# Chợ Lá nối Cánh đồng hai chiều: đi hết mép trái chợ thì về Cánh đồng.
+	var back := RoadSim.new()
+	back.open()
+	var left_out := false
+	for i in 300:
+		back.step(1.0 / 60.0, {"dir": Vector2.LEFT})
+		left_out = left_out or back.events.has("back")
+	_check(left_out, "đi hết mép trái chợ thì về Cánh đồng")
+	var bk: Array = VillageSim.RETURN_AT["road"]
+	_check(String(bk[0]) == "field", "về từ Chợ Lá thì tới Cánh đồng")
 
 	for choice in ["call", "dare"]:
 		var r := RoadSim.new()

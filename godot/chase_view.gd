@@ -83,7 +83,7 @@ static func draw(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hits
 		hits.clear()
 		DuelView._text(ci, font, Lang.t("duel_pause"), 640, 248, 34, DuelView.GOLD)
 		DuelView._btn(ci, font, hits, "resume", Lang.t("duel_resume"), 640, 335, 260, true)
-		DuelView._btn(ci, font, hits, "leave", Lang.t("road_back"), 640, 425, 260)
+		DuelView._btn(ci, font, hits, "leave", Lang.t("road_back_field"), 640, 425, 260)
 		if s.replay:
 			DuelView._btn(ci, font, hits, "ending", Lang.t("end_replay"), 640, 515, 260)
 

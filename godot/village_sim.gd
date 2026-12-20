@@ -57,7 +57,7 @@ const EXTRA_ROOMS := {
 		"spots": [{"id": "duel3", "x": 640}, {"id": "den", "x": 910}]},
 	# Cánh đồng: nối Đồi cỏ với Chợ Lá. Biển Chợ Lá ở cuối đường; nền là tranh cánh đồng của đoạn đuổi bắt.
 	"field": {"name": "Cánh đồng", "floor": 510, "item": "", "label": "", "x": 0,
-		"left": "meadow", "right": "", "bg": "field", "spots": [{"id": "road", "x": 1100}]},
+		"left": "meadow", "right": "", "right_go": "road", "bg": "field", "spots": []},
 }
 ## Đổi lối đi của bốn phòng gốc: đồi cỏ nằm ngoài hang, chỉ vào hang qua cửa hang.
 const LINKS := {
@@ -75,7 +75,7 @@ const LINKS := {
 const DOORS := {"exit": ["meadow", 225.0], "cave": ["home", 340.0], "hole": ["tunnel1", 340.0], "out": ["meadow", 505.0],
 	"surface": ["banyan", 775.0], "den": ["tea", 350.0]}
 ## Về từ màn riêng thì đứng cạnh cửa đã vào (cách cửa 140, ngoài tầm với): Bãi Cỏ Sương về Đồi cỏ, Chợ Lá (và hang đuổi bắt) về Gốc Đa.
-const RETURN_AT := {"pasture": ["meadow", 1050.0], "road": ["field", 960.0]}
+const RETURN_AT := {"pasture": ["meadow", 1050.0], "road": ["field", 1130.0]}
 ## Chỗ đứng khi chọn phòng trên bản đồ (mặc định 350), với phòng mà 350 đang nằm trong tầm với một chỗ bấm.
 const ENTRY := {"meadow": 225.0, "banyan": 235.0, "field": 300.0}
 const ENTRY_DEFAULT := 350.0
@@ -242,15 +242,6 @@ func _use_spot(spot: String) -> void:
 			_locked("pasture")
 			return
 		events.append("pasture")
-	elif spot == "road":
-		if not gate_open("road"):
-			_locked("road")
-			return
-		# Đi Chợ Lá tốn hành trang: thiếu thì ở lại Gốc Đa, về hang hái thêm.
-		if home.pay(HomeSim.ROAD_COST):
-			events.append("road")
-		else:
-			tell("v_lack_road", [HomeSim.ROAD_COST[0], HomeSim.ROAD_COST[1]])
 	elif spot == "upgrade":
 		# Kho thức ăn: dùng tài nguyên làm nhiệm vụ để nâng sức chứa.
 		if home.pantry_max():
@@ -396,6 +387,14 @@ func press(k: String) -> void:
 	if k in ["edge-left", "edge-right"]:
 		# Chạm mũi tên chỉ đường ở mép phòng: sang phòng bên cạnh, đứng ngay chỗ nối tiếp (như tự đi qua mép).
 		var left := k == "edge-left"
+		var go := String(cur().get("left_go" if left else "right_go", ""))
+		if go != "":
+			if gate_open(go):
+				x = 1130.0
+				events.append(go)
+			else:
+				_locked(go)
+			return
 		var to := String(cur()["left" if left else "right"])
 		if to != "" and room_locked(to) != "":
 			_locked(room_locked(to))
@@ -542,6 +541,17 @@ func step(dt: float, held: Dictionary) -> void:
 		walk += ms
 		x += float(v) * WALK_SPEED * dt
 		var to := String(cur()[dir])
+		var go := String(cur().get(dir + "_go", ""))
+		if go != "" and to == "":
+			# Mép dẫn sang màn riêng (Cánh đồng -> Chợ Lá): đi hết mép là sang, không tốn gì; lối còn khóa thì dừng sát mép.
+			if not gate_open(go):
+				x = clampf(x, 38.0, 1242.0)
+				if now >= until and (x < 40.0 or x > 1240.0):
+					_locked(go)
+			elif x < -EDGE_EXIT or x > 1280.0 + EDGE_EXIT:
+				x = 1130.0
+				events.append(go)
+			return
 		# Qua phòng bên cạnh thì đi hẳn ra khỏi màn rồi mới sang, vào phòng mới đúng chỗ nối tiếp (1350 - 1280 = 70):
 		# ảnh Mèn không bị nhảy thụt lại ở mép. Mép cụt (vách) thì dừng sát mép.
 		if to == "" or room_locked(to) != "":

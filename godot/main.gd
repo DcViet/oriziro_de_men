@@ -463,6 +463,10 @@ func _road_events() -> void:
 				_touches.clear()
 			"won":
 				_road_won()
+			"back":
+				sfx.play("click")
+				_touches.clear()
+				_back_to_field()
 			"ask":
 				# Tới chỗ chị Phấn: nhận nhiệm vụ rồi chị mở lối lên dốc.
 				sfx.play("click")
