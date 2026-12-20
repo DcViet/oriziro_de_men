@@ -17,6 +17,8 @@ var skip_title := false
 var _load_files: Array[String] = []
 var _load_i := 0
 var _load_p := 0.0
+## Phần thanh đã chạy trước khi vào game (bản web tải tệp ở trang HTML); thanh trong game chạy tiếp từ đó đến 100%.
+var _load_base := 0.0
 var _load_t := 0.0
 var _loaded: Array = []
 var _thits: Array = []
@@ -117,12 +119,18 @@ func begin_load() -> void:
 	_load_i = 0
 	_load_p = 0.0
 	_load_t = 0.0
+	_load_base = 0.0
 	_loaded.clear()
 	screen = Scr.LOAD
 
 
 func _update_load(delta: float) -> void:
 	_load_t += delta
+	# Bản web: trang HTML ghi phần thanh đã chạy vào window.menGioLoadStart sau khi game khởi động xong, nên đọc dần ở những khung đầu.
+	if _load_base <= 0.0 and _load_t < 2.0 and OS.has_feature("web"):
+		var v: Variant = JavaScriptBridge.eval("window.menGioLoadStart || 0")
+		if v is float or v is int:
+			_load_base = clampf(float(v), 0.0, 0.95)
 	var t0 := Time.get_ticks_usec()
 	while _load_i < _load_files.size() and float(Time.get_ticks_usec() - t0) < LoadView.BUDGET * 1.0e6:
 		var r := load(_load_files[_load_i])
@@ -130,7 +138,7 @@ func _update_load(delta: float) -> void:
 			_loaded.append(r)
 		_load_i += 1
 	var goal := 1.0 if _load_files.is_empty() else float(_load_i) / float(_load_files.size())
-	_load_p = minf(goal, _load_p + LoadView.MAX_SPEED * delta)
+	_load_p = minf(goal, _load_p + LoadView.MAX_SPEED * delta / maxf(0.05, 1.0 - _load_base))
 	if _load_p >= 1.0 and _fade_phase == 0:
 		_transition(func(): screen = Scr.TITLE)
 
@@ -1255,7 +1263,7 @@ func _draw() -> void:
 			var lf := VillageView.fit(Vector2(W, H))
 			draw_rect(Rect2(0, 0, W, H), Color.BLACK)
 			draw_set_transform(lf[1], 0.0, Vector2(lf[0], lf[0]))
-			LoadView.draw(self, _load_p, _load_t)
+			LoadView.draw(self, _load_base + (1.0 - _load_base) * _load_p, _load_t)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			_draw_letterbox(lf)
 		Scr.TITLE:

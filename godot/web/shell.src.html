@@ -14,11 +14,13 @@ body { color: white; background-color: #0b2410; overflow: hidden; touch-action: 
 #status-splash { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; margin: 0; }
 .show-image--false { display: none; }
 /* Thanh tải: Dế Mèn chạy dọc thanh từ 0 đến 100% */
-#run { position: absolute; left: 50%; bottom: 7vh; width: min(56vw, 720px); height: 0; transform: translateX(-50%); }
-#run-track { position: absolute; left: 0; right: 0; top: 0; height: 16px; border-radius: 9px; background: rgba(20, 38, 12, .62); box-shadow: 0 0 0 3px rgba(255, 240, 199, .85), 0 3px 10px rgba(0, 0, 0, .4); overflow: hidden; }
-#run-fill { height: 100%; width: 0; border-radius: 9px; background: linear-gradient(#ffd45e, #f08a24); }
-#run-hero { position: absolute; top: -224px; left: 0; width: 256px; height: 256px; margin-left: -128px; background-image: url(__RUNNER__); background-size: 2048px 256px; background-repeat: no-repeat; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, .45)); }
-#run-pct { position: absolute; left: 0; right: 0; top: 30px; text-align: center; font-size: 22px; font-weight: bold; color: #fff0c7; text-shadow: 0 2px 0 #361e0d, 0 0 6px #361e0d; letter-spacing: 1px; }
+/* Khung 16:9 vừa màn hình, trùng khung của màn tải trong game để hai thanh khớp nhau. */
+#frame { position: absolute; left: 50%; top: 50%; width: min(100vw, 177.78vh); height: min(100vh, 56.25vw); transform: translate(-50%, -50%); font-size: min(1vw, 1.7778vh); }
+#run { position: absolute; left: 25%; top: 92.2%; width: 50%; height: 0; }
+#run-track { position: absolute; left: 0; right: 0; top: 0; height: 1.25em; border-radius: .7em; background: rgba(20, 38, 12, .62); box-shadow: 0 0 0 3px rgba(255, 240, 199, .85), 0 3px 10px rgba(0, 0, 0, .4); overflow: hidden; }
+#run-fill { height: 100%; width: 0; border-radius: .7em; background: linear-gradient(#ffd45e, #f08a24); }
+#run-hero { position: absolute; top: 0; left: 0; width: 40%; aspect-ratio: 1; transform: translate(-50%, calc(-90.6% + .8em)); background-image: url(__RUNNER__); background-size: 800% 100%; background-repeat: no-repeat; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, .45)); }
+#run-pct { position: absolute; left: 0; right: 0; top: 2.1em; text-align: center; font-size: 2.05em; font-weight: bold; color: #fff0c7; text-shadow: 0 2px 0 #361e0d, 0 0 6px #361e0d; letter-spacing: 1px; }
 #status-notice { display: none; position: absolute; left: 10%; right: 10%; top: 40%; background: #242424; padding: 14px 18px; border-radius: 8px; text-align: center; line-height: 1.4; }
 </style>
 $GODOT_HEAD_INCLUDE
@@ -28,7 +30,7 @@ $GODOT_HEAD_INCLUDE
 <noscript>Trình duyệt cần bật JavaScript.</noscript>
 <div id="status">
 	<img id="status-splash" class="$GODOT_SPLASH_CLASSES" src="$GODOT_SPLASH" alt="">
-	<div id="run"><div id="run-track"><div id="run-fill"></div></div><div id="run-hero"></div><div id="run-pct">0%</div></div>
+	<div id="frame"><div id="run"><div id="run-track"><div id="run-fill"></div></div><div id="run-hero"></div><div id="run-pct">0%</div></div></div>
 	<div id="status-notice"></div>
 </div>
 <script src="$GODOT_URL"></script>
@@ -44,6 +46,8 @@ const engine = new Engine(GODOT_CONFIG);
 	const pct = document.getElementById('run-pct');
 	const track = document.getElementById('run-track');
 	const notice = document.getElementById('status-notice');
+	// Một thanh chung cho cả hai giai đoạn: tải tệp chiếm DL phần đầu, phần còn lại là nạp ảnh trong game (màn tải của game tiếp nối từ đây).
+	const DL = 0.7;
 	let target = 0, shown = 0, frame = 0, mode = 'indeterminate', last = performance.now();
 
 	function show(m) {
@@ -51,15 +55,14 @@ const engine = new Engine(GODOT_CONFIG);
 		if (m === 'hidden') { statusOverlay.style.visibility = 'hidden'; return; }
 		statusOverlay.style.visibility = 'visible';
 		notice.style.display = m === 'notice' ? 'block' : 'none';
-		document.getElementById('run').style.display = m === 'notice' ? 'none' : 'block';
+		document.getElementById('frame').style.display = m === 'notice' ? 'none' : 'block';
 	}
 
 	// Chạy dọc thanh: 8 ô hình, đổi ô theo thời gian; vị trí theo phần trăm đã tải (có làm mượt).
-	setInterval(function () { frame = (frame + 1) % 8; hero.style.backgroundPosition = (-256 * frame) + 'px 0'; }, 62);
+	setInterval(function () { frame = (frame + 1) % 8; hero.style.backgroundPosition = (frame / 7 * 100) + '% 0'; }, 62);
 	function tick(now) {
 		const dt = Math.min(0.1, (now - last) / 1000); last = now;
 		shown += (target - shown) * Math.min(1, dt * 6);
-		if (target >= 1 && shown > 0.995) shown = 1;
 		const w = track.clientWidth;
 		fill.style.width = (shown * 100) + '%';
 		hero.style.left = (shown * w) + 'px';
@@ -69,8 +72,8 @@ const engine = new Engine(GODOT_CONFIG);
 	requestAnimationFrame(tick);
 
 	function onProgress(current, total) {
-		if (total > 0) target = Math.min(0.99, current / total);
-		else target = Math.min(0.97, 1 - Math.exp(-current / 25e6)); // chưa biết tổng dung lượng: ước lượng
+		if (total > 0) target = DL * Math.min(1, current / total);
+		else target = DL * Math.min(0.98, 1 - Math.exp(-current / 25e6)); // chưa biết tổng dung lượng: ước lượng
 	}
 	function fail(err) {
 		show('notice');
@@ -86,7 +89,8 @@ const engine = new Engine(GODOT_CONFIG);
 	} else {
 		show('progress');
 		engine.startGame({ onProgress: onProgress }).then(function () {
-			target = 1; shown = 1; fill.style.width = '100%'; pct.textContent = '100%';
+			window.menGioLoadStart = DL; // game đọc giá trị này để chạy tiếp từ đây
+			target = DL; shown = DL;
 			show('hidden');
 		}, fail);
 	}
