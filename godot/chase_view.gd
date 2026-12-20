@@ -436,12 +436,14 @@ static func _field(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hi
 	# Tới cuối đường thì tối dần, chuyển sang trận thủ thành.
 	if s.field_done == 0.0:
 		_walk_buttons(ci, held, hits)
-		if s.news:
-			# Lối vào Gốc Đa hiện ra sau khi Dế đồng báo tin: biển mũi tên ở mép phải, chạm là vào.
-			var nudge := 5.0 * (0.5 + 0.5 * sin(s.t * 4.5))
-			var probe := Kit.sign(ci, VillageView.PEN, "right", Lang.t("room_banyan"), Vector2(-9999, -9999), 56.0, false, 26)
-			var sr := Kit.sign(ci, VillageView.PEN, "right", Lang.t("room_banyan"), Vector2(W - 6.0 + nudge - probe.size.x * 0.5, 290.0), 56.0, false, 26)
-			hits.append({"id": "enter", "rect": sr.grow_individual(4, 8, 4, 8)})
+		if s.x >= ChaseSim.FIELD_END - 60.0:
+			# Tới chỗ Dế đồng: chạm vào cậu để nói chuyện (cậu báo tin, rồi chọn chiến hay mặc kệ).
+			hits.append({"id": "talk", "rect": Rect2(cricket.x - 130.0, cricket.y - 300.0, 260.0, 320.0)})
+			var bob := 6.0 * sin(s.t * 4.5)
+			DuelView._ellipse(ci, cricket.x, cricket.y - 290.0 + bob, 22, 22, Color("ffda46"), Color("5a3a12"), 3.0)
+			DuelView._text(ci, font, "!", cricket.x, cricket.y - 290.0 + bob, 28, Color("4a2a08"))
+			DuelView._rect(ci, 640, 600, 480, 42)
+			DuelView._text(ci, font, Lang.t("road_talk_cricket"), 640, 600, 19)
 	if s.field_done > 0.0:
 		ci.draw_rect(Rect2(0, 0, W, H), Color(0, 0, 0, minf(1.0, s.field_done / ChaseSim.FIELD_LEAVE)))
 

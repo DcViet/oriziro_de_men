@@ -77,7 +77,7 @@ const DOORS := {"exit": ["meadow", 225.0], "cave": ["home", 340.0], "hole": ["tu
 ## Về từ màn riêng thì đứng cạnh cửa đã vào (cách cửa 140, ngoài tầm với): Bãi Cỏ Sương về Đồi cỏ, Chợ Lá (và hang đuổi bắt) về Gốc Đa.
 const RETURN_AT := {"pasture": ["tunnel2", 960.0], "road": ["field", 1130.0]}
 ## Dế đồng dẫn Mèn ra đứng cạnh Hang nhỏ ở Đồi cỏ (lối bí mật tới Bãi Cỏ Sương).
-const LEAD_AT := ["meadow", 1050.0]
+const LEAD_AT := ["meadow", 775.0]
 ## Chỗ đứng khi chọn phòng trên bản đồ (mặc định 350), với phòng mà 350 đang nằm trong tầm với một chỗ bấm.
 const ENTRY := {"meadow": 225.0, "banyan": 235.0, "field": 300.0}
 const ENTRY_DEFAULT := 350.0
@@ -113,6 +113,8 @@ var siege_done := false
 ## Đối thủ đã thắng (để gắn huy chương) và đối thủ vừa bị thách đấu.
 var beaten: Array[bool] = [false, false, false, false]
 var rival := 0
+## Cảnh trò chuyện sắp mở (khi có sự kiện "talk").
+var talk_id := ""
 ## "", "jump", "sit", "stand", "kick", "punch".
 var action := ""
 var age := 0.0
@@ -178,9 +180,9 @@ var _jump_at := -99999.0
 var _jumps := 0
 
 
-## Lên được Bãi Cỏ Sương: đã thắng Dế đồng (mở hang giả) và Dế chũi (đứng trong hang giả).
+## Lên được Bãi Cỏ Sương nhờ Dế đồng dẫn (bản đồ, sổ): chỉ cần đã thắng Dế đồng. Đi bằng hang giả thì còn phải thắng Dế chũi (pasture_lock).
 func pasture_open() -> bool:
-	return gate_open("pasture") and gate_open("tunnel")
+	return gate_open("pasture")
 
 
 ## Khóa chặn lối lên Bãi Cỏ Sương: "pasture" (chưa vào được hang giả), "tunnel" (Dế chũi còn chặn), "" (đi được).
@@ -275,6 +277,11 @@ func _use_spot(spot: String) -> void:
 			return
 		enter(String(door[0]), float(door[1]))
 		events.append("room")
+	elif spot == "duel0":
+		# Dế đồng ở Đồi cỏ: nói chuyện trước (thách thức khi chưa thắng, thân thiện và dẫn đường sau khi thắng).
+		rival = 0
+		talk_id = "cricket_friend" if beaten[0] else "cricket_taunt"
+		events.append("talk")
 	elif spot.begins_with("duel"):
 		rival = int(spot.substr(4))
 		events.append("duel")
@@ -369,9 +376,9 @@ func use() -> void:
 func press(k: String) -> void:
 	if mode != "":
 		if k == "go-pasture":
-			# Bãi Cỏ Sương không phải phòng mà là màn riêng: chọn trên bản đồ thì vào luôn.
-			if pasture_lock() != "":
-				_locked(pasture_lock())
+			# Bãi Cỏ Sương không phải phòng mà là màn riêng: chọn trên bản đồ thì vào luôn (Dế đồng dẫn đi).
+			if not pasture_open():
+				_locked("pasture")
 				return
 			mode = ""
 			events.append("pasture")
@@ -508,8 +515,8 @@ func _journal_act(id: String) -> void:
 			enter(r.substr(3), float(ENTRY.get(r.substr(3), ENTRY_DEFAULT)))
 			events.append("room")
 		"go-pasture":
-			if pasture_lock() != "":
-				_locked(pasture_lock())
+			if not pasture_open():
+				_locked("pasture")
 				return
 			mode = ""
 			events.append("pasture")

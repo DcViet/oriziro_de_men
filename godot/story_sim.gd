@@ -8,7 +8,15 @@ const SCENES := {
 	"market_start": {"bg": "field.webp", "lines": [["road_n_hero", "st_i1"], ["road_n_lady", "st_i2"], ["road_n_hero", "st_i3"]]},
 	"market_end": {"bg": "field.webp", "lines": [["road_n_ant", "st_m1"], ["road_n_lady", "st_m2"], ["road_n_hero", "st_m3"]]},
 	"market_flee": {"bg": "field.webp", "lines": [["road_n_hero", "st_f1"], ["road_n_lady", "st_f2"]]},
-	"siege_call": {"bg": "hill.webp", "lines": [["", "st_s1"], ["duel_n0", "st_s2"], ["duel_n0", "st_s3"], ["road_n_hero", "st_s4"]]},
+	# Trò chuyện có lựa chọn ở dòng cuối: "choices" là [khóa nhãn, kết quả].
+	"cricket_taunt": {"bg": "hill.webp", "lines": [["duel_n0", "st_t1"], ["duel_n0", "st_t2"], ["road_n_hero", "st_t3"]],
+		"choices": [["ch_duel", "duel"], ["ch_ignore", "none"]]},
+	"cricket_friend": {"bg": "hill.webp", "lines": [["duel_n0", "st_f_1"], ["duel_n0", "st_f_2"]],
+		"choices": [["ch_pasture", "pasture"], ["ch_rematch", "duel"], ["ch_bye", "none"]]},
+	"cricket_news": {"bg": "hill.webp", "lines": [["", "st_s1"], ["duel_n0", "st_s2"], ["duel_n0", "st_s3"]],
+		"choices": [["ch_fight", "siege"], ["ch_ignore", "none"]]},
+	"cricket_again": {"bg": "hill.webp", "lines": [["duel_n0", "st_a1"]],
+		"choices": [["ch_fight", "siege"], ["ch_ignore", "none"]]},
 	"pasture_lead": {"bg": "hill.webp", "lines": [["duel_n0", "st_p1"], ["duel_n0", "st_p2"]]},
 	"siege_won": {"bg": "hill.webp", "lines": [["road_n_hero", "st_w1"], ["duel_n1", "st_w2"], ["", "st_w3"]]},
 }
@@ -22,10 +30,13 @@ var age := 0.0
 var t := 0.0
 ## done: hết cảnh (hoặc bỏ qua); click.
 var events: Array[String] = []
+## Kết quả người chơi chọn ở dòng cuối ("" nếu cảnh không có lựa chọn).
+var choice := ""
 
 
 func open(scene_id: String) -> void:
 	id = scene_id
+	choice = ""
 	line = 0
 	age = 0.0
 	t = 0.0
@@ -34,6 +45,13 @@ func open(scene_id: String) -> void:
 
 func lines() -> Array:
 	return (SCENES[id]["lines"] as Array) if SCENES.has(id) else []
+
+
+## Các lựa chọn đang hiện (chỉ ở dòng cuối của cảnh có lựa chọn).
+func choices() -> Array:
+	if SCENES.has(id) and SCENES[id].has("choices") and line >= lines().size() - 1:
+		return SCENES[id]["choices"]
+	return []
 
 
 func bg() -> String:
@@ -58,7 +76,7 @@ func step(dt: float) -> void:
 func press(k: String) -> void:
 	match k:
 		"next":
-			if t < TAP_WAIT:
+			if t < TAP_WAIT or not choices().is_empty():
 				return
 			line += 1
 			t = 0.0
@@ -66,4 +84,15 @@ func press(k: String) -> void:
 			if line >= lines().size():
 				events.append("done")
 		"skip":
+			# Cảnh có lựa chọn thì bỏ qua là nhảy tới lựa chọn, không tự chọn thay người chơi.
+			if SCENES.has(id) and SCENES[id].has("choices"):
+				line = lines().size() - 1
+				return
 			events.append("done")
+		"c0", "c1", "c2":
+			var cs := choices()
+			var i := int(k.substr(1))
+			if i < cs.size() and t >= TAP_WAIT:
+				choice = String(cs[i][1])
+				events.append("click")
+				events.append("done")

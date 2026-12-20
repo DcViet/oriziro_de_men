@@ -12,8 +12,11 @@ func _initialize() -> void:
 func _process(delta: float) -> bool:
 	n += 1
 	if n == 5:
-		main.story.open("market_start")
+		main.story.open("cricket_friend")
 		main.screen = main.Scr.STORY
+	if n == 60:
+		main.story.t = 1.0
+		main.story.press("next")
 	if n == 90:
 		root.get_texture().get_image().save_png(out + "/story1.png")
 		main.story.t = 1.0

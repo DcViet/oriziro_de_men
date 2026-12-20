@@ -1023,9 +1023,7 @@ func _test_gates() -> void:
 	var j := JournalSim.new()
 	_check(j.place_open(0) and not j.place_open(1) and not j.place_open(2), "sổ: chưa thắng ai thì chỉ Đồi Cỏ mở")
 	j.save.duel_won.assign([true, false, false, false])
-	_check(not j.place_open(1) and not j.place_open(2), "sổ: mới thắng Dế đồng thì Bãi Cỏ Sương còn khóa (Dế chũi chặn)")
-	j.save.duel_won.assign([true, true, false, false])
-	_check(j.place_open(1) and not j.place_open(2), "sổ: thắng Dế đồng và Dế chũi thì mở Bãi Cỏ Sương")
+	_check(j.place_open(1) and not j.place_open(2), "sổ: thắng Dế đồng thì Dế đồng dẫn tới Bãi Cỏ Sương (không cần chui hang)")
 	j.save.duel_won.assign([true, true, true, false])
 	_check(j.place_open(2), "sổ: thắng Bọ ngựa thì mở Gốc Đa")
 
@@ -1350,6 +1348,21 @@ func _test_duel() -> void:
 	var hm := HomeSim.new()
 	hm.reward_duel(3, 2, true)
 	_check(hm.grass == 3 and hm.dew == 2 and hm.xp == 52, "thưởng đấu vào kho: cỏ, sương và 52 XP lần đầu")
+
+	# Dế đồng ở Đồi cỏ: nói chuyện trước, chưa thắng thì bố láo thách thức, thắng rồi thì thân thiện.
+	var dm := VillageSim.new()
+	dm.enter("meadow")
+	dm.x = dm.spot_x("duel0")
+	dm.press("hand")
+	_check(dm.events.has("talk") and dm.talk_id == "cricket_taunt" and not dm.events.has("duel"), "chưa thắng Dế đồng thì cậu nói chuyện thách thức, chưa vào đấu ngay")
+	dm.events.clear()
+	dm.beaten[0] = true
+	dm.press("hand")
+	_check(dm.events.has("talk") and dm.talk_id == "cricket_friend", "thắng rồi thì Dế đồng gọi là bạn, hỏi thăm")
+	_check(dm.pasture_open(), "thắng Dế đồng thì Dế đồng dẫn thẳng tới Bãi Cỏ Sương, không cần Dế chũi")
+	dm.press("map")
+	dm.press("go-pasture")
+	_check(dm.events.has("pasture"), "bản đồ: Bãi Cỏ Sương mở ngay khi thắng Dế đồng")
 
 	# Gặp đối thủ ngoài hang thì vào võ đài với đúng đối thủ đó.
 	var v := _vs()
@@ -1789,8 +1802,8 @@ func _test_field() -> void:
 	for i in 30:
 		c.step(1.0 / 60.0, {"left": true})
 	_check(c.face == -1 and c.x < ChaseSim.FIELD_START + 3000.0, "đi lùi được")
-	c.press("enter")
-	_check(c.field_done == 0.0, "chưa nghe Dế đồng báo tin thì chưa có lối vào Gốc Đa")
+	c.press("talk")
+	_check(not c.events.has("talk") and c.field_done == 0.0, "đứng xa Dế đồng thì chưa nói chuyện được")
 	var arrivals := 0
 	var sieges := 0
 	var secs := 0.0
@@ -1803,9 +1816,11 @@ func _test_field() -> void:
 		secs += 1.0 / 60.0
 	_check(c.arrived() and arrivals == 1 and c.x == ChaseSim.FIELD_END, "đi tới chỗ Dế đồng, báo tới nơi một lần (%d)" % arrivals)
 	_check(sieges == 0 and c.field_done == 0.0, "tới nơi rồi vẫn không tự vào trận: Dế Mèn đứng chơi ở cánh đồng được")
-	c.news = true
+	c.events.clear()
+	c.press("talk")
+	_check(c.events.has("talk") and c.field_done == 0.0, "tới gần Dế đồng, chạm cậu thì nói chuyện (chưa tự vào trận)")
 	c.press("enter")
-	_check(c.field_done > 0.0, "Dế đồng báo tin xong, bấm lối Gốc Đa thì bắt đầu tối dần")
+	_check(c.field_done > 0.0, "chọn Chiến thì bắt đầu tối dần")
 	secs = 0.0
 	var siege_at := 0.0
 	while secs < 5.0:
@@ -1980,7 +1995,7 @@ func _test_story() -> void:
 	for id in StorySim.SCENES:
 		var s := StorySim.new()
 		s.open(id)
-		_check(s.lines().size() >= 2, "cảnh %s có thoại" % id)
+		_check(s.lines().size() >= 1, "cảnh %s có thoại" % id)
 		_check(ResourceLoader.exists("res://art/chase/" + s.bg()), "cảnh %s có ảnh nền" % id)
 		for pair in s.lines():
 			_check(Lang.has_key(String(pair[1])) and (String(pair[0]) == "" or Lang.has_key(String(pair[0]))), "cảnh %s đủ khóa lời" % id)
@@ -1991,8 +2006,19 @@ func _test_story() -> void:
 		for i in n:
 			s.step(StorySim.TAP_WAIT + 0.05)
 			s.press("next")
-		_check(s.events.has("done"), "cảnh %s hết thoại thì báo done" % id)
+		var choices: Array = (StorySim.SCENES[id] as Dictionary).get("choices", [])
+		if choices.is_empty():
+			_check(s.events.has("done"), "cảnh %s hết thoại thì báo done" % id)
+		else:
+			_check(not s.events.has("done") and s.choices().size() == choices.size(), "cảnh %s hết thoại thì hiện lựa chọn, chưa tự qua" % id)
+			for c in choices:
+				_check(Lang.has_key(String(c[0])), "lựa chọn %s có lời" % c[0])
+			s.press("next")
+			_check(not s.events.has("done"), "chạm tiếp không chọn thay người chơi")
+			s.step(StorySim.TAP_WAIT + 0.05)
+			s.press("c%d" % (choices.size() - 1))
+			_check(s.events.has("done") and s.choice == String(choices[choices.size() - 1][1]), "chọn %s thì báo done với kết quả" % choices[choices.size() - 1][1])
 		var k := StorySim.new()
 		k.open(id)
 		k.press("skip")
-		_check(k.events.has("done"), "bỏ qua cảnh %s" % id)
+		_check(k.events.has("done") != not choices.is_empty(), "bỏ qua cảnh %s (có lựa chọn thì nhảy tới lựa chọn)" % id)

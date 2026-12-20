@@ -13,6 +13,9 @@ var _waited := 0.0
 var _taps: Array[String] = []
 var _wave := 1
 var _storm := 0.0
+var _sub := 0
+## Lựa chọn khi cảnh thoại có lựa chọn.
+var _pick := "c0"
 
 
 func _initialize() -> void:
@@ -68,7 +71,7 @@ func _process(delta: float) -> bool:
 	# Cảnh hội thoại chen giữa các màn: chạm cho qua hết, rồi bước kiểm thử tiếp tục như cũ.
 	if main.screen == main.Scr.STORY or main._fade_phase != 0:
 		if main.screen == main.Scr.STORY and main._fade_phase == 0 and main.story.t > 0.4:
-			main.story.press("next")
+			main.story.press("next" if main.story.choices().is_empty() else _pick)
 			main._story_events()
 		t = 0.0
 		_waited = 0.0
@@ -110,12 +113,30 @@ func _process(delta: float) -> bool:
 				return false
 			_touch(2, _at("right", main._chits), true)
 		4:
-			if not _until(c.news and main.screen == main.Scr.CHASE, delta, 30.0, "đi tới Dế đồng, nghe tin (%d)" % int(c.x)):
-				return false
-			if t < 0.6:
-				return false
-			_ok(c.arrived() and c.field_done == 0.0, "nghe tin xong vẫn đứng ở cánh đồng, không tự vào")
-			_tap("enter", main._chits)
+			# Tới Dế đồng, chạm cậu, nghe tin rồi chọn "Mặc kệ": vẫn đứng ở cánh đồng; chạm lần nữa chọn "Chiến" mới vào.
+			match _sub:
+				0:
+					if not _until(c.arrived(), delta, 30.0, "đi tới Dế đồng (%d)" % int(c.x)):
+						return false
+					_touch(2, Vector2.ZERO, false)
+					_ok(main.screen == main.Scr.CHASE, "tới Dế đồng không tự mở cảnh thoại")
+					_pick = "c1"
+					_sub = 1
+					return false
+				1:
+					if t < 0.4:
+						return false
+					_tap("talk", main._chits)
+					_sub = 2
+					return false
+				2:
+					if not _until(c.news and main.screen == main.Scr.CHASE, delta, 30.0, "nghe tin rồi chọn Mặc kệ"):
+						return false
+					if t < 0.6:
+						return false
+					_ok(c.arrived() and c.field_done == 0.0, "chọn Mặc kệ thì vẫn đứng ở cánh đồng, không vào trận")
+					_pick = "c0"
+					_tap("talk", main._chits)
 		5:
 			if not _until(main.screen == main.Scr.SIEGE, delta, 10.0, "bấm lối Gốc Đa thì vào trận"):
 				return false

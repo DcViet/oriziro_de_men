@@ -350,6 +350,31 @@ func _duel_over(victory: bool) -> void:
 	duel.stock = {"grass": hm.grass, "dew": hm.dew, "cap": hm.cap(), "got_grass": hm.grass - grass0, "got_dew": hm.dew - dew0, "gift": false}
 
 
+## Vào võ đài với đối thủ village.rival.
+func _start_duel() -> void:
+	sfx.play("click")
+	village.mode = ""
+	duel.won.assign(save.duel_won)
+	duel.level = village.home.level()
+	duel.open_arena(village.rival)
+	_touches.clear()
+	screen = Scr.DUEL
+
+
+## Xong cuộc trò chuyện với Dế đồng ở Đồi cỏ.
+func _after_meadow_talk() -> void:
+	_touches.clear()
+	screen = Scr.VILLAGE
+	match story.choice:
+		"duel":
+			_start_duel()
+		"pasture":
+			_open_pasture()
+		_:
+			if not save.duel_won[0]:
+				village.tell("v_cricket_scoff")
+
+
 ## Sau lời Dế đồng: Mèn đứng ở Đồi cỏ, cách biển Bãi Cỏ Sương một quãng (đi tới rồi chọn vào).
 func _lead_to_pasture() -> void:
 	village.mode = ""
@@ -595,8 +620,10 @@ func _chase_events() -> void:
 				# Tới chỗ Dế đồng: cậu báo tin, xong thì lối vào Gốc Đa hiện ra (không tự vào).
 				sfx.play("dew")
 				_touches.clear()
-				if not chase.news:
-					_tell("siege_call", _siege_news)
+			"talk":
+				# Dế đồng ở cuối cánh đồng: lần đầu báo tin, lần sau hỏi lại; chọn Chiến thì vào Gốc Đa, Mặc kệ thì ở lại.
+				sfx.play("click")
+				_tell("cricket_again" if chase.news else "cricket_news", _after_field_talk)
 			"siege":
 				_open_siege()
 			"ending":
@@ -621,12 +648,14 @@ func _chase_won() -> void:
 		save.save()
 
 
-## Dế đồng báo tin xong: về lại cánh đồng, lối vào Gốc Đa đã hiện.
-func _siege_news() -> void:
+## Xong cuộc trò chuyện với Dế đồng ở cánh đồng: Chiến thì tối dần vào Gốc Đa; Mặc kệ thì Mèn vẫn đứng đó.
+func _after_field_talk() -> void:
 	chase.news = true
 	_touches.clear()
 	_chits.clear()
 	screen = Scr.CHASE
+	if story.choice == "siege":
+		chase.press("enter")
 
 
 ## Vào trận cuối. Cây được tặng theo hành trình: thông Chợ Lá được Gai dẻ và Hoa sương, qua đoạn
@@ -832,7 +861,7 @@ func _chase_key(code: Key) -> void:
 			k = "resume"
 	elif chase.playing():
 		if chase.mode == "field" and confirm:
-			k = "enter"
+			k = "talk"
 		elif code == KEY_SPACE or code == KEY_W or code == KEY_UP:
 			k = "jump"
 		elif code == KEY_ESCAPE or code == KEY_P:
@@ -944,13 +973,12 @@ func _village_events() -> void:
 			"pasture":
 				_transition(_open_pasture)
 			"duel":
+				_start_duel()
+			"talk":
+				# Dế đồng ở Đồi cỏ: trò chuyện (thách thức, hay hỏi thăm và dẫn tới Bãi Cỏ Sương), rồi chọn.
 				sfx.play("click")
 				village.mode = ""
-				duel.won.assign(save.duel_won)
-				duel.level = village.home.level()
-				duel.open_arena(village.rival)
-				_touches.clear()
-				screen = Scr.DUEL
+				_tell(village.talk_id, _after_meadow_talk)
 			"road":
 				# Qua mép phải Cánh đồng: sang thẳng Chợ Lá, không tối màn, như từ Đồi cỏ sang Cánh đồng.
 				sfx.play("click")

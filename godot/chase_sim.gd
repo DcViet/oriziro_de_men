@@ -110,7 +110,7 @@ var first_win := false
 var replay := false
 ## Đã bấm vào lối Gốc Đa bao lâu (0 là chưa vào: Dế Mèn cứ đứng ở cánh đồng được).
 var field_done := 0.0
-## Dế đồng đã báo tin (xong cảnh thoại) thì lối vào trận thủ thành mới hiện; đã tới chỗ Dế đồng một lần chưa.
+## Đã nghe Dế đồng báo tin một lần (lần sau cậu chỉ hỏi lại); đã tới chỗ Dế đồng một lần chưa.
 var news := false
 var _reached := false
 var _entered := false
@@ -240,9 +240,13 @@ func press(k: String) -> void:
 			if paused:
 				paused = false
 				events.append("click")
+		"talk":
+			# Chạm Dế đồng (hay bấm E) khi đã tới gần: main mở cuộc trò chuyện có lựa chọn.
+			if mode == "field" and field_done == 0.0 and x >= FIELD_END - 60.0:
+				events.append("talk")
 		"enter":
-			# Vào lối Gốc Đa (chỉ khi Dế đồng đã báo tin).
-			if mode == "field" and news and field_done == 0.0:
+			# Chọn "Chiến" với Dế đồng: màn tối dần rồi vào trận thủ thành.
+			if mode == "field" and field_done == 0.0:
 				field_done = 0.001
 		"ending":
 			if paused and replay:
