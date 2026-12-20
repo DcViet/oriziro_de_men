@@ -214,15 +214,14 @@ func _use_spot(spot: String) -> void:
 		else:
 			tell("v_lack_road", [HomeSim.ROAD_COST[0], HomeSim.ROAD_COST[1]])
 	elif spot == "upgrade":
-		# Kho thức ăn: bỏ cỏ, sương để nâng sức chứa.
+		# Kho thức ăn: dùng tài nguyên làm nhiệm vụ để nâng sức chứa.
 		if home.pantry_max():
 			tell("v_pantry_max")
-		elif home.upgrade():
+		elif jr.upgrade_pantry(home):
 			tell("v_pantry_up", [home.cap()])
 			events.append("upgrade")
 		else:
-			var c := home.upgrade_cost()
-			tell("v_lack_pantry", [c[0], c[1]])
+			tell("v_lack_pantry", [JournalSim.cost_text(jr.pantry_cost(home))])
 	elif spot == "read":
 		mode = "journal"
 		last_tab = "journal"

@@ -924,39 +924,62 @@ func _test_spots() -> void:
 			_check(String(it[0]) != "chest", "%s: không bày rương giả" % room)
 
 
-## Đấu, chạy chương và đi Chợ Lá tiêu hao cỏ, sương; thiếu thì không đi, phải về hang nạp.
 func _test_pantry() -> void:
-	# Kho thức ăn: nâng cấp bằng cỏ, sương để chứa nhiều hơn; mỗi cấp trả được từ kho đầy ở cấp đó.
-	for i in HomeSim.PANTRY_COST.size():
-		_check(int(HomeSim.PANTRY_COST[i][0]) <= int(HomeSim.PANTRY_CAP[i]) and int(HomeSim.PANTRY_COST[i][1]) <= int(HomeSim.PANTRY_CAP[i]), "nâng kho cấp %d vừa sức chứa" % i)
+	# Kho thức ăn: nâng cấp bằng tài nguyên nhiệm vụ để chứa nhiều hơn; lên cấp Mèn cũng tăng sức chứa.
+	for i in HomeSim.PANTRY_CAP.size() - 1:
 		_check(int(HomeSim.PANTRY_CAP[i + 1]) > int(HomeSim.PANTRY_CAP[i]), "kho cấp %d chứa nhiều hơn cấp trước" % (i + 1))
+	_check(JournalSim.PANTRY_COST.size() == HomeSim.PANTRY_CAP.size() - 1, "mỗi lần nâng kho có một bảng chi phí")
+	# Tổng tài nguyên các chuỗi nhiệm vụ phải đủ nâng kho tới cấp cuối.
+	var got := {}
+	for chain in JournalSim.CHAINS:
+		for id in chain:
+			var q: Dictionary = JournalSim.QUESTS[JournalSim.new().quest_index(String(id))]
+			for k in q["reward"]:
+				got[k] = int(got.get(k, 0)) + int(q["reward"][k])
+	var need := {}
+	for c in JournalSim.PANTRY_COST:
+		for k in c:
+			need[k] = int(need.get(k, 0)) + int(c[k])
+	for k in need:
+		_check(int(got.get(k, 0)) >= int(need[k]), "nhiệm vụ cho đủ %s để nâng kho hết cấp (%d/%d)" % [k, int(got.get(k, 0)), int(need[k])])
 	_check(SaveData.new().grass * 2 == HomeSim.PANTRY_CAP[0] and SaveData.new().dew * 2 == HomeSim.PANTRY_CAP[0], "lần đầu chơi kho đầy một nửa")
 	var h := HomeSim.new()
-	_check(h.cap() == 12 and h.pantry == 0 and not h.pantry_max(), "kho cấp 0 chứa 12")
-	_check(not h.upgrade() and h.pantry == 0, "thiếu cỏ, sương thì không nâng được")
-	h.grass = 12
-	h.dew = 12
-	_check(h.upgrade() and h.pantry == 1 and h.cap() == 20, "đủ thì nâng lên cấp 1, chứa 20")
-	_check(h.grass == 2 and h.dew == 7, "nâng kho trừ đúng 10 cỏ, 5 sương")
+	_check(h.cap() == 12 and h.pantry == 0 and not h.pantry_max(), "kho cấp 0, Mèn cấp 1 chứa 12")
+	h.xp = Progress.level_xp(4)
+	_check(h.level() == 4 and h.cap() == 15, "Mèn lên cấp 4 thì kho chứa thêm 3 (15)")
+	h.xp = 0
+	var j := JournalSim.new()
+	j.home = h
+	_check(not j.upgrade_pantry(h) and h.pantry == 0, "thiếu tài nguyên nhiệm vụ thì không nâng được")
+	j.save.items["honey"] = 1
+	j.save.items["strawberry"] = 1
+	_check(j.upgrade_pantry(h) and h.pantry == 1 and h.cap() == 20, "đủ mật ong, dâu thì nâng lên cấp 1, chứa 20")
+	_check(int(j.save.items["honey"]) == 0 and int(j.save.items["strawberry"]) == 0, "nâng kho trừ đúng tài nguyên")
 	h.pantry = HomeSim.PANTRY_CAP.size() - 1
-	h.grass = 99
-	h.dew = 99
-	_check(h.pantry_max() and h.upgrade_cost().is_empty() and not h.upgrade(), "kho tối đa thì không nâng nữa")
+	_check(h.pantry_max() and j.pantry_cost(h).is_empty() and not j.upgrade_pantry(h), "kho tối đa thì không nâng nữa")
+	# Nhiệm vụ cho XP: nhận thưởng cộng XP vào kho của Mèn.
+	var j2 := JournalSim.new()
+	var h2 := HomeSim.new()
+	j2.home = h2
+	j2.save.stats = {"pasture_grass": 3}
+	_check(j2.claim(0) and h2.xp == 10 and int(j2.save.items.get("honey", 0)) == 1, "nhận nhiệm vụ cỏ: +1 mật ong, +10 XP")
+	_check(j2.quest_list()[0] == j2.quest_index("grass2"), "nhận xong bậc 1 thì hiện bậc kế (hái 12 cỏ)")
+	_check(not j2.claim(j2.quest_index("grass2")), "chưa đủ 12 cỏ thì chưa nhận bậc 2")
 	# Qua làng: chạm chỗ nâng kho ở Kho thức ăn.
 	var v := VillageSim.new()
 	v.enter("pantry", 700.0)
-	v.home.grass = 10
-	v.home.dew = 5
+	v.press("hand")
+	_check(v.home.pantry == 0 and v.msg == "v_lack_pantry", "thiếu tài nguyên thì báo cần gì")
+	v.jr.save.items["honey"] = 1
+	v.jr.save.items["strawberry"] = 1
 	v.press("hand")
 	_check(v.home.pantry == 1 and v.events.has("upgrade") and v.msg == "v_pantry_up", "bàn tay ở chỗ nâng kho thì nâng kho")
-	v.press("hand")
-	_check(v.home.pantry == 1 and v.msg == "v_lack_pantry", "kho hết cỏ, sương thì báo thiếu")
-	# Lưu và đọc lại cấp kho.
 	var sv := SaveData.new()
 	sv.persist = false
 	_check(sv.pantry == 0, "save mới: kho cấp 0")
 
 
+## Đấu, chạy chương và đi Chợ Lá tiêu hao cỏ, sương; thiếu thì không đi, phải về hang nạp.
 func _test_costs() -> void:
 	# Bảng chi phí: tăng dần theo đối thủ và chương, luôn vừa kho đầy ở cấp 1.
 	var cap1 := HomeSim.PANTRY_CAP[0]

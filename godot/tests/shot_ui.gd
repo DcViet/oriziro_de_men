@@ -38,7 +38,7 @@ func _initialize() -> void:
 		["bag_decor", func(): main.village.mode = "bag"; main.village.jr.act("decor"); main.village.jr.act("dp")],
 		["bag_noel", func(): main.village.jr.act("gear"); main.village.jr.detail = "noel_hat"],
 		["gear_noel", func(): main.village.jr.save.owned.append("noel_hat"); main.village.jr.save.owned.append("noel_scarf"); main.village.jr.act("binoel_hat"); main.village.jr.act("slbed"); main.village.jr.act("slneck")],
-		["pantry", func(): main.village.mode = ""; main.village.home.grass = 3; main.village.home.dew = 12; main.village.enter("pantry", 560.0)],
+		["pantry", func(): main.village.mode = ""; main.village.home.grass = 5; main.village.home.dew = 12; main.village.enter("pantry", 560.0)],
 		["home_noel", func(): main.village.mode = ""; for k in JournalSim.DECOR: main.village.jr.save.decor_placed.append(k); main.village.enter("home", 700.0)],
 		["village_pause", func(): main.village.mode = "pause"],
 		["duel_ready", func(): main.village.mode = ""; main.duel.open_arena(0); main.screen = main.Scr.DUEL],

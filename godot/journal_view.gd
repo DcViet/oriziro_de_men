@@ -333,6 +333,9 @@ static func _pin(ci: CanvasItem, f: Font, c: Vector2, label: String, here: bool,
 
 
 static func _quest(ci: CanvasItem, font: Font, jr: JournalSim) -> void:
+	var list := jr.quest_list()
+	if not list.has(jr.mission):
+		jr.mission = list[0]
 	var i := jr.mission
 	var q: Dictionary = JournalSim.QUESTS[i]
 	var id := String(q["id"])
@@ -347,13 +350,14 @@ static func _quest(ci: CanvasItem, font: Font, jr: JournalSim) -> void:
 	var rkey := String(rw.keys()[0])
 	txt(ci, f, Lang.t("jr_reward") + ":", 258, 580, 26, GREEN, -1, 160)
 	icon(ci, rkey, 428, 546, 68)
-	txt(ci, f, Lang.tf("jr_reward_line", [int(rw[rkey]), Lang.t("jr_n_" + rkey)]), 506, 580, 26, BROWN, -1, 200)
+	txt(ci, f, "%s · %s" % [Lang.tf("jr_reward_line", [int(rw[rkey]), Lang.t("jr_n_" + rkey)]), Lang.tf("jr_xp", [int(q.get("xp", 0))])], 506, 580, 24, BROWN, -1, 240)
 	btn(ci, font, Lang.t("jr_claimed" if claimed else ("jr_claim" if ready else "jr_goto")), 284, 625, 320, "jr-qa", not claimed)
 	head(ci, font, Lang.t("jr_tasks"))
-	for n in JournalSim.QUESTS.size():
-		var qq: Dictionary = JournalSim.QUESTS[n]
-		var info := Lang.t("jr_done") if jr.quest_claimed(n) else "%d/%d" % [jr.progress(n), int(qq["need"])]
-		row(ci, font, n, String(qq["icon"]), Lang.t("jr_q_%s_t" % String(qq["id"])), info, false, n == i, "jr-qs%d" % n)
+	for n in list.size():
+		var qi: int = list[n]
+		var qq: Dictionary = JournalSim.QUESTS[qi]
+		var info := Lang.t("jr_done") if jr.quest_claimed(qi) else "%d/%d" % [jr.progress(qi), int(qq["need"])]
+		row(ci, font, n, String(qq["icon"]), Lang.t("jr_q_%s_t" % String(qq["id"])), info, false, qi == i, "jr-qs%d" % qi)
 
 
 static func _bag(ci: CanvasItem, font: Font, jr: JournalSim) -> void:
@@ -469,7 +473,8 @@ static func _reward(ci: CanvasItem, font: Font, jr: JournalSim, hits: Array, rea
 	var rw: Dictionary = q["reward"]
 	var key := String(rw.keys()[0])
 	icon(ci, key, 708, 323, 184)
-	txt(ci, f, Lang.tf("jr_reward_line", [int(rw[key]), Lang.t("jr_n_" + key)]), 800, 535, 32, Color("4a2a0c"), 0, 600)
+	txt(ci, f, Lang.tf("jr_reward_line", [int(rw[key]), Lang.t("jr_n_" + key)]), 800, 525, 32, Color("4a2a0c"), 0, 600)
+	txt(ci, f, Lang.tf("jr_xp", [int(q.get("xp", 0))]), 800, 562, 28, Color("8a4a14"), 0, 600)
 	Kit.button(ci, Rect2(610, 591, 380, 85), true)
 	txt(ci, f, Lang.t("jr_continue"), 800, 633, 30, Kit.label_color(true), 0, 300)
 	if ready:

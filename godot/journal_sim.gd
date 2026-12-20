@@ -21,11 +21,40 @@ const PLACE_ICON := ["nav/home", "items/dew", "items/basket", "items/silk", "ite
 ## Nhiệm vụ: tiến độ lấy từ `src` (stat: bộ đếm, visited: đã đến, duel: số trận thắng, flag: cờ của save),
 ## cần `need`, thưởng `reward` {khóa: số lượng} (trang phục thì thêm vào tủ đồ).
 const QUESTS := [
-	{"id": "grass", "icon": "items/grass", "src": "stat", "key": "pasture_grass", "need": 3, "place": 1, "reward": {"honey": 1}},
-	{"id": "dew", "icon": "items/dew", "src": "stat", "key": "pasture_dew", "need": 3, "place": 1, "reward": {"strawberry": 1}},
-	{"id": "market", "icon": "items/basket", "src": "visited", "key": "road", "need": 1, "place": 2, "reward": {"chestnut": 2}},
-	{"id": "duel", "icon": "nav/medal", "src": "duel", "key": "", "need": 1, "place": 0, "reward": {"lotus": 1}},
-	{"id": "road", "icon": "items/silk", "src": "flag", "key": "road_open", "need": 1, "place": 2, "reward": {"bedroll": 1}},
+	{"id": "grass", "icon": "items/grass", "src": "stat", "key": "pasture_grass", "need": 3, "place": 1, "reward": {"honey": 1}, "xp": 10},
+	{"id": "dew", "icon": "items/dew", "src": "stat", "key": "pasture_dew", "need": 3, "place": 1, "reward": {"strawberry": 1}, "xp": 10},
+	{"id": "market", "icon": "items/basket", "src": "visited", "key": "road", "need": 1, "place": 2, "reward": {"chestnut": 2}, "xp": 15},
+	{"id": "duel", "icon": "nav/medal", "src": "duel", "key": "", "need": 1, "place": 0, "reward": {"lotus": 1}, "xp": 20},
+	{"id": "road", "icon": "items/silk", "src": "flag", "key": "road_open", "need": 1, "place": 2, "reward": {"bedroll": 1}, "xp": 20},
+	{"id": "grass2", "icon": "items/grass", "src": "stat", "key": "pasture_grass", "need": 12, "place": 1, "reward": {"honey": 2}, "xp": 30},
+	{"id": "grass3", "icon": "items/grass", "src": "stat", "key": "pasture_grass", "need": 30, "place": 1, "reward": {"honey": 3}, "xp": 60},
+	{"id": "grass4", "icon": "items/grass", "src": "stat", "key": "pasture_grass", "need": 60, "place": 1, "reward": {"honey": 4}, "xp": 100},
+	{"id": "grass5", "icon": "items/grass", "src": "stat", "key": "pasture_grass", "need": 100, "place": 1, "reward": {"honey": 5}, "xp": 150},
+	{"id": "dew2", "icon": "items/dew", "src": "stat", "key": "pasture_dew", "need": 12, "place": 1, "reward": {"strawberry": 2}, "xp": 30},
+	{"id": "dew3", "icon": "items/dew", "src": "stat", "key": "pasture_dew", "need": 30, "place": 1, "reward": {"strawberry": 3}, "xp": 60},
+	{"id": "dew4", "icon": "items/dew", "src": "stat", "key": "pasture_dew", "need": 60, "place": 1, "reward": {"strawberry": 4}, "xp": 100},
+	{"id": "dew5", "icon": "items/dew", "src": "stat", "key": "pasture_dew", "need": 100, "place": 1, "reward": {"strawberry": 5}, "xp": 150},
+	{"id": "duel2", "icon": "nav/medal", "src": "duel", "key": "", "need": 2, "place": 0, "reward": {"lotus": 1}, "xp": 40},
+	{"id": "duel3", "icon": "nav/medal", "src": "duel", "key": "", "need": 3, "place": 0, "reward": {"lotus": 1}, "xp": 70},
+	{"id": "duel4", "icon": "nav/medal", "src": "duel", "key": "", "need": 4, "place": 0, "reward": {"lotus": 1}, "xp": 110},
+	{"id": "chase", "icon": "items/silk", "src": "visited", "key": "chase", "need": 1, "place": 2, "reward": {"chestnut": 2}, "xp": 30},
+	{"id": "siege", "icon": "items/wings", "src": "visited", "key": "siege", "need": 1, "place": 2, "reward": {"chestnut": 3}, "xp": 50},
+]
+## Bốn chuỗi nhiệm vụ, mỗi chuỗi hiện một bậc (bậc đầu chưa nhận); nhận xong bậc này thì bậc kế hiện ra. Làm nhiệm vụ cho tài nguyên và XP:
+## tài nguyên dùng nâng cấp kho thức ăn (PANTRY_COST), XP làm tăng cấp và sức chứa kho.
+const CHAINS := [
+	["grass", "grass2", "grass3", "grass4", "grass5"],
+	["dew", "dew2", "dew3", "dew4", "dew5"],
+	["market", "road", "chase", "siege"],
+	["duel", "duel2", "duel3", "duel4"],
+]
+## Nâng kho thức ăn từ cấp i lên i + 1 tốn các tài nguyên nhiệm vụ này (tổng nhiệm vụ cho đủ mọi cấp).
+const PANTRY_COST := [
+	{"honey": 1, "strawberry": 1},
+	{"honey": 2, "strawberry": 2},
+	{"honey": 3, "strawberry": 3, "chestnut": 2},
+	{"honey": 4, "strawberry": 4, "lotus": 2},
+	{"honey": 5, "strawberry": 5, "chestnut": 3, "lotus": 2},
 ]
 ## Món trang phục (có icon trong kit). Mèn đang mặc sẵn bảy món đầu trên sprite; túi ngủ là thưởng nhiệm vụ.
 const EQUIP := ["hat", "goggles", "boots", "scarf", "vest", "sash", "wings", "bedroll", "noel_hat", "noel_scarf", "noel_boots"]
@@ -160,6 +189,26 @@ func progress(i: int) -> int:
 	return mini(v, int(q["need"]))
 
 
+func quest_index(id: String) -> int:
+	for i in QUESTS.size():
+		if String(QUESTS[i]["id"]) == id:
+			return i
+	return -1
+
+
+## Các nhiệm vụ đang hiện (chỉ số trong QUESTS): mỗi chuỗi một bậc, bậc chưa nhận đầu tiên, hoặc bậc cuối khi đã nhận hết.
+func quest_list() -> Array[int]:
+	var out: Array[int] = []
+	for chain in CHAINS:
+		var pick := String(chain[chain.size() - 1])
+		for id in chain:
+			if not save.claimed.has(String(id)):
+				pick = String(id)
+				break
+		out.append(quest_index(pick))
+	return out
+
+
 func quest_claimed(i: int) -> bool:
 	return save.claimed.has(String(QUESTS[i]["id"]))
 
@@ -181,12 +230,52 @@ func claim(i: int) -> bool:
 				save.owned.append(String(k))
 		else:
 			save.items[String(k)] = int(save.items.get(String(k), 0)) + int(rw[k])
+	var xp := int(q.get("xp", 0))
+	if home != null:
+		home.add_xp(xp)
+	else:
+		save.xp += xp
 	reward = i
 	save.save()
 	return true
 
 
 # ---------------------------------------------------------------- túi đồ, trang phục
+
+## Chi phí nâng kho lên cấp kế ({khóa: số lượng}), rỗng khi đã tối đa.
+func pantry_cost(h: HomeSim) -> Dictionary:
+	return {} if h.pantry_max() else PANTRY_COST[h.pantry]
+
+
+func can_upgrade_pantry(h: HomeSim) -> bool:
+	var cost := pantry_cost(h)
+	if cost.is_empty():
+		return false
+	for k in cost:
+		if count(String(k)) < int(cost[k]):
+			return false
+	return true
+
+
+## Nâng kho thức ăn: trừ tài nguyên nhiệm vụ rồi tăng cấp kho. Thiếu hay đã tối đa thì không đổi gì.
+func upgrade_pantry(h: HomeSim) -> bool:
+	if not can_upgrade_pantry(h):
+		return false
+	var cost := pantry_cost(h)
+	for k in cost:
+		save.items[String(k)] = int(save.items.get(String(k), 0)) - int(cost[k])
+	h.level_up_pantry()
+	save.save()
+	return true
+
+
+## Chuỗi chữ cho một khoản chi phí: "2 Mật ong, 1 Dâu rừng".
+static func cost_text(cost: Dictionary) -> String:
+	var parts: Array[String] = []
+	for k in cost:
+		parts.append("%d %s" % [int(cost[k]), Lang.t("jr_n_" + String(k))])
+	return ", ".join(parts)
+
 
 func count(k: String) -> int:
 	if k == "grass":

@@ -6,7 +6,8 @@ extends RefCounted
 ## Luật (giả định để chơi thử, chỉnh ở các hằng số):
 ##   Cỏ, sương nay lấy ở Bãi Cỏ Sương (PastureSim, collect): mỗi món một lần chạm, 1 cỏ được 1 XP, 1 sương được 3 XP.
 ##   (Cách hái giữ nút cũ, start/step: hái cỏ mất 1 giây được 2 cỏ, hứng sương mất 2 giây được 1 sương, nay không còn chỗ dùng ở làng.)
-##   Sức chứa mỗi kho (cỏ, sương) do kho thức ăn trong hang quyết định, nâng cấp bằng cỏ và sương (PANTRY_CAP, upgrade).
+##   Sức chứa mỗi kho (cỏ, sương) = sức chứa theo cấp kho thức ăn (PANTRY_CAP) + 1 cho mỗi cấp của Dế Mèn từ cấp 2.
+##   Nâng kho tốn tài nguyên nhiệm vụ (JournalSim.PANTRY_COST); nhiệm vụ cho cả tài nguyên lẫn XP.
 ##   Kho đầy thì không nhặt, hái thêm loại đó.
 ##   Đấu võ đài và đi Chợ Lá đều tiêu hao cỏ, sương (xem duel_cost, ROAD_COST).
 
@@ -42,8 +43,6 @@ var events: Array[String] = []
 
 ## Sức chứa mỗi loại (cỏ, sương) theo cấp kho thức ăn.
 const PANTRY_CAP := [12, 20, 30, 42, 56, 72]
-## Chi phí nâng từ cấp i lên i + 1, dạng [cỏ, sương]. Luôn vừa trong sức chứa cấp i, nên kho đầy là nâng được.
-const PANTRY_COST := [[10, 5], [18, 10], [28, 16], [40, 24], [54, 36]]
 ## Mới chơi: kho đầy một nửa.
 const START_STOCK := 6
 
@@ -87,26 +86,25 @@ func level() -> int:
 	return Progress.level_of(xp)
 
 
+## Sức chứa mỗi kho: theo cấp kho thức ăn, cộng thêm 1 cho mỗi cấp của Dế Mèn từ cấp 2.
 func cap() -> int:
-	return PANTRY_CAP[clampi(pantry, 0, PANTRY_CAP.size() - 1)]
+	return PANTRY_CAP[clampi(pantry, 0, PANTRY_CAP.size() - 1)] + level() - 1
 
 
 func pantry_max() -> bool:
 	return pantry >= PANTRY_CAP.size() - 1
 
 
-## Chi phí nâng kho lên cấp kế, hoặc mảng rỗng khi đã tối đa.
-func upgrade_cost() -> Array:
-	return [] if pantry_max() else PANTRY_COST[pantry]
+## Tăng một cấp kho thức ăn (JournalSim.upgrade_pantry đã thu tài nguyên nhiệm vụ).
+func level_up_pantry() -> void:
+	if not pantry_max():
+		pantry += 1
+		events.append("pantry")
 
 
-## Nâng kho thức ăn: trả cỏ, sương, tăng sức chứa. Thiếu hay đã tối đa thì không đổi gì.
-func upgrade() -> bool:
-	if pantry_max() or not pay(upgrade_cost()):
-		return false
-	pantry += 1
-	events.append("pantry")
-	return true
+## Cộng XP (nhiệm vụ, thắng đấu...); lên cấp thì sức chứa kho tăng.
+func add_xp(n: int) -> void:
+	_gain_xp(n)
 
 
 func stock(kind: String) -> int:

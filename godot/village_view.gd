@@ -109,31 +109,18 @@ static func res_bar(ci: CanvasItem, r: Rect2, frac: float, fill: String, label: 
 const HEAD_SHOT := Rect2(192, 42, 126, 126)
 
 
-## Khung thông số (panels/hud): ảnh đại diện Mèn trong vòng khăn đỏ, tên, cấp, thanh cỏ và sương. `p` là góc trên trái, `w` là bề rộng.
-static func stats_panel(ci: CanvasItem, font: Font, p: Vector2, w: float, level: int, grass: int, dew: int, cap: int) -> void:
-	var h := w * 249.0 / 666.0
-	var fk := w / 440.0
-	ci.draw_texture_rect(kit("panels/hud"), Rect2(p, Vector2(w, h)), false)
-	_portrait(ci, "slots/portrait_red", Vector2(p.x + w * 0.165, p.y + h * 0.40), w * 0.27, ChaseView.tex("idle.png"), HEAD_SHOT)
-	var name := Lang.t("duel_me")
-	ci.draw_string_outline(font, Vector2(p.x + w * 0.31, p.y + h * 0.27), name, HORIZONTAL_ALIGNMENT_LEFT, -1, int(26.0 * fk), 4, Color(0.05, 0.1, 0.08, 0.8))
-	ci.draw_string(font, Vector2(p.x + w * 0.31, p.y + h * 0.27), name, HORIZONTAL_ALIGNMENT_LEFT, -1, int(26.0 * fk), Color("fff1ca"))
-	var lv := Lang.tf("h_level", [level])
-	var lw := font.get_string_size(lv, HORIZONTAL_ALIGNMENT_LEFT, -1, int(20.0 * fk)).x
-	ci.draw_string(font, Vector2(p.x + w * 0.94 - lw, p.y + h * 0.26), lv, HORIZONTAL_ALIGNMENT_LEFT, -1, int(20.0 * fk), Color("f3c969"))
-	# Cỏ và sương chỉ hiện biểu tượng và số (đầy thì số vàng), gọn một hàng dưới tên.
-	var cols := [["grass", grass, 0.38], ["drop", dew, 0.69]]
-	var cy := p.y + h * 0.74
-	var fs := maxi(18, int(46.0 * fk))
+## Thanh thông số gọn một hàng ở góc trên trái: ảnh đại diện Mèn, cấp, rồi cỏ và sương dạng biểu tượng kèm "số/sức chứa" (vàng khi đầy).
+static func stats_pill(ci: CanvasItem, font: Font, p: Vector2, level: int, grass: int, dew: int, cap: int) -> void:
+	var r := Rect2(p, Vector2(268, 40))
+	_pill(ci, r)
+	_portrait(ci, "slots/portrait_red", Vector2(p.x + 24.0, p.y + 22.0), 50.0, ChaseView.tex("idle.png"), HEAD_SHOT)
+	_text(ci, font, Lang.tf("h_level", [level]), Vector2(p.x + 76.0, p.y + 20.0), 17, Color("f3c969"))
+	var cols := [["grass", grass, 118.0], ["drop", dew, 195.0]]
 	for col in cols:
-		var ix: float = p.x + w * float(col[2])
-		ico(ci, String(col[0]), Vector2(ix, cy), 62.0 * fk)
+		var ix: float = p.x + float(col[2])
+		ico(ci, String(col[0]), Vector2(ix, p.y + 20.0), 30.0)
 		var val: int = col[1]
-		var s := "%d" % val
-		var tx := ix + 38.0 * fk
-		var tc := Color("f3c969") if val >= cap else Color("fff1ca")
-		ci.draw_string_outline(font, Vector2(tx, cy + fs * 0.35), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(0.05, 0.1, 0.08, 0.8))
-		ci.draw_string(font, Vector2(tx, cy + fs * 0.35), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, tc)
+		_text(ci, font, "%d/%d" % [val, cap], Vector2(ix + 38.0, p.y + 20.0), 19, Color("f3c969") if val >= cap else Color("fff1ca"))
 
 
 ## Ảnh đại diện trong vòng tròn của khung chân dung (slots/portrait_*): tâm vòng ở 50% ngang, 41% dọc, bán kính 29% bề ngang.
@@ -366,9 +353,9 @@ static func _spots(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 			_rival(ci, font, s, int(id.substr(4)), sx, fl)
 			continue
 		if id == "upgrade":
-			var tag_up := Vector2(clampf(sx, 160.0, W - 160.0), fl - 150.0 + 4.0 * sin(s.now / 220.0))
-			var uc := s.home.upgrade_cost()
-			_tag(ci, font, Lang.t("h_upgrade_max") if uc.is_empty() else Lang.tf("h_upgrade", [uc[0], uc[1]]), tag_up)
+			var tag_up := Vector2(clampf(sx, 200.0, W - 200.0), fl - 250.0 + 4.0 * sin(s.now / 220.0))
+			var uc := s.jr.pantry_cost(s.home)
+			_tag(ci, font, Lang.t("h_upgrade_max") if uc.is_empty() else Lang.tf("h_upgrade", [JournalSim.cost_text(uc)]), tag_up)
 		elif DOOR_TAGS.has(id):
 			# Cửa và biển chỉ đường có chữ để người chơi thấy lối đi.
 			var tag_at := Vector2(clampf(sx, 80.0, W - 90.0), fl - 150.0 + 4.0 * sin(s.now / 220.0))
@@ -441,21 +428,21 @@ static func _edges(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, 
 
 static func _hud(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hits: Array) -> void:
 	var h := s.home
-	# Thanh trên cùng gọn để nhường chỗ cho cảnh: khung thông số nhỏ ở góc, tên phòng và số vật phẩm trên một hàng, ba nút tròn
-	# (cửa hàng, nhật ký, tạm nghỉ) chỉ còn biểu tượng ở góc phải.
-	stats_panel(ci, font, Vector2(6, 4), 290.0, h.level(), h.grass, h.dew, h.cap())
-	_box(ci, Rect2(490, 8, 214, 38), 19, NAVY)
-	_text(ci, font, Lang.t("room_%s" % s.room), Vector2(604, 27), 22)
+	# Thanh trên cùng một hàng mảnh để nhường chỗ cho cảnh: thanh thông số, tên phòng, số vật phẩm, ba nút tròn nhỏ ở góc phải.
+	stats_pill(ci, font, Vector2(6, 6), h.level(), h.grass, h.dew, h.cap())
+	var room_box := Rect2(520, 8, 190, 34)
+	_box(ci, room_box, 17, NAVY)
+	_text(ci, font, Lang.t("room_%s" % s.room), Vector2(room_box.get_center().x + 10.0, 26), 20)
 	# Chạm tên phòng để mở bản đồ hang (biết mình đang ở đâu, đi đâu).
-	ico_kit(ci, "nav/map", Vector2(509, 27), 28.0)
-	hits.append({"rect": Rect2(490, 4, 214, 46), "id": "map"})
-	var items := Rect2(710, 8, 82, 38)
+	ico_kit(ci, "nav/map", Vector2(room_box.position.x + 22.0, 26), 24.0)
+	hits.append({"rect": room_box.grow(4), "id": "map"})
+	var items := Rect2(716, 8, 70, 34)
 	_pill(ci, items)
-	_pic(ci, "props/clover.png", Vector2(items.position.x + 20.0, items.get_center().y), 30.0)
-	_text(ci, font, "%d/%d" % [s.collected(), VillageSim.NEED], Vector2(items.get_center().x + 12.0, items.get_center().y), 18)
-	_chip(ci, hits, held, "shop", Vector2(1076, 38), 60.0, "nav/coin", false)
-	_chip(ci, hits, held, "book", Vector2(1148, 38), 60.0, "nav/journal", true)
-	_button(ci, hits, held, "pause", Vector2(1230, 38), 74.0)
+	_pic(ci, "props/clover.png", Vector2(items.position.x + 18.0, items.get_center().y), 26.0)
+	_text(ci, font, "%d/%d" % [s.collected(), VillageSim.NEED], Vector2(items.get_center().x + 11.0, items.get_center().y), 17)
+	_chip(ci, hits, held, "shop", Vector2(1098, 28), 50.0, "nav/coin", false)
+	_chip(ci, hits, held, "book", Vector2(1156, 28), 50.0, "nav/journal", true)
+	_button(ci, hits, held, "pause", Vector2(1226, 30), 58.0)
 	_button(ci, hits, held, "left", Vector2(79, 638), 146.0)
 	_button(ci, hits, held, "right", Vector2(213, 638), 146.0)
 	_button(ci, hits, held, "down", Vector2(337, 638), 111.0)
