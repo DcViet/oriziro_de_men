@@ -249,7 +249,15 @@ func _duel_over(victory: bool) -> void:
 		save.pantry = hm.pantry
 		save.duel_won.assign(duel.won)
 		save.save()
-	duel.stock = {"grass": hm.grass, "dew": hm.dew, "cap": hm.cap(), "got_grass": hm.grass - grass0, "got_dew": hm.dew - dew0}
+	var gift := false
+	if not victory and duel.sel == 0 and not save.duel_won[0]:
+		gift = hm.gift_after_first_loss()
+		hm.events.clear()
+		if gift:
+			save.grass = hm.grass
+			save.dew = hm.dew
+			save.save()
+	duel.stock = {"grass": hm.grass, "dew": hm.dew, "cap": hm.cap(), "got_grass": hm.grass - grass0, "got_dew": hm.dew - dew0, "gift": gift}
 
 
 ## Bãi Cỏ Sương: cần điều khiển (hoặc WASD, mũi tên) như các map 2.5D khác.

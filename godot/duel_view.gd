@@ -514,8 +514,11 @@ static func _pick(ci: CanvasItem, font: Font, d: DuelSim, hits: Array) -> void:
 static func _result(ci: CanvasItem, font: Font, d: DuelSim, hits: Array) -> void:
 	var rival := Lang.t("duel_n%d" % d.sel)
 	var line := Lang.t("duel_no_reward")
+	var gift: bool = bool(d.stock.get("gift", false))
 	if d.won_fight:
 		line = Lang.tf("duel_r_badge" if bool(d.earn[2]) else "duel_won_line", [rival])
+	elif gift:
+		line = Lang.t("duel_gift")
 	_text(ci, font, line, 640, 248, 23)
 	var icons := ["i0.webp", "i1.webp", "i3.webp"]
 	var labels := ["duel_grass", "duel_dew", "duel_badges"]
@@ -526,7 +529,7 @@ static func _result(ci: CanvasItem, font: Font, d: DuelSim, hits: Array) -> void
 		_img(ci, icons[i], x, 342, 106)
 		_text(ci, font, Lang.t(labels[i]), x, 423, 20)
 		var s: String = counts[i]
-		if d.won_fight and gains[i] > 0:
+		if (d.won_fight or gift) and gains[i] > 0:
 			s += "  +%d" % gains[i]
 		_text(ci, font, s, x, 459, 26, GOLD)
 	_btn(ci, font, hits, "pick", Lang.t("duel_swap"), 373, 556, 226)

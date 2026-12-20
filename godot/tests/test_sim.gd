@@ -18,6 +18,7 @@ func _init() -> void:
 	_test_home()
 	_test_costs()
 	_test_pantry()
+	_test_gift()
 	_test_gates()
 	_test_spots()
 	_test_clips()
@@ -987,6 +988,19 @@ func _test_gates() -> void:
 	_check(j.place_open(1) and not j.place_open(2), "sổ: thắng Dế đồng thì mở Bãi Cỏ Sương")
 	j.save.duel_won.assign([true, true, true, false])
 	_check(j.place_open(2), "sổ: thắng Bọ ngựa thì mở Gốc Đa")
+
+
+func _test_gift() -> void:
+	var h := HomeSim.new()
+	h.grass = 3
+	h.dew = 2
+	_check(h.gift_after_first_loss() and h.grass == HomeSim.START_STOCK and h.dew == HomeSim.START_STOCK, "thua trận đầu khi kho cạn thì được bù lên mức khởi đầu")
+	h.grass = 9
+	h.dew = 8
+	_check(not h.gift_after_first_loss() and h.grass == 9 and h.dew == 8, "kho còn đủ thì không tặng thêm")
+	h.grass = 9
+	h.dew = 1
+	_check(h.gift_after_first_loss() and h.grass == 9 and h.dew == HomeSim.START_STOCK, "chỉ bù loại còn thiếu, không bớt loại đang nhiều")
 
 
 func _test_pantry() -> void:

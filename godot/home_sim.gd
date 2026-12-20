@@ -58,6 +58,17 @@ static func duel_cost(i: int) -> Array:
 	return [2 + i, 1 + i]
 
 
+## Quà an ủi khi thua Dế đồng (đối thủ đầu, trận mở cửa Bãi Cỏ Sương): kho chưa tới mức khởi đầu thì được bù lên START_STOCK
+## để còn đấu lại, vì chưa có chỗ nạp cỏ, sương. Trả true nếu có tặng.
+func gift_after_first_loss() -> bool:
+	if grass >= START_STOCK and dew >= START_STOCK:
+		return false
+	grass = maxi(grass, START_STOCK)
+	dew = maxi(dew, START_STOCK)
+	events.append("gift")
+	return true
+
+
 ## Đủ cỏ và sương để trả chưa.
 func can_pay(cost: Array) -> bool:
 	return grass >= int(cost[0]) and dew >= int(cost[1])

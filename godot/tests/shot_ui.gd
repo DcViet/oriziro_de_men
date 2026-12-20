@@ -51,6 +51,7 @@ func _initialize() -> void:
 		["duel_pick", func(): main.duel.press("pick")],
 		["duel_pause", func(): main.duel.press("start"); main.duel.page = "pause"],
 		["duel_result", func(): main.duel.won_fight = true; main.duel.page = "result"],
+		["duel_gift", func(): main.duel.won_fight = false; main.duel.sel = 0; main.duel.stock = {"grass": 6, "dew": 6, "cap": 12, "got_grass": 6, "got_dew": 5, "gift": true}; main.duel.page = "result"],
 		["road_market", func(): main.road.open(); main.screen = main.Scr.ROAD],
 		["road_talk", func(): main.road.mode = "talk"; main.road.page = 6],
 		["road_pause", func(): main.road.mode = "pause"],

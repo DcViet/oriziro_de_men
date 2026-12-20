@@ -53,6 +53,7 @@ const TEXT := {
 	"v_lock_tea": ["Thắng Dế chũi để mở đường tới Quán trà.", "Beat the Mole cricket to open the way to the Tea House."],
 	"v_lock_banyan": ["Thắng Bọ ngựa để đi tới võ đài Gốc Đa.", "Beat the Praying mantis to reach the Banyan arena."],
 	"v_lock_road": ["Thắng Xén tóc để mở đường ra Chợ Lá.", "Beat the Longhorn beetle to open the road to the Leaf Market."],
+	"duel_gift": ["Thua rồi, đừng nản! Dế Mèn được tặng thêm cỏ, sương để đấu lại.", "You lost, don't give up! Mèn gets some grass and dew to try again."],
 	"v_lack_road": ["Đi Chợ Lá cần %d cỏ, %d sương. Ra Bãi Cỏ Sương nạp thêm nhé!", "The Chợ Lá trip needs %d grass, %d dew. Refill at the pasture!"],
 	"have_fmt": ["Đang có %d cỏ, %d sương", "You have %d grass, %d dew"],
 	"cost_short": ["-%d cỏ  -%d sương", "-%d grass  -%d dew"],
