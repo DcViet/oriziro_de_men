@@ -803,6 +803,10 @@ func _leave_title() -> void:
 
 ## Chạm ở Làng Dế: đổi sang hệ 1280 x 720 rồi tìm nút.
 func _village_press(index: int, pos: Vector2) -> void:
+	if village.mode == "cavemap":
+		if village.book_ready():
+			_map_press(index, pos)
+		return
 	var f := VillageView.fit(Vector2(W, H))
 	var p := (pos - (f[1] as Vector2)) / float(f[0])
 	for i in range(_vhits.size() - 1, -1, -1):
@@ -821,6 +825,9 @@ func _village_press(index: int, pos: Vector2) -> void:
 
 ## Ngón tay trượt: kéo cần điều khiển ở võ đài, hoặc đổi nút trên cụm mũi tên ở làng.
 func _village_drag(index: int, pos: Vector2) -> void:
+	if village.mode == "cavemap":
+		_map_drag(index, pos)
+		return
 	if not _touches.has(index):
 		return
 	var f := VillageView.fit(Vector2(W, H))
@@ -854,6 +861,69 @@ func _village_drag(index: int, pos: Vector2) -> void:
 
 # ------------------------------------------------------------------ đầu vào
 
+## Các ngón đang chạm vào khung xem bản đồ hang phóng to: vị trí lúc đặt, vị trí gần nhất, đã kéo chưa, nút/chấm lúc đặt.
+var _mapt := {}
+
+
+func _map_scene(pos: Vector2) -> Vector2:
+	var f := VillageView.fit(Vector2(W, H))
+	return (pos - (f[1] as Vector2)) / float(f[0])
+
+
+## Chạm ở bản đồ hang phóng to: nút (đóng, +, −) chạy ngay; chạm trong khung xem thì chờ xem là chạm hay kéo.
+func _map_press(index: int, pos: Vector2) -> void:
+	var p := _map_scene(pos)
+	var id := ""
+	for i in range(_vhits.size() - 1, -1, -1):
+		if (_vhits[i]["rect"] as Rect2).has_point(p):
+			id = String(_vhits[i]["id"])
+			break
+	if id == "" or id == "mapview" or id.begins_with("go-"):
+		_mapt[index] = {"start": p, "last": p, "moved": false, "hit": "" if id == "mapview" else id}
+		return
+	village.press(id)
+	_village_events()
+
+
+func _map_drag(index: int, pos: Vector2) -> void:
+	if not _mapt.has(index):
+		return
+	var p := _map_scene(pos)
+	var t: Dictionary = _mapt[index]
+	if not bool(t["moved"]) and (p - (t["start"] as Vector2)).length() > 14.0:
+		t["moved"] = true
+	if _mapt.size() >= 2:
+		# Hai ngón: khoảng cách đổi thì phóng/thu quanh điểm giữa hai ngón.
+		var ks := _mapt.keys()
+		var other: Dictionary = _mapt[ks[1] if ks[0] == index else ks[0]]
+		var old_d := (t["last"] as Vector2).distance_to(other["last"] as Vector2)
+		var new_d := p.distance_to(other["last"] as Vector2)
+		if old_d > 20.0 and new_d > 20.0:
+			var mid := (p + (other["last"] as Vector2)) * 0.5
+			village.jr.map_zoom_by(new_d / old_d, _screen_to_map(mid))
+		t["moved"] = true
+		other["moved"] = true
+	elif bool(t["moved"]):
+		village.jr.map_drag((p - (t["last"] as Vector2)) / JournalView.map_scale(village.jr))
+	t["last"] = p
+
+
+func _screen_to_map(p: Vector2) -> Vector2:
+	var jr := village.jr
+	return jr.map_pan + (p - JournalView.MAP_VIEW.get_center()) / JournalView.map_scale(jr)
+
+
+## Nhấc ngón: chạm yên trên một chấm phòng thì đến phòng đó.
+func _map_release(index: int) -> void:
+	if not _mapt.has(index):
+		return
+	var t: Dictionary = _mapt[index]
+	_mapt.erase(index)
+	if not bool(t["moved"]) and String(t["hit"]) != "" and village.mode == "cavemap":
+		village.press(String(t["hit"]))
+		_village_events()
+
+
 func _has_role(role: String) -> bool:
 	for k in _touches:
 		if _touches[k] == role:
@@ -868,16 +938,22 @@ func _input(event: InputEvent) -> void:
 			_on_press(te.index, te.position)
 		else:
 			_touches.erase(te.index)
+			_map_release(te.index)
 	elif event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 		var me := event as InputEventMouseButton
 		if me.pressed:
 			_on_press(100, me.position)
 		else:
 			_touches.erase(100)
+			_map_release(100)
+	elif event is InputEventMouseButton and screen == Scr.VILLAGE and village.mode == "cavemap" and (event as InputEventMouseButton).pressed \
+			and (event as InputEventMouseButton).button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		var wb := event as InputEventMouseButton
+		village.jr.map_zoom_by(1.2 if wb.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.2, _screen_to_map(_map_scene(wb.position)))
 	elif event is InputEventScreenDrag:
 		var de := event as InputEventScreenDrag
 		_village_drag(de.index, de.position)
-	elif event is InputEventMouseMotion and _touches.has(100):
+	elif event is InputEventMouseMotion and (_touches.has(100) or _mapt.has(100)):
 		_village_drag(100, (event as InputEventMouseMotion).position)
 	elif event is InputEventKey:
 		var ke := event as InputEventKey

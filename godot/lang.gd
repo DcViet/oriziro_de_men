@@ -446,6 +446,8 @@ const TEXT := {
 	"jr_pay": ["Mua", "Buy"],
 	"jr_cave_map": ["Bản đồ hang", "Burrow map"],
 	"jr_cave_hint": ["Chạm một chấm để đến thẳng phòng đó.", "Tap a marker to go straight to that room."],
+	"jr_zoom_in": ["Phóng to", "Zoom in"],
+	"jr_map_help": ["Kéo để di chuyển  ·  hai ngón, bánh xe hoặc + − để phóng  ·  chạm chấm để đến phòng", "Drag to move  ·  pinch, wheel or + − to zoom  ·  tap a marker to go there"],
 }
 
 

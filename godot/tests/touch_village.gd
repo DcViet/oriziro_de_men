@@ -9,6 +9,13 @@ var t := 0.0
 var fails := 0
 var f: Array
 var _sound0 := true
+var _pan0 := Vector2.ZERO
+var _zoom0 := 1.0
+
+
+## Tâm khung xem bản đồ hang phóng to, đổi sang tọa độ màn hình.
+func _c() -> Vector2:
+	return JournalView.MAP_VIEW.get_center() * float(f[0]) + (f[1] as Vector2)
 
 
 func _initialize() -> void:
@@ -286,6 +293,72 @@ func _process(delta: float) -> bool:
 		28:
 			if t > 0.1:
 				_ok(v.mode == "" and v.jr.shop_done == "", "đóng bảng mua rồi đóng cửa hàng (%s)" % v.mode)
+				v.press("map")
+				step = 30
+				t = 0.0
+		30:
+			if v.book_ready():
+				# Chạm góc trên trái của bản đồ nhỏ (tránh trúng một chấm phòng).
+				for h in main._vhits:
+					if String(h["id"]) == "jr-zoom":
+						_touch(9, ((h["rect"] as Rect2).position + Vector2(6, 6)) * float(f[0]) + (f[1] as Vector2), true)
+						_touch(9, Vector2.ZERO, false)
+				step = 31
+				t = 0.0
+			elif t > 2.0:
+				_ok(false, "sổ mở ở tab Bản đồ")
+				step = 16
+		31:
+			if v.book_ready():
+				_ok(v.mode == "cavemap", "chạm bản đồ nhỏ thì mở bản đồ hang phóng to (%s)" % v.mode)
+				_pan0 = v.jr.map_pan
+				_zoom0 = v.jr.map_zoom
+				_touch(9, _c(), true)
+				step = 32
+				t = 0.0
+			elif t > 2.0:
+				_ok(false, "bản đồ phóng to mở xong")
+				step = 16
+		32:
+			if t > 0.1:
+				_drag(9, _c() + Vector2(60, 0) * float(f[0]))
+				_drag(9, _c() + Vector2(200, 0) * float(f[0]))
+				_touch(9, Vector2.ZERO, false)
+				step = 33
+				t = 0.0
+		33:
+			if t > 0.1:
+				_ok(v.mode == "cavemap" and v.jr.map_pan.x < _pan0.x - 100.0, "kéo sang phải thì bản đồ đi theo ngón (không bị coi là chạm chấm), tâm %s" % str(v.jr.map_pan))
+				_touch(9, _c() - Vector2(100, 0) * float(f[0]), true)
+				_touch(10, _c() + Vector2(100, 0) * float(f[0]), true)
+				step = 34
+				t = 0.0
+		34:
+			if t > 0.1:
+				_drag(9, _c() - Vector2(160, 0) * float(f[0]))
+				_drag(10, _c() + Vector2(160, 0) * float(f[0]))
+				_touch(9, Vector2.ZERO, false)
+				_touch(10, Vector2.ZERO, false)
+				step = 35
+				t = 0.0
+		35:
+			if t > 0.1:
+				_ok(v.jr.map_zoom > _zoom0 + 0.3, "hai ngón giãn ra thì phóng to (%.2f -> %.2f)" % [_zoom0, v.jr.map_zoom])
+				_zoom0 = v.jr.map_zoom
+				_touch(9, _at("mz-"), true)
+				_touch(9, Vector2.ZERO, false)
+				step = 36
+				t = 0.0
+		36:
+			if t > 0.1:
+				_ok(v.jr.map_zoom < _zoom0, "nút − thu nhỏ")
+				_touch(9, _at("close"), true)
+				_touch(9, Vector2.ZERO, false)
+				step = 37
+				t = 0.0
+		37:
+			if t > 0.1:
+				_ok(v.mode == "map", "đóng bản đồ phóng to thì về tab Bản đồ (%s)" % v.mode)
 				step = 16
 		16:
 			print("Cảm ứng: ", "OK" if fails == 0 else "%d sai" % fails)

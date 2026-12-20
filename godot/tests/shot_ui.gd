@@ -24,6 +24,8 @@ func _initialize() -> void:
 		["diary_journal", func(): main.village.mode = "journal"; main.village.book_t = 5.0; main.village.jr.save.visited.assign(["pasture"]); main.village.jr.chapter = 1],
 		["diary_journal0", func(): main.village.jr.chapter = 0],
 		["diary_map", func(): main.village.mode = "map"],
+		["cavemap", func(): main.village.press("jr-zoom")],
+		["cavemap_in", func(): main.village.press("mz+"); main.village.jr.map_zoom_by(1.3)],
 		["diary_quest", func(): main.village.mode = "quest"; main.village.jr.save.stats = {"pasture_grass": 3, "pasture_dew": 1}],
 		["diary_reward", func(): main.village.jr.mission = 0; main.village.jr.claim(0)],
 		["diary_bag", func(): main.village.jr.reward = -1; main.village.mode = "bag"],

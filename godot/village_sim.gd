@@ -295,6 +295,17 @@ func press(k: String) -> void:
 			won = false
 			bag.clear()
 			enter(String(cfg["start"]))
+		elif mode == "cavemap" and k in ["close", "check", "pause", "back"]:
+			# Từ bản đồ phóng to quay về tab Bản đồ của sổ (không chạy lại hoạt ảnh mở sổ).
+			mode = "map"
+			book_t = 1.0
+			events.append("click")
+		elif mode == "cavemap" and k in ["mz+", "mz-", "mz1"]:
+			if k == "mz1":
+				jr.map_zoom = 1.0
+				jr.map_clamp()
+			else:
+				jr.map_zoom_by(1.5 if k == "mz+" else 1.0 / 1.5)
 		elif k.begins_with("jr-") and (mode in BOOK_MODES or mode == "shop"):
 			_journal_act(k.substr(3))
 		elif k in BOOK_MODES and mode in BOOK_MODES and k != mode:
@@ -384,11 +395,20 @@ func _journal_act(id: String) -> void:
 		"go-pasture":
 			mode = ""
 			events.append("pasture")
+		"cavemap":
+			mode = "cavemap"
+			book_t = 0.0
+			var pin := JournalSim.MAP_SIZE * 0.5
+			var rm := cur()
+			if rm.has("pin"):
+				pin = Vector2(float(rm["pin"][0]), float(rm["pin"][1]))
+			jr.map_open(pin)
+			events.append("click")
 
 
 ## Sổ đã trượt xong, nhận chạm được.
 func book_ready() -> bool:
-	return (book_open() or mode == "shop") and book_t >= 1.0
+	return (book_open() or mode == "shop" or mode == "cavemap") and book_t >= 1.0
 
 
 func anim_len(id: String) -> float:
@@ -423,7 +443,7 @@ static func frame_in(a: Dictionary, ms: float) -> int:
 func step(dt: float, held: Dictionary) -> void:
 	events.clear()
 	var ms := dt * 1000.0
-	book_t = minf(book_t + dt / BOOK_TIME, 1.0) if (mode in BOOK_MODES or mode == "shop") else 0.0
+	book_t = minf(book_t + dt / BOOK_TIME, 1.0) if (mode in BOOK_MODES or mode == "shop" or mode == "cavemap") else 0.0
 	if mode != "":
 		return
 	now += ms

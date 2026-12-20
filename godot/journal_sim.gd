@@ -65,6 +65,12 @@ var shop := 0
 var shop_ask := false
 var shop_done := ""
 var shop_note := ""
+## Xem bản đồ hang toàn màn hình: độ phóng (1 là vừa khung) và tâm đang xem (theo tọa độ ảnh làng 1280 x 720).
+const MAP_SIZE := Vector2(1280.0, 720.0)
+const ZOOM_MIN := 1.0
+const ZOOM_MAX := 4.0
+var map_zoom := 2.0
+var map_pan := Vector2(640.0, 360.0)
 ## Khóa chữ của dòng nhắc (như "Mở chặng để đọc trang này"), rỗng là không có.
 var notice := ""
 ## Nhiệm vụ vừa nhận thưởng đang hiện bảng thưởng; -1 là không.
@@ -73,6 +79,35 @@ var reward := -1
 
 func _init() -> void:
 	save.persist = false
+
+
+# ---------------------------------------------------------------- bản đồ hang phóng to
+
+## Mở xem bản đồ hang phóng to, đặt giữa chỗ Mèn đang đứng (pin theo tọa độ ảnh làng, rỗng thì giữa ảnh).
+func map_open(pin: Vector2, zoom: float = 2.0) -> void:
+	map_zoom = clampf(zoom, ZOOM_MIN, ZOOM_MAX)
+	map_pan = pin
+	map_clamp()
+
+
+func map_clamp() -> void:
+	var half := MAP_SIZE * 0.5 / map_zoom
+	map_pan = Vector2(clampf(map_pan.x, half.x, MAP_SIZE.x - half.x), clampf(map_pan.y, half.y, MAP_SIZE.y - half.y))
+
+
+## Đổi độ phóng, giữ nguyên điểm `at` (tọa độ ảnh) đứng yên trên màn hình khi có; `at` ngoài ảnh thì phóng quanh tâm.
+func map_zoom_by(factor: float, at: Vector2 = Vector2(-1, -1)) -> void:
+	var z := clampf(map_zoom * factor, ZOOM_MIN, ZOOM_MAX)
+	if at.x >= 0.0:
+		map_pan = at + (map_pan - at) * (map_zoom / z)
+	map_zoom = z
+	map_clamp()
+
+
+## Kéo bản đồ: `d` là độ dời ngón tay tính theo tọa độ ảnh (ảnh đi theo ngón nên tâm đi ngược lại).
+func map_drag(d: Vector2) -> void:
+	map_pan -= d
+	map_clamp()
 
 
 # ---------------------------------------------------------------- nơi đã đến, bộ đếm
@@ -269,6 +304,8 @@ func act(id: String) -> String:
 			return "reward" if claim(mission) else ""
 		where = int(QUESTS[mission]["place"])
 		return "map"
+	if id == "zoom":
+		return "cavemap"
 	if id == "gear" or id == "items" or id == "decor":
 		sub = id
 		detail = {"gear": "hat", "items": "grass", "decor": "noel_tree"}[id]

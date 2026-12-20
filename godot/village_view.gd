@@ -484,6 +484,9 @@ static func _modal(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, 
 	if s.mode == "shop":
 		JournalView.draw_shop(ci, font, s, held, hits)
 		return
+	if s.mode == "cavemap":
+		JournalView.draw_cavemap(ci, font, s, held, hits)
+		return
 	ci.draw_rect(Rect2(0, 0, W, H), Color("141528ad"))
 	Kit.panel(ci, Rect2(270, 144, 740, 432), "reward")
 	_text(ci, font, Lang.t("v_win"), Vector2(640, 212), 42, Color("4a2a0c"))

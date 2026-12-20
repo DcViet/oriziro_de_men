@@ -291,6 +291,7 @@ static func _map(ci: CanvasItem, font: Font, jr: JournalSim, s: VillageSim) -> v
 	txt(ci, f, Lang.t("jr_cave_map"), 449, 233, 42, GREEN, 0, 530)
 	paper(ci, CAVE_MAP.position.x - 12, CAVE_MAP.position.y - 12, CAVE_MAP.size.x + 24, CAVE_MAP.size.y + 24, Color("fffaf0"))
 	ci.draw_texture_rect(VillageView.tex("bg/village.webp"), CAVE_MAP, false)
+	hit("jr-zoom", CAVE_MAP.position.x, CAVE_MAP.position.y, CAVE_MAP.size.x, CAVE_MAP.size.y)
 	var k := CAVE_MAP.size.x / 1280.0
 	var rooms := s.rooms()
 	for id in rooms:
@@ -301,6 +302,8 @@ static func _map(ci: CanvasItem, font: Font, jr: JournalSim, s: VillageSim) -> v
 		var done: bool = s.bag.has(room["item"]) or (id == "cellar" and s.won)
 		_pin(ci, f, CAVE_MAP.position + Vector2(float(pin[0]), float(pin[1])) * k, Lang.t("room_%s" % id), id == s.room, done, "go-" + id)
 	_pin(ci, f, CAVE_MAP.position + PASTURE_PIN * k, Lang.t("h_pasture"), false, false, "go-pasture")
+	Kit.button(ci, Rect2(CAVE_MAP.end.x - 168, CAVE_MAP.end.y - 52, 156, 42), true)
+	txt(ci, f, Lang.t("jr_zoom_in"), CAVE_MAP.end.x - 90, CAVE_MAP.end.y - 31, 20, Kit.label_color(true), 0, 130)
 	note(ci, Lang.t("jr_cave_hint"), 449, 655, 22, INK, 560)
 	head(ci, font, Lang.t("jr_choose"))
 	for n in 5:
@@ -552,3 +555,84 @@ static func _modal_btn(ci: CanvasItem, f: Font, label: String, x: float, y: floa
 	txt(ci, f, label, x + w * 0.5, y + 39, 30, Kit.label_color(active), 0, w * 0.8)
 	if ready:
 		_hits.append({"rect": Rect2(x * K, (y + _lift) * K, w * K, 85 * K), "id": id})
+
+
+# ---------------------------------------------------------------- bản đồ hang phóng to
+
+## Khung xem bản đồ (hệ game 1280 x 720): đúng tỉ lệ 16:9 của ảnh làng.
+const MAP_VIEW := Rect2(20, 20, 1120, 630)
+
+
+## Từ tọa độ ảnh làng sang tọa độ màn hình của khung xem, theo độ phóng và tâm của JournalSim.
+static func map_to_screen(jr: JournalSim, p: Vector2) -> Vector2:
+	var sc := MAP_VIEW.size.x / (JournalSim.MAP_SIZE.x / jr.map_zoom)
+	return MAP_VIEW.get_center() + (p - jr.map_pan) * sc
+
+
+## Số điểm màn hình cho mỗi điểm ảnh (để đổi độ kéo của ngón tay sang độ dời trên ảnh).
+static func map_scale(jr: JournalSim) -> float:
+	return MAP_VIEW.size.x / (JournalSim.MAP_SIZE.x / jr.map_zoom)
+
+
+## Bản đồ hang toàn màn hình: phóng to, thu nhỏ (nút, bánh xe, hai ngón), kéo để di chuyển, chạm chấm phòng để đến thẳng.
+## Vẽ thẳng ở hệ game 1280 x 720 (không qua khung sổ 1600 x 900).
+static func draw_cavemap(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hits: Array) -> void:
+	var jr := s.jr
+	var e := s.book_eased()
+	var ready := s.book_ready()
+	ci.draw_set_transform_matrix(screen)
+	ci.draw_rect(Rect2(0, 0, 1280, 720), Color(0.035, 0.1, 0.07, 0.9 * e))
+	var f := DuelView._font(font)
+	var sc := map_scale(jr)
+	var half := JournalSim.MAP_SIZE * 0.5 / jr.map_zoom
+	var tex := VillageView.tex("bg/village.webp")
+	ci.draw_rect(MAP_VIEW.grow(10.0), Color("fffaf0", e))
+	var kx := float(tex.get_width()) / JournalSim.MAP_SIZE.x
+	ci.draw_texture_rect_region(tex, MAP_VIEW, Rect2((jr.map_pan - half) * kx, half * 2.0 * kx), Color(1, 1, 1, e))
+	# Mọi chạm trong khung xem là kéo/phóng (xử lý ở main); các nút và chấm nằm trên nó.
+	if ready:
+		hits.append({"rect": MAP_VIEW, "id": "mapview"})
+	var rooms := s.rooms()
+	var pins: Array = []
+	for id in rooms:
+		var room: Dictionary = rooms[id]
+		if room.has("pin"):
+			pins.append([Lang.t("room_%s" % id), Vector2(float(room["pin"][0]), float(room["pin"][1])), id == s.room, s.bag.has(room["item"]) or (id == "cellar" and s.won), "go-" + id])
+	pins.append([Lang.t("h_pasture"), PASTURE_PIN, false, false, "go-pasture"])
+	for pn in pins:
+		var c := map_to_screen(jr, pn[1])
+		var label := String(pn[0])
+		var w := maxf(110.0, f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 36.0 + (24.0 if pn[3] else 0.0))
+		var r := Rect2(c.x - w * 0.5, c.y - 22.0, w, 44.0)
+		if not MAP_VIEW.encloses(r):
+			continue
+		Kit.button(ci, r, bool(pn[2]))
+		ci.draw_string(f, Vector2(c.x - w * 0.5 + (40.0 if pn[3] else 18.0), c.y + 8.0), label, HORIZONTAL_ALIGNMENT_LEFT, w - 30.0, 22, Kit.label_color(bool(pn[2])))
+		if pn[3]:
+			pic_game(ci, "actions/confirm", Rect2(r.position.x + 8.0, c.y - 15.0, 30.0, 30.0))
+		if ready:
+			hits.append({"rect": r, "id": String(pn[4])})
+	# Cột nút bên phải.
+	VillageView.kit_button(ci, "close", Vector2(1208, 62), 92.0 * (0.91 if held.get("close", false) else 1.0))
+	if ready:
+		hits.append({"rect": Rect2(1162, 16, 92, 92), "id": "close"})
+	_map_btn(ci, f, "+", Vector2(1208, 190), "mz+", held, hits, ready)
+	_map_btn(ci, f, "−", Vector2(1208, 280), "mz-", held, hits, ready)
+	_map_btn(ci, f, "1×", Vector2(1208, 370), "mz1", held, hits, ready)
+	txt(ci, f, "×%.1f" % jr.map_zoom, 1208, 440, 24, CREAM, 0, 100)
+	txt(ci, f, Lang.t("jr_cave_map"), 580, 683, 26, CREAM, 0, 500)
+	txt(ci, f, Lang.t("jr_map_help"), 580, 708, 18, Color("e8d9a8"), 0, 1000)
+	ci.draw_set_transform_matrix(screen)
+
+
+static func pic_game(ci: CanvasItem, path: String, r: Rect2) -> void:
+	ci.draw_texture_rect(img(path), r, false)
+
+
+static func _map_btn(ci: CanvasItem, f: Font, label: String, c: Vector2, id: String, held: Dictionary, hits: Array, ready: bool) -> void:
+	var d := 76.0 * (0.91 if held.get(id, false) else 1.0)
+	ci.draw_circle(c, d * 0.5, Color("1b2a44"))
+	ci.draw_arc(c, d * 0.5 - 2.5, 0.0, TAU, 40, Color("f0c24a"), 4.0, true)
+	txt(ci, f, label, c.x, c.y - 2.0, 38 if label.length() == 1 else 30, CREAM, 0, 60)
+	if ready:
+		hits.append({"rect": Rect2(c - Vector2(38, 38), Vector2(76, 76)), "id": id})
