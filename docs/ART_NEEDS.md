@@ -76,8 +76,7 @@ Khung lời thoại (`panels/dialogue`) hiện chỉ có chữ. Cần **chân du
 - `market_end`: đường Chợ Lá thông, bóng chim lớn lướt qua phía trên.
 
 ### C4. Biểu tượng ứng dụng và cửa hàng (bắt buộc để đăng CH Play)
-- Icon 512 × 512 (nền không trong suốt).
-- Icon thích ứng Android: lớp trước 432 × 432, lớp nền 432 × 432, lớp đơn sắc 432 × 432 (Dế Mèn nằm trong vòng 288 px giữa).
+- ĐÃ CÓ (bộ MenGio_Logo): icon 512, icon Android (mipmap), icon iOS 1024. Còn thiếu lớp đơn sắc 432 × 432 cho Android 13 (không bắt buộc).
 - Ảnh nổi bật (Feature graphic) 1024 × 500.
 - Ảnh chụp màn hình 4–8 tấm: ngang 1920 × 1080 hoặc 2160 × 1080.
 - iOS (sau): 1024 × 1024 không trong suốt.
