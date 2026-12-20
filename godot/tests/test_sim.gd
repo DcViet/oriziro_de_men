@@ -169,10 +169,10 @@ func _test_village() -> void:
 	vv.press("hand")
 	_check(vv.room == "tea", "hang nhỏ ở Gốc Đa dẫn xuống Phòng trà")
 	# Đi từ Hang của tôi sang phải qua hết các phòng trong hang tới phòng đọc, cuối là vách.
-	var path: Array[String] = ["home"]
+	var path: Array[String] = ["music"]
 	while String(cfg["rooms"][path[-1]]["right"]) != "" and path.size() < 12:
 		path.append(String(cfg["rooms"][path[-1]]["right"]))
-	_check(path == ["home", "music", "workshop", "tea", "bedroom", "study"], "chuỗi phòng trong hang (%s)" % str(path))
+	_check(path == ["music", "workshop", "tea", "bedroom", "study"], "chuỗi phòng trong hang (%s)" % str(path))
 	v.enter("study", 1200.0)
 	_walk(v, 0.5, {"right": true})
 	_check(v.room == "study" and v.x <= 1242.0, "tới vách thì dừng")
@@ -476,13 +476,14 @@ func _test_book() -> void:
 	# Chọn phòng trên bản đồ trong sổ: đi tới phòng và đóng sổ.
 	# Mũi tên chỉ đường ở mép phòng: chạm là sang phòng bên cạnh, đứng đúng chỗ nối tiếp.
 	var ed := _vs()
-	_check(ed.room == "home" and String(ed.cur()["left"]) == "" and String(ed.cur()["right"]) == "music", "Hang của tôi: bên phải là Phòng nhạc, bên trái là vách")
+	_check(ed.room == "home" and String(ed.cur()["left"]) == "" and String(ed.cur()["right"]) == "", "Hang của tôi chỉ có một phòng: hai bên đều là vách")
 	ed.press("edge-left")
 	_check(ed.room == "home", "mép là vách thì chạm mũi tên trái không đi đâu")
 	ed.press("edge-right")
-	_check(ed.room == "music" and absf(ed.x - 70.0) < 0.01 and ed.events.has("room"), "chạm mũi tên phải thì sang Phòng nhạc, đứng ở mép trái")
+	_check(ed.room == "home", "mép là vách thì chạm mũi tên phải không đi đâu")
+	ed.enter("workshop", 70.0)
 	ed.press("edge-left")
-	_check(ed.room == "home" and absf(ed.x - 1210.0) < 0.01, "chạm mũi tên trái thì về Hang của tôi, đứng ở mép phải")
+	_check(ed.room == "music" and absf(ed.x - 1210.0) < 0.01, "chạm mũi tên trái ở Xưởng may thì về Phòng nhạc, đứng ở mép phải")
 	# Bản đồ hang: mọi phòng có chấm đều có trong ảnh làng, và chạm chấm thì đi thẳng tới phòng.
 	var cave := _vs()
 	var pins := 0

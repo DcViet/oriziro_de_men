@@ -35,7 +35,7 @@ const EDGE_EXIT := 70.0
 ## left/right rỗng nghĩa là vách, đi tới đó thì dừng.
 const EXTRA_ROOMS := {
 	"home": {"name": "Hang của tôi", "floor": 494, "pin": [135, 250], "item": "", "label": "", "x": 0,
-		"left": "", "right": "music", "bg": "plain",
+		"left": "", "right": "", "bg": "plain",
 		"spots": [{"id": "exit", "x": 150}]},
 	"tea": {"name": "Quán trà", "floor": 494, "pin": [728, 292], "item": "", "label": "", "x": 0,
 		"left": "workshop", "right": "bedroom", "bg": "plain",
@@ -61,7 +61,7 @@ const EXTRA_ROOMS := {
 }
 ## Đổi lối đi của bốn phòng gốc: đồi cỏ nằm ngoài hang, chỉ vào hang qua cửa hang.
 const LINKS := {
-	"music": {"left": "home"},
+	"music": {"left": ""},
 	"workshop": {"right": "tea"},
 	# Đồi cỏ chật chỗ (năm chỗ bấm), nên giọt sương nhặt dời sang Quán trà.
 	# Đi hết mép phải Đồi cỏ là sang Cánh đồng (khóa tới khi thắng Dế đồng); biển Bãi Cỏ Sương dời vào giữa để chỗ vừa về từ Cánh đồng không chạm sẵn biển.
