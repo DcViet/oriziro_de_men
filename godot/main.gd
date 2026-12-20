@@ -508,7 +508,8 @@ func _road_events() -> void:
 			"onward":
 				sfx.play("click")
 				_touches.clear()
-				_tell("market_end", _open_chase)
+				# Đã dẹp nhện (hoặc vừa thắng dốc) thì cụ Kiến cảm ơn; đi thẳng qua chợ thì chỉ có tiếng báo động.
+				_tell("market_end" if (road.mode == "won" or road.passed) else "market_flee", _open_chase)
 			"leave":
 				_back_to_field()
 	road.events.clear()
@@ -1264,6 +1265,9 @@ func _road_key(code: Key) -> void:
 	var confirm := code == KEY_ENTER or code == KEY_SPACE
 	var num := int(code) - int(KEY_1)
 	match road.mode:
+		"market":
+			if confirm or code == KEY_E:
+				k = "enter" if road.asked else "talk"
 		"trap", "free":
 			if confirm or code == KEY_E or code == KEY_J:
 				k = "use"

@@ -1375,7 +1375,7 @@ func _road_go(r: RoadSim, to: Vector2, near: float = 40.0, limit: int = 600) -> 
 func _road_to_talk(r: RoadSim) -> void:
 	r.open()
 	r.asked = true
-	_road_go(r, Vector2(1400, RoadSim.MARKET_Y))
+	r.press("enter")
 	_road_go(r, RoadSim.WEB_AT)
 	for i in [1, 2, 0]:
 		_road_go(r, RoadSim.KNOTS[i], 30.0)
@@ -1462,17 +1462,27 @@ func _test_road() -> void:
 	_check(Geometry2D.triangulate_polygon(PackedVector2Array(RoadSim.SLOPE_FLOOR)).size() > 0, "đa giác mặt đường dốc hợp lệ")
 	w.open()
 	_check(w.mode == "market" and not w.walking and not w.asked, "mở màn thì đứng chờ người chơi, chưa nhận việc")
-	# Chị Phấn chặn cuối chợ: tới gần thì kể chuyện nhận việc, xong mới đi tiếp được.
-	_road_go(w, Vector2(1400, RoadSim.MARKET_Y))
-	_check(w.mode == "ask" and w.pos.x < RoadSim.MARKET_EXIT and w.events.has("ask") or w.mode == "ask", "tới gần chị Phấn thì dừng nhận việc (%s, x %.0f)" % [w.mode, w.pos.x])
+	# Chị Phấn đứng cuối chợ: xa thì chạm không nói chuyện được, tới gần chạm vào chị thì nhận việc (không tự bắt buộc).
+	w.press("talk")
+	_check(w.mode == "market" and not w.asked and w.msg == "road_near_lady", "đứng xa chị Phấn thì chưa nói chuyện được")
+	_road_go(w, Vector2(RoadSim.ASK_AT + 10.0, RoadSim.MARKET_Y), 2.0)
+	_check(w.mode == "market" and not w.events.has("ask"), "đi tới gần chị Phấn cũng không tự bị chặn")
+	w.press("enter")
+	_check(w.mode == "market", "chưa nhận việc thì chưa có cổng dốc nhện")
+	w.press("talk")
+	_check(w.mode == "ask" and w.events.has("ask"), "tới gần chạm vào chị Phấn thì kể chuyện nhận việc")
 	var ax := w.pos.x
 	for i in 30:
 		w.step(0.02, {"dir": Vector2.RIGHT})
 	_check(w.mode == "ask" and w.pos.x == ax, "đang nhận việc thì không đi")
 	w.accept()
 	_check(w.mode == "market" and w.asked, "nhận việc xong thì đi tiếp được")
-	_road_go(w, Vector2(1400, RoadSim.MARKET_Y))
-	_check(w.mode == "road" and w.pos == RoadSim.SLOPE_START, "đi hết chợ thì tới dốc")
+	w.press("enter")
+	_check(w.mode == "road" and w.pos == RoadSim.SLOPE_START and w.events.has("scene"), "chạm cổng Dốc nhện của chị Phấn thì vào dốc")
+	var nf := RoadSim.new()
+	nf.open()
+	_road_go(nf, Vector2(1400, RoadSim.MARKET_Y))
+	_check(nf.mode == "exit" and nf.events.has("onward") and not nf.asked, "không giúp chị Phấn, đi hết chợ thì sang thẳng đoạn đuổi bắt (dốc nhện không bắt buộc)")
 	_road_go(w, RoadSim.WEB_AT)
 	_check(w.mode == "trap" and w.knots.size() == 3, "tới gần mạng tơ thì thấy bẫy")
 	w.press("knot2")
@@ -1646,17 +1656,13 @@ func _test_chase() -> void:
 	# Cửa vào từ Chợ Lá.
 	var r := RoadSim.new()
 	r.open()
-	r.press("onward")
-	_check(not r.events.has("onward"), "chưa mở đường thì chưa sang đoạn đuổi bắt")
-	r.passed = true
-	r.open()
-	r.press("onward")
-	_check(not r.events.has("onward"), "đã mở đường mà chưa gặp chị Phấn thì cũng chưa sang thẳng được")
 	r.press("enter")
 	_check(r.mode == "market", "chưa gặp chị Phấn thì chưa có lối vào dốc nhện")
-	r.asked = true
 	r.press("onward")
-	_check(r.events.has("onward"), "đã mở đường và gặp chị Phấn thì sang thẳng được")
+	_check(r.events.has("onward") and r.mode == "exit", "từ chợ sang thẳng đoạn đuổi bắt, không cần qua dốc nhện")
+	r.passed = true
+	r.open()
+	r.asked = true
 	r.press("enter")
 	_check(r.mode == "road" and r.pos == RoadSim.SLOPE_START and r.events.has("scene"), "gặp chị Phấn xong chạm biển Dốc nhện thì vào dốc")
 	var hm := HomeSim.new()

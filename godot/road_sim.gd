@@ -27,8 +27,8 @@ const MARKET_MIN := -70.0
 const MARKET_ENTER := 70.0
 const MARKET_EXIT := 1236.0
 const MARKET_START := Vector2(134, MARKET_Y)
-## Chị Phấn đứng cuối chợ; Dế Mèn tới cách chị chừng này thì nhận việc. Chưa nói chuyện với chị thì không có lối lên
-## dốc nhện, cũng không sang được đoạn đuổi bắt.
+## Chị Phấn đứng cuối chợ; Dế Mèn tới gần (quá mốc này) rồi chạm vào chị mới nói chuyện được. Giúp chị thì chị mở cổng vào
+## dốc nhện; không giúp thì cứ đi tiếp hết chợ, sang thẳng đoạn đuổi bắt (dốc nhện không bắt buộc).
 const ASK_AT := 1030.0
 const SLOPE_START := Vector2(320, 515)
 ## Dốc nghiêng: chiều dọc đi chậm hơn ngang chừng này (tốc độ gốc ở Stage.walk_speed).
@@ -46,7 +46,7 @@ const SAFE_SPOTS: Array[Vector2] = [Vector2(175, 405), Vector2(245, 380), Vector
 ## Người nói của từng trang thoại.
 const SPEAKERS := ["boss", "hero", "ant", "spider", "hero", "boss", "lady", "bee"]
 
-## "market", "ask" (đang nhận việc từ chị Phấn), "road", "trap", "rush", "talk", "live", "pause", "free", "cross", "won", "lost".
+## "market", "exit" (ra khỏi chợ sang đuổi bắt), "ask" (đang nhận việc từ chị Phấn), "road", "trap", "rush", "talk", "live", "pause", "free", "cross", "won", "lost".
 var mode := "market"
 ## Đã nhận việc ở chợ: chưa nhận thì chị Phấn chặn đường, tới gần là kể chuyện rồi mới cho lên dốc.
 var asked := false
@@ -262,9 +262,21 @@ func press(k: String) -> void:
 				open()
 				events.append("click")
 		"onward":
-			# Sang đoạn đuổi bắt: sau khi thắng, hoặc từ chợ nếu đã mở đường trước đó.
-			if mode == "won" or (mode == "market" and passed and asked):
+			# Sang đoạn đuổi bắt: sau khi thắng dốc nhện, hoặc từ chợ bất cứ lúc nào (dốc nhện không bắt buộc).
+			if mode == "won" or mode == "market":
+				if mode == "market":
+					mode = "exit"
+					walking = false
 				events.append("onward")
+		"talk":
+			# Chạm vào chị Phấn (hay bấm E): phải tới gần mới nói chuyện được.
+			if mode == "market" and not asked:
+				if pos.x >= ASK_AT:
+					mode = "ask"
+					walking = false
+					events.append("ask")
+				else:
+					_tell("road_near_lady", 1.6)
 		"leave":
 			events.append("leave")
 		"enter":
@@ -373,15 +385,9 @@ func _stroll(dt: float, dir: Vector2) -> void:
 			if walking and dir.x < 0.0 and pos.x <= MARKET_MIN + 0.5:
 				events.append("back")
 				return
-			if not asked and pos.x >= ASK_AT:
-				mode = "ask"
-				walking = false
-				events.append("ask")
-				return
+			# Đi hết mép phải chợ: sang thẳng đoạn đuổi bắt.
 			if pos.x >= MARKET_EXIT:
-				mode = "road"
-				pos = SLOPE_START
-				events.append("scene")
+				press("onward")
 		"road":
 			if distance(WEB_AT) < WEB_SIGHT:
 				mode = "trap"

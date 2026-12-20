@@ -7,6 +7,7 @@ extends RefCounted
 const SCENES := {
 	"market_start": {"bg": "field.webp", "lines": [["road_n_hero", "st_i1"], ["road_n_lady", "st_i2"], ["road_n_hero", "st_i3"]]},
 	"market_end": {"bg": "field.webp", "lines": [["road_n_ant", "st_m1"], ["road_n_lady", "st_m2"], ["road_n_hero", "st_m3"]]},
+	"market_flee": {"bg": "field.webp", "lines": [["road_n_hero", "st_f1"], ["road_n_lady", "st_f2"]]},
 	"siege_call": {"bg": "hill.webp", "lines": [["", "st_s1"], ["duel_n0", "st_s2"], ["duel_n0", "st_s3"], ["road_n_hero", "st_s4"]]},
 	"pasture_lead": {"bg": "hill.webp", "lines": [["duel_n0", "st_p1"], ["duel_n0", "st_p2"]]},
 	"siege_won": {"bg": "hill.webp", "lines": [["road_n_hero", "st_w1"], ["duel_n1", "st_w2"], ["", "st_w3"]]},

@@ -7,7 +7,7 @@ const STILL := 0.25
 
 var main: Node
 var out_dir := "."
-var names := ["banyan", "market", "walk", "road", "trap", "rush", "talk", "choice", "battle", "skill", "boss", "pause", "free", "freed", "cross", "won", "lost"]
+var names := ["banyan", "market", "walk", "gate", "road", "trap", "rush", "talk", "choice", "battle", "skill", "boss", "pause", "free", "freed", "cross", "won", "lost"]
 var at := -1
 var t := 0.0
 
@@ -48,8 +48,10 @@ func _set_up(n: String) -> void:
 			r.open()
 			main.screen = main.Scr.ROAD
 		"walk":
+			_walk(Vector2(1060, RoadSim.MARKET_Y))
+		"gate":
 			r.asked = true
-			_walk(Vector2(720, RoadSim.MARKET_Y))
+			_walk(Vector2(1060, RoadSim.MARKET_Y))
 		"road":
 			r.asked = true
 			_walk(Vector2(1400, RoadSim.MARKET_Y))

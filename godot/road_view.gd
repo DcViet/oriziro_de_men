@@ -102,13 +102,22 @@ static func _market(ci: CanvasItem, font: Font, r: RoadSim, held: Dictionary, hi
 	# Mép trái chợ dẫn về Cánh đồng.
 	var probe := Kit.sign(ci, VillageView.PEN, "left", Lang.t("room_field"), Vector2(-9999, -9999), 56.0, false, 26)
 	Kit.sign(ci, VillageView.PEN, "left", Lang.t("room_field"), Vector2(6.0 + probe.size.x * 0.5, 290.0), 56.0, false, 26)
+	# Mép phải chợ dẫn thẳng sang đoạn đuổi bắt (đường về Gốc Đa), không bắt buộc phải qua dốc nhện.
+	var nudge := 5.0 * (0.5 + 0.5 * sin(r.elapsed * 4.5))
+	var probe_r := Kit.sign(ci, VillageView.PEN, "right", Lang.t("room_banyan"), Vector2(-9999, -9999), 56.0, false, 26)
+	var sr := Kit.sign(ci, VillageView.PEN, "right", Lang.t("room_banyan"), Vector2(W - 6.0 + nudge - probe_r.size.x * 0.5, 290.0), 56.0, false, 26)
+	hits.append({"id": "onward", "rect": sr.grow_individual(4, 8, 4, 8)})
 	if r.asked:
-		# Lối vào dốc nhện hiện ra sau khi chị Phấn nhờ: biển mũi tên ở mép phải, chạm hay đi tới đều vào.
-		var nudge := 5.0 * (0.5 + 0.5 * sin(r.elapsed * 4.5))
-		var probe_r := Kit.sign(ci, VillageView.PEN, "right", Lang.t("road_slope"), Vector2(-9999, -9999), 56.0, false, 26)
-		var sr := Kit.sign(ci, VillageView.PEN, "right", Lang.t("road_slope"), Vector2(W - 6.0 + nudge - probe_r.size.x * 0.5, 290.0), 56.0, false, 26)
-		hits.append({"id": "enter", "rect": sr.grow_individual(4, 8, 4, 8)})
+		# Chị Phấn đã nhờ thì mở cổng dốc nhện, đặt ngay trên đầu chị: chạm là vào.
+		var gate := Kit.sign(ci, VillageView.PEN, "wood", Lang.t("road_slope"), Vector2(1000.0, 290.0 + nudge * 0.4), 56.0, false, 26)
+		hits.append({"id": "enter", "rect": gate.grow_individual(4, 8, 4, 8)})
 	else:
+		# Chạm vào chị Phấn để trò chuyện.
+		hits.append({"id": "talk", "rect": Rect2(1075, 360, 180, 165)})
+		if r.pos.x >= RoadSim.ASK_AT and r.msg_until <= r.t:
+			DuelView._rect(ci, 640, 600, 420, 42)
+			DuelView._text(ci, font, Lang.t("road_talk_hint"), 640, 600, 19)
+	if not r.asked:
 		# Chị Phấn đang chờ nhờ việc: dấu chấm than nhấp nhô trên đầu chị.
 		var bob := 6.0 * sin(r.elapsed * 4.5)
 		DuelView._ellipse(ci, 1165, 345 + bob, 22, 22, Color("ffda46"), Color("5a3a12"), 3.0)
@@ -117,8 +126,6 @@ static func _market(ci: CanvasItem, font: Font, r: RoadSim, held: Dictionary, hi
 	DuelView._rect(ci, 640, 53, 440, 49, 21)
 	DuelView._text(ci, font, Lang.t("road_task"), 640, 53, 19)
 	_back(ci, font, hits)
-	if r.passed and r.asked:
-		DuelView._btn(ci, font, hits, "onward", Lang.t("chase_skip_to"), 1140, 124, 220, true)
 	_walk_controls(ci, font, r, held, hits)
 
 

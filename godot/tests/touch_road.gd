@@ -142,15 +142,24 @@ func _process(delta: float) -> bool:
 			_ok(r.pos.x < mark.x and r.pos.y == RoadSim.MARKET_Y, "giữ mũi tên trái thì đi lùi (%s)" % str(r.pos))
 			_drag(0, _at("right", main._rhits))
 		5:
-			# Tới chị Phấn thì kể chuyện nhận việc (cảnh thoại tự chạm cho qua), rồi giữ mũi tên phải đi tiếp.
-			if r.mode == "market" and r.asked and not _has_role("right"):
-				_touch(0, _at("right", main._rhits), true)
-			if not _until(r.mode == "road", 15.0, "đi qua chợ"):
+			# Đi tới gần chị Phấn (không tự bị chặn), chạm vào chị để nhận việc, rồi chạm cổng Dốc nhện.
+			if r.mode == "market" and not r.asked and r.pos.x >= RoadSim.ASK_AT + 5.0:
+				_touch(0, Vector2.ZERO, false)
+				_tap("talk")
+			elif r.mode == "market" and r.asked:
+				_tap("enter")
+			if not _until(r.mode == "road", 25.0, "qua chợ rồi vào dốc nhện bằng cổng của chị Phấn"):
 				return false
 			_ok(r.asked, "đã nhận việc ở chợ trước khi lên dốc")
 			_ok(not _has_role("right"), "hết chợ thì nhả mũi tên")
-			_grab()
 		6:
+			var has_joy := false
+			for h in main._rhits:
+				has_joy = has_joy or String(h["id"]) == "joy"
+			if not has_joy:
+				return false
+			if not _has_role("joy"):
+				_grab()
 			_steer(RoadSim.WEB_AT, 5.0)
 			if not _until(r.mode == "trap", 6.0, "tới bẫy"):
 				return false
