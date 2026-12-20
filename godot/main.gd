@@ -464,9 +464,12 @@ func _road_events() -> void:
 			"won":
 				_road_won()
 			"back":
+				# Đi hết mép trái chợ: sang thẳng Cánh đồng, đứng đúng chỗ nối tiếp, không tối màn.
 				sfx.play("click")
-				_touches.clear()
-				_back_to_field()
+				village.enter("field", 1280.0 + RoadSim.MARKET_MIN)
+				village.dir = "left"
+				_rhits.clear()
+				screen = Scr.VILLAGE
 			"ask":
 				# Tới chỗ chị Phấn: nhận nhiệm vụ rồi chị mở lối lên dốc.
 				sfx.play("click")
@@ -861,13 +864,15 @@ func _update_village(delta: float) -> void:
 
 
 ## Vào Chợ Lá (từ biển ở Cánh đồng).
-func _open_road() -> void:
+func _open_road(from_x: float = RoadSim.MARKET_START.x, keep_touch: bool = false) -> void:
 	village.mode = ""
 	road.level = village.home.level()
 	road.passed = save.road_open
-	road.open()
+	road.open(from_x)
 	village.jr.visit("road")
-	_touches.clear()
+	# Qua mép liền mạch thì ngón đang giữ mũi tên vẫn tính, Dế Mèn cứ thế đi tiếp.
+	if not keep_touch:
+		_touches.clear()
 	_rhits.clear()
 	screen = Scr.ROAD
 
@@ -902,8 +907,9 @@ func _village_events() -> void:
 				_touches.clear()
 				screen = Scr.DUEL
 			"road":
+				# Qua mép phải Cánh đồng: sang thẳng Chợ Lá, không tối màn, như từ Đồi cỏ sang Cánh đồng.
 				sfx.play("click")
-				_transition(_open_road)
+				_open_road(RoadSim.MARKET_ENTER, true)
 	# Lưu tiến độ khi có thay đổi (túi đồ, rương, kho cỏ, sương, XP).
 	var hm := village.home
 	if hm.grass != save.grass or hm.dew != save.dew or hm.xp != save.xp or hm.pantry != save.pantry:

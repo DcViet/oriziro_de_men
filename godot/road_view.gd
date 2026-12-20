@@ -103,12 +103,21 @@ static func _market(ci: CanvasItem, font: Font, r: RoadSim, held: Dictionary, hi
 	var probe := Kit.sign(ci, VillageView.PEN, "left", Lang.t("room_field"), Vector2(-9999, -9999), 56.0, false, 26)
 	Kit.sign(ci, VillageView.PEN, "left", Lang.t("room_field"), Vector2(6.0 + probe.size.x * 0.5, 290.0), 56.0, false, 26)
 	if r.asked:
-		_exit_sign(ci, font, r, "road_exit_market", Vector2(1140, 610))
+		# Lối vào dốc nhện hiện ra sau khi chị Phấn nhờ: biển mũi tên ở mép phải, chạm hay đi tới đều vào.
+		var nudge := 5.0 * (0.5 + 0.5 * sin(r.elapsed * 4.5))
+		var probe_r := Kit.sign(ci, VillageView.PEN, "right", Lang.t("road_slope"), Vector2(-9999, -9999), 56.0, false, 26)
+		var sr := Kit.sign(ci, VillageView.PEN, "right", Lang.t("road_slope"), Vector2(W - 6.0 + nudge - probe_r.size.x * 0.5, 290.0), 56.0, false, 26)
+		hits.append({"id": "enter", "rect": sr.grow_individual(4, 8, 4, 8)})
+	else:
+		# Chị Phấn đang chờ nhờ việc: dấu chấm than nhấp nhô trên đầu chị.
+		var bob := 6.0 * sin(r.elapsed * 4.5)
+		DuelView._ellipse(ci, 1165, 345 + bob, 22, 22, Color("ffda46"), Color("5a3a12"), 3.0)
+		DuelView._text(ci, font, "!", 1165, 345 + bob, 28, Color("4a2a08"))
 	_heading(ci, font, Lang.t("road_h1"))
 	DuelView._rect(ci, 640, 53, 440, 49, 21)
 	DuelView._text(ci, font, Lang.t("road_task"), 640, 53, 19)
 	_back(ci, font, hits)
-	if r.passed:
+	if r.passed and r.asked:
 		DuelView._btn(ci, font, hits, "onward", Lang.t("chase_skip_to"), 1140, 124, 220, true)
 	_walk_controls(ci, font, r, held, hits)
 

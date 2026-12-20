@@ -149,6 +149,7 @@ const TEXT := {
 	"road_h2": ["02    Dốc Dương Xỉ", "02    Fern Slope"],
 	"road_task": ["Nhiệm vụ   ·   Mở đường cho khách đi chợ", "Task   ·   Clear the road for the market folk"],
 	"road_exit_market": ["Ra khỏi chợ", "Leave the market"],
+	"road_slope": ["Dốc nhện", "Spider slope"],
 	"road_exit_slope": ["Lên đường", "Set off"],
 	"road_use_knot": ["Bàn tay  ·  Tháo nút tơ", "Hand  ·  Undo the knot"],
 	"road_use_report": ["Bàn tay  ·  Báo tin cho đoàn khách", "Hand  ·  Tell the market folk"],

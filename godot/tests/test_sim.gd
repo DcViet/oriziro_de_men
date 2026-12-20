@@ -1585,7 +1585,14 @@ func _test_chase() -> void:
 	r.passed = true
 	r.open()
 	r.press("onward")
-	_check(r.events.has("onward"), "đã mở đường thì sang thẳng được")
+	_check(not r.events.has("onward"), "đã mở đường mà chưa gặp chị Phấn thì cũng chưa sang thẳng được")
+	r.press("enter")
+	_check(r.mode == "market", "chưa gặp chị Phấn thì chưa có lối vào dốc nhện")
+	r.asked = true
+	r.press("onward")
+	_check(r.events.has("onward"), "đã mở đường và gặp chị Phấn thì sang thẳng được")
+	r.press("enter")
+	_check(r.mode == "road" and r.pos == RoadSim.SLOPE_START and r.events.has("scene"), "gặp chị Phấn xong chạm biển Dốc nhện thì vào dốc")
 	var hm := HomeSim.new()
 	hm.reward_chase()
 	_check(hm.xp == 40, "thoát Lão Chả lần đầu được 40 XP")

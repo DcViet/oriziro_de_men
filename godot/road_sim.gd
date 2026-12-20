@@ -21,10 +21,14 @@ const RUSH_TIME := 0.91
 const SLOPE_FLOOR: Array[Vector2] = [Vector2(80, 345), Vector2(300, 190), Vector2(520, 135), Vector2(700, 120), Vector2(850, 165), Vector2(985, 205), Vector2(1095, 128), Vector2(1200, 70), Vector2(1245, 92), Vector2(1145, 165), Vector2(1092, 235), Vector2(1225, 330), Vector2(1060, 438), Vector2(900, 530), Vector2(750, 610), Vector2(640, 640), Vector2(500, 585), Vector2(380, 522), Vector2(280, 545), Vector2(120, 628), Vector2(25, 692), Vector2(0, 665), Vector2(95, 598), Vector2(255, 498), Vector2(200, 455), Vector2(95, 388)]
 ## Chợ là con đường thẳng: chân luôn ở MARKET_Y, đi từ MARKET_MIN tới hết mép phải.
 const MARKET_Y := 519.0
-const MARKET_MIN := 30.0
+## Đi quá mép trái chừng này thì sang Cánh đồng (liền mạch như qua mép giữa hai phòng ở làng).
+const MARKET_MIN := -70.0
+## Từ Cánh đồng sang: vào chợ ở mép trái, đúng chỗ nối tiếp (1350 - 1280).
+const MARKET_ENTER := 70.0
 const MARKET_EXIT := 1236.0
 const MARKET_START := Vector2(134, MARKET_Y)
-## Chị Phấn đứng cuối chợ; Dế Mèn tới cách chị chừng này thì nhận việc.
+## Chị Phấn đứng cuối chợ; Dế Mèn tới cách chị chừng này thì nhận việc. Chưa nói chuyện với chị thì không có lối lên
+## dốc nhện, cũng không sang được đoạn đuổi bắt.
 const ASK_AT := 1030.0
 const SLOPE_START := Vector2(320, 515)
 ## Dốc nghiêng: chiều dọc đi chậm hơn ngang chừng này (tốc độ gốc ở Stage.walk_speed).
@@ -94,9 +98,8 @@ static func hp_of(lv: int) -> int:
 	return maxi(130, 70 + 10 * lv)
 
 
-func open() -> void:
+func open(from_x: float = MARKET_START.x) -> void:
 	mode = "market"
-	asked = passed
 	timer = 0.0
 	knots = [0, 1, 2]
 	page = 0
@@ -104,7 +107,7 @@ func open() -> void:
 	wave = 1
 	t = 0.0
 	first_win = false
-	pos = MARKET_START
+	pos = Vector2(from_x, MARKET_Y)
 	walking = false
 	face_left = false
 	followers = WAIT_SPOTS.duplicate()
@@ -260,10 +263,17 @@ func press(k: String) -> void:
 				events.append("click")
 		"onward":
 			# Sang đoạn đuổi bắt: sau khi thắng, hoặc từ chợ nếu đã mở đường trước đó.
-			if mode == "won" or (mode == "market" and passed):
+			if mode == "won" or (mode == "market" and passed and asked):
 				events.append("onward")
 		"leave":
 			events.append("leave")
+		"enter":
+			# Chạm biển Dốc nhện (chỉ có sau khi chị Phấn nhờ): sang dốc.
+			if mode == "market" and asked:
+				mode = "road"
+				pos = SLOPE_START
+				walking = false
+				events.append("scene")
 		"s0", "s1", "s2":
 			cast(int(k[1]))
 		"punch":
