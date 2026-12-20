@@ -396,17 +396,22 @@ static func _spots(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 			_tag(ci, font, Lang.t("h_upgrade_max") if uc.is_empty() else Lang.tf("h_upgrade", [JournalSim.cost_text(uc)]), tag_up)
 		elif DOOR_TAGS.has(id):
 			# Cửa và biển chỉ đường có chữ để người chơi thấy lối đi.
-			# Chỉ biển ra Chợ Lá nhún lên xuống để gọi chú ý; biển cắm đất và biển vào hang đứng yên.
-			var tag_at := Vector2(clampf(sx, 90.0, W - 110.0), fl - 150.0 + (BOB * sin(s.now / BOB_T) if id == "road" else 0.0))
+			# Mọi biển đứng yên: biển cắm đất cắm chân cột xuống mặt đường, biển vào hang treo cạnh cửa.
+			var tag_at := Vector2(clampf(sx, 90.0, W - 150.0), fl - 150.0)
 			var gate_of := {"pasture": "pasture", "road": "road", "surface": "banyan"}
 			var shut: bool = gate_of.has(id) and not s.gate_open(String(gate_of[id]))
 			# Cửa hang có biển "mũi tên xuống"; lối ra ngoài, Bãi Cỏ Sương, Chợ Lá là biển cắm đất (bản khóa có ổ khóa).
 			if id in ["exit", "cave", "hole", "out", "den"]:
 				Kit.sign(ci, PEN, "entrance", Lang.t(DOOR_TAGS[id]), tag_at, 76.0, false, 26)
 			else:
-				Kit.sign(ci, PEN, "post", Lang.t(DOOR_TAGS[id]), tag_at, 104.0, shut, 26)
+				# Cắm chân cột xuống đường, có bóng dưới chân; cột dài hơn để biển vẫn ở độ cao cũ.
+				var post_h := 122.0
+				var foot := fl - 4.0
+				DuelView._ellipse(ci, tag_at.x, foot, 30, 7, Color(0.2, 0.12, 0.04, 0.3))
+				tag_at = Vector2(tag_at.x, foot - post_h * 0.5)
+				Kit.sign(ci, PEN, "post", Lang.t(DOOR_TAGS[id]), tag_at, post_h, shut, 26)
 			if id == "road" and s.road_open:
-				ico(ci, "medal", tag_at + Vector2(0, -66.0), 44.0)
+				ico(ci, "medal", tag_at + Vector2(0, -92.0), 44.0)
 		else:
 			_mark(ci, font, s, sx, fl - 150.0)
 
