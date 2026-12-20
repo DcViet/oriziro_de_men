@@ -134,6 +134,7 @@ func _process(delta: float) -> bool:
 			v.road_open = true
 			v.enter("banyan", 1225.0)
 			main.road.passed = true
+			main.road.asked = true
 			main.road.open()
 			main.screen = main.Scr.ROAD
 		1:
