@@ -108,6 +108,8 @@ var home := HomeSim.new()
 var badges: Array[bool] = []
 ## Đã mở đường về Chợ Lá (để gắn huy chương ở biển chỉ đường).
 var road_open := false
+## Đã giữ được Gốc Đa: cả đội tụ về đấu trường Gốc Đa (main gán mỗi khung hình từ file lưu).
+var siege_done := false
 ## Đối thủ đã thắng (để gắn huy chương) và đối thủ vừa bị thách đấu.
 var beaten: Array[bool] = [false, false, false, false]
 var rival := 0

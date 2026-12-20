@@ -219,18 +219,16 @@ static func _overlay_body(ci: CanvasItem, font: Font, s: SiegeSim, hits: Array, 
 			if s.first_win:
 				DuelView._text(ci, font, Lang.t("td_xp"), 640, 486, 19, DuelView.MINT)
 		if win:
-			DuelView._btn(ci, font, hits, "leave", Lang.t("road_back"), 392, 545, 220)
-			DuelView._btn(ci, font, hits, "again", Lang.t("td_again"), 640, 545, 220)
-			DuelView._btn(ci, font, hits, "ending", Lang.t("td_next"), 888, 545, 220, true)
+			# Gốc Đa là chốn riêng, không có nút "về đấu trường" giữa trận: thắng thì xem kết cuộc rồi mới về, thua thì đánh lại.
+			DuelView._btn(ci, font, hits, "again", Lang.t("td_again"), 500, 545, 240)
+			DuelView._btn(ci, font, hits, "ending", Lang.t("td_next"), 780, 545, 240, true)
 			return
-		DuelView._btn(ci, font, hits, "leave", Lang.t("road_back"), 500, 545, 240)
-		DuelView._btn(ci, font, hits, "again", Lang.t("td_again"), 780, 545, 240, true)
+		DuelView._btn(ci, font, hits, "again", Lang.t("td_again"), 640, 545, 260, true)
 		return
 	for i in 6:
 		DuelView._text(ci, font, Lang.t("td_h%d" % (i + 1)), 640, 235 + i * 43, 20, DuelView.GOLD if i == 3 else DuelView.IVORY)
 	if help:
 		DuelView._btn(ci, font, hits, "resume", Lang.t("duel_resume"), 640, 541, 260, true)
 		return
-	DuelView._btn(ci, font, hits, "leave", Lang.t("road_back"), 392, 541, 220)
-	DuelView._btn(ci, font, hits, "again", Lang.t("td_again"), 640, 541, 220)
-	DuelView._btn(ci, font, hits, "resume", Lang.t("duel_resume"), 888, 541, 220, true)
+	DuelView._btn(ci, font, hits, "again", Lang.t("td_again"), 500, 541, 240)
+	DuelView._btn(ci, font, hits, "resume", Lang.t("duel_resume"), 780, 541, 240, true)

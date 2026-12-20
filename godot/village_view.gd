@@ -352,9 +352,33 @@ const TINTS := {
 const RIVAL_D := 300.0
 
 
+## Giữ được Gốc Đa: bạn bè tụ về đấu trường, đứng hàng sau, nhún nhẹ mừng chiến thắng.
+static func _gathering(ci: CanvasItem, s: VillageSim) -> void:
+	var fl: float = s.cur()["floor"]
+	var y := fl - 70.0
+	var crowd := [["moth", 300.0, 150.0, -1.0], ["bee", 392.0, 158.0, 1.0], ["ant", 486.0, 152.0, 1.0], ["lady", 790.0, 152.0, -1.0]]
+	for i in crowd.size():
+		var g: Array = crowd[i]
+		var a := RoadView.tex("%s.png" % g[0])
+		var h: float = g[2]
+		var w := h * a.get_width() / float(a.get_height())
+		var at := Vector2(float(g[1]), y + 3.0 * sin(i * 1.7 + s.now / 260.0))
+		DuelView._ellipse(ci, at.x, y, 34, 8, Color("31182345"))
+		DuelView._set_local(ci, Transform2D(0.0, Vector2(float(g[3]), 1.0), 0.0, at))
+		ci.draw_texture_rect(a, Rect2(-w * 0.5, -h, w, h), false)
+		DuelView._set_local(ci, Transform2D.IDENTITY)
+	# Dế đồng đứng cuối hàng, nhỏ lại theo hàng sau.
+	var d := RIVAL_D * 0.64
+	var f := 1 if sin(s.now / 300.0) > 0.4 else 0
+	DuelView._ellipse(ci, 1100.0, y, 40, 8, Color("31182345"))
+	ci.draw_texture_rect_region(tex_duel("anim0.webp"), Rect2(1100.0 - d * 0.5, y - d * 438.0 / 480.0, d, d), Rect2(480.0 * f, 0, 480, 480))
+
+
 static func _decor(ci: CanvasItem, s: VillageSim) -> void:
 	var fl: float = s.cur()["floor"]
 	var base := fl - 16.0
+	if s.room == "banyan" and s.siege_done:
+		_gathering(ci, s)
 	if s.room == "bedroom":
 		# Chưa có giường: tạm trải một chiếc lá lớn làm chỗ nằm.
 		ico(ci, "leaf", Vector2(560, base - 40.0), 320.0)

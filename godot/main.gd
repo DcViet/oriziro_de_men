@@ -535,6 +535,8 @@ func _back_to_banyan() -> void:
 		_touches.clear()
 		village.enter("banyan", 1045.0)
 		village.dir = "left"
+		if save.siege_won:
+			village.tell("v_cheer")
 		screen = Scr.VILLAGE)
 
 
@@ -589,10 +591,13 @@ func _chase_events() -> void:
 			"won":
 				_chase_won()
 			"arrive":
+				# Tới chỗ Dế đồng: cậu báo tin, xong thì lối vào Gốc Đa hiện ra (không tự vào).
 				sfx.play("dew")
 				_touches.clear()
+				if not chase.news:
+					_tell("siege_call", _siege_news)
 			"siege":
-				_tell("siege_call", _open_siege)
+				_open_siege()
 			"ending":
 				_open_ending()
 			"leave":
@@ -613,6 +618,14 @@ func _chase_won() -> void:
 		save.xp = hm.xp
 		save.pantry = hm.pantry
 		save.save()
+
+
+## Dế đồng báo tin xong: về lại cánh đồng, lối vào Gốc Đa đã hiện.
+func _siege_news() -> void:
+	chase.news = true
+	_touches.clear()
+	_chits.clear()
+	screen = Scr.CHASE
 
 
 ## Vào trận cuối. Cây được tặng theo hành trình: thông Chợ Lá được Gai dẻ và Hoa sương, qua đoạn
@@ -786,8 +799,6 @@ func _siege_key(code: Key) -> void:
 			k = "resume"
 	elif confirm:
 		k = "again"
-	elif code == KEY_ESCAPE:
-		k = "leave"
 	if k != "":
 		siege.press(k)
 		_siege_events()
@@ -819,7 +830,9 @@ func _chase_key(code: Key) -> void:
 		if confirm or code == KEY_ESCAPE or code == KEY_P:
 			k = "resume"
 	elif chase.playing():
-		if code == KEY_SPACE or code == KEY_W or code == KEY_UP:
+		if chase.mode == "field" and confirm:
+			k = "enter"
+		elif code == KEY_SPACE or code == KEY_W or code == KEY_UP:
 			k = "jump"
 		elif code == KEY_ESCAPE or code == KEY_P:
 			k = "pause"
@@ -889,6 +902,7 @@ func _update_village(delta: float) -> void:
 	_vheld = _village_held()
 	village.badges.assign(Badges.earned(save))
 	village.beaten.assign(save.duel_won)
+	village.siege_done = save.siege_won
 	village.step(minf(delta, 0.06), _vheld)
 	_village_events()
 

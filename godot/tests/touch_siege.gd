@@ -105,12 +105,20 @@ func _process(delta: float) -> bool:
 				return false
 			_ok(c.mode == "field", "tối dần rồi ra cánh đồng (%s)" % c.mode)
 		3:
-			# Không chạm gì: Dế Mèn tự đi hết cánh đồng rồi tự chuyển cảnh.
-			if not _until(main.screen == main.Scr.SIEGE, delta, 20.0, "tự đi tới trận cuối (%d)" % int(c.x)):
+			# Giữ mũi tên phải: Dế Mèn đi tới chỗ Dế đồng.
+			if t < 0.3:
 				return false
+			_touch(2, _at("right", main._chits), true)
 		4:
-			pass
+			if not _until(c.news and main.screen == main.Scr.CHASE, delta, 30.0, "đi tới Dế đồng, nghe tin (%d)" % int(c.x)):
+				return false
+			if t < 0.6:
+				return false
+			_ok(c.arrived() and c.field_done == 0.0, "nghe tin xong vẫn đứng ở cánh đồng, không tự vào")
+			_tap("enter", main._chits)
 		5:
+			if not _until(main.screen == main.Scr.SIEGE, delta, 10.0, "bấm lối Gốc Đa thì vào trận"):
+				return false
 			if t < 0.3:
 				return false
 			_ok(main.screen == main.Scr.SIEGE and s.phase == "plan", "vào trận cuối")
@@ -177,7 +185,7 @@ func _process(delta: float) -> bool:
 		16:
 			if t < 0.3:
 				return false
-			_ok(main.screen == main.Scr.VILLAGE and v.room == "banyan", "hết đoạn kết thì về Gốc Đa")
+			_ok(main.screen == main.Scr.VILLAGE and v.room == "banyan" and v.msg == "v_cheer", "hết đoạn kết thì về Gốc Đa, cả đội tụ lại mừng")
 			main._open_siege()
 		17:
 			if t < 0.3:
@@ -197,11 +205,16 @@ func _process(delta: float) -> bool:
 		20:
 			if t < 0.3:
 				return false
-			_tap("leave", main._ghits)
+			_ok(s.phase == "pause", "tạm dừng giữa trận")
+			var has_leave := false
+			for h in main._ghits:
+				has_leave = has_leave or String(h["id"]) == "leave"
+			_ok(not has_leave, "giữa trận không có nút về Gốc Đa")
+			_tap("resume", main._ghits)
 		21:
 			if t < 0.3:
 				return false
-			_ok(main.screen == main.Scr.VILLAGE and v.room == "banyan", "về lại Gốc Đa")
+			_ok(main.screen == main.Scr.SIEGE and s.phase != "pause", "tiếp tục trận")
 			print("Cảm ứng thủ thành: ", "OK" if fails == 0 else "%d SAI" % fails)
 			quit(1 if fails > 0 else 0)
 			return false

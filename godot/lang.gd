@@ -70,6 +70,7 @@ const TEXT := {
 	"h_duel": ["Thách đấu %s", "Challenge %s"],
 	"h_cave": ["Vào hang", "Enter the burrow"],
 	"h_hole": ["Hang nhỏ", "Small hole"],
+	"v_cheer": ["Cả đội tụ về Gốc Đa mừng chiến thắng!", "Everyone gathers at the banyan to celebrate!"],
 	"h_secret": ["Lối xuống hang", "Way down"],
 	"v_lock_soon": ["Phòng này sẽ mở ở bản cập nhật sau.", "This room opens in a later update."],
 	"v_secret": ["Một lối ẩn hiện ra! Nhưng các phòng bên dưới sẽ mở ở bản cập nhật sau.", "A hidden way appears! The rooms below open in a later update."],

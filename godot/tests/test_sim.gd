@@ -882,7 +882,7 @@ func _test_clips() -> void:
 	_check(absf(Clip.pos_time("sprint", 0.0625) - 1.0) < 0.001 and absf(Clip.pos_phase("sprint", 0.5) - 4.0) < 0.001, "pos_time, pos_phase theo ô")
 	# Dáng đi: nhịp theo quãng đường (một bước = ba tư thế, không chồng mờ), bước chậm hơn bản gốc.
 	_check(absf(VillageSim.steps_in(1000.0) - VillageSim.WALK_SPEED / VillageSim.STEP_LEN) < 0.001 and VillageSim.WALK_SPEED / VillageSim.STEP_LEN < 2.6, "làng: dưới 2,6 bước mỗi giây")
-	_check(ChaseSim.FIELD_SPEED / (VillageView.STEP_FRAC * 160.0) < 2.6, "cánh đồng: dưới 2,6 bước mỗi giây")
+	_check(ChaseSim.FIELD_SPEED / (VillageView.STEP_FRAC * VillageView.HERO_W) < 2.6, "cánh đồng: dưới 2,6 bước mỗi giây")
 	_check(VillageView.walk_cell(0.0) == 0 and VillageView.walk_cell(0.4) == 1 and VillageView.walk_cell(0.7) == 2 and VillageView.walk_cell(1.0) == 0 and VillageView.walk_cell(-0.1) == 2, "walk_cell: ba ô lặp theo bước")
 	var wv := _vs()
 	var still: float = wv.hero_pose()[3]
@@ -1781,25 +1781,43 @@ func _test_field() -> void:
 	_check(c.ground, "trên cánh đồng chỉ đi, không nhảy")
 	c.press("siege")
 	_check(not c.events.has("siege"), "trên cánh đồng không có nút vào trận")
+	# Không bấm thì Dế Mèn đứng yên; đi bằng mũi tên.
 	for i in 60:
+		c.step(1.0 / 60.0, {})
+	_check(c.x == ChaseSim.FIELD_START and not c.moving, "trên cánh đồng đứng yên khi không bấm")
+	for i in 60:
+		c.step(1.0 / 60.0, {"right": true})
+	_check(c.x > ChaseSim.FIELD_START + 200.0 and c.face == 1 and c.moving, "giữ mũi tên phải thì Dế Mèn đi tới (%d)" % int(c.x))
+	for i in 30:
 		c.step(1.0 / 60.0, {"left": true})
-	_check(c.x > ChaseSim.FIELD_START + 200.0 and c.face == 1 and c.moving, "Dế Mèn tự đi tới, không cần bấm (%d)" % int(c.x))
-	var secs := 1.0
+	_check(c.face == -1 and c.x < ChaseSim.FIELD_START + 3000.0, "đi lùi được")
+	c.press("enter")
+	_check(c.field_done == 0.0, "chưa nghe Dế đồng báo tin thì chưa có lối vào Gốc Đa")
 	var arrivals := 0
 	var sieges := 0
-	var arrived_at := 0.0
-	var siege_at := 0.0
+	var secs := 0.0
 	while secs < 30.0:
-		c.step(1.0 / 60.0, {})
+		c.step(1.0 / 60.0, {"right": true})
 		if c.events.has("arrive"):
 			arrivals += 1
-			arrived_at = secs
+		if c.events.has("siege"):
+			sieges += 1
+		secs += 1.0 / 60.0
+	_check(c.arrived() and arrivals == 1 and c.x == ChaseSim.FIELD_END, "đi tới chỗ Dế đồng, báo tới nơi một lần (%d)" % arrivals)
+	_check(sieges == 0 and c.field_done == 0.0, "tới nơi rồi vẫn không tự vào trận: Dế Mèn đứng chơi ở cánh đồng được")
+	c.news = true
+	c.press("enter")
+	_check(c.field_done > 0.0, "Dế đồng báo tin xong, bấm lối Gốc Đa thì bắt đầu tối dần")
+	secs = 0.0
+	var siege_at := 0.0
+	while secs < 5.0:
+		c.step(1.0 / 60.0, {"right": true})
 		if c.events.has("siege"):
 			sieges += 1
 			siege_at = secs
 		secs += 1.0 / 60.0
-	_check(c.arrived() and arrivals == 1, "đi tới cuối đường, báo tới nơi một lần (%d)" % arrivals)
-	_check(sieges == 1 and siege_at - arrived_at >= ChaseSim.FIELD_LEAVE - 0.05, "tối dần xong thì tự vào trận, đúng một lần (%d)" % sieges)
+	_check(sieges == 1 and siege_at >= ChaseSim.FIELD_LEAVE - 0.05, "tối dần xong thì vào trận, đúng một lần (%d)" % sieges)
+
 
 
 ## Cách xây của kit (test.js): trồng thêm cây, mỗi đợt nâng cấp, tung bão khi đang đánh. Trả về

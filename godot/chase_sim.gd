@@ -62,8 +62,8 @@ const SUNRISE_TIME := 1.2
 ## Cánh đồng: chỗ Dế Mèn bắt đầu, chỗ tới cửa Gốc Đa (hệ thế giới) và tốc độ đi.
 const FIELD_START := 200.0
 const FIELD_END := 2800.0
-const FIELD_SPEED := 200.0
-## Tới cuối đường thì màn tối dần trong bấy nhiêu giây rồi chuyển sang trận thủ thành.
+const FIELD_SPEED := 280.0
+## Bấm vào lối Gốc Đa thì màn tối dần trong bấy nhiêu giây rồi chuyển sang trận thủ thành.
 const FIELD_LEAVE := 1.2
 const TICK := 1.0 / 120.0
 
@@ -108,8 +108,12 @@ var practice := false
 var first_win := false
 ## Đã giữ được Gốc Đa (bên ngoài điền): bảng hướng dẫn có nút xem lại đoạn kết.
 var replay := false
-## Đã đứng ở cuối cánh đồng bao lâu.
+## Đã bấm vào lối Gốc Đa bao lâu (0 là chưa vào: Dế Mèn cứ đứng ở cánh đồng được).
 var field_done := 0.0
+## Dế đồng đã báo tin (xong cảnh thoại) thì lối vào trận thủ thành mới hiện; đã tới chỗ Dế đồng một lần chưa.
+var news := false
+var _reached := false
+var _entered := false
 ## click, jump, land, stumble, snatch, grab, fall, checkpoint, respawn, crumble, break, bird_warn,
 ## bird_home, bird_gone, caught, won, arrive, siege, leave.
 var events: Array[String] = []
@@ -204,7 +208,7 @@ func prelude() -> bool:
 	return mode == "free" or mode == "alert" or mode == "swoop"
 
 
-## Nút và phím: jump, pause, resume, leave (trong bảng tạm dừng), ending (xem lại đoạn kết, cũng ở bảng tạm dừng).
+## Nút và phím: jump, pause, resume, leave (trong bảng tạm dừng), enter (lối Gốc Đa ở cuối cánh đồng), ending (xem lại đoạn kết, cũng ở bảng tạm dừng).
 ## run và watch là lối tắt cho kiểm thử: bỏ qua đoạn mở đầu, vào thẳng cuộc chạy hay cảnh gắp.
 func press(k: String) -> void:
 	match k:
@@ -236,6 +240,10 @@ func press(k: String) -> void:
 			if paused:
 				paused = false
 				events.append("click")
+		"enter":
+			# Vào lối Gốc Đa (chỉ khi Dế đồng đã báo tin).
+			if mode == "field" and news and field_done == 0.0:
+				field_done = 0.001
 		"ending":
 			if paused and replay:
 				events.append("ending")
@@ -320,11 +328,14 @@ func _tick(dt: float, held: Dictionary) -> void:
 		"thrown":
 			_thrown(dt)
 		"field":
-			_field(dt)
+			_field(dt, held)
 		"sunrise":
 			if time > SUNRISE_TIME:
 				x = FIELD_START
 				field_done = 0.0
+				news = false
+				_reached = false
+				_entered = false
 				face = 1
 				moving = false
 				ground = true
@@ -497,19 +508,25 @@ func _thrown(dt: float) -> void:
 	events.append("respawn")
 
 
-## Đi ngang cánh đồng bằng hai mũi tên.
-func _field(dt: float) -> void:
-	# Dế Mèn tự đi; tới cuối đường thì chờ màn tối rồi vào trận.
-	if x >= FIELD_END:
-		if field_done < FIELD_LEAVE:
-			field_done += dt
-			if field_done >= FIELD_LEAVE:
-				events.append("siege")
+## Đi ngang cánh đồng bằng hai mũi tên. Tới chỗ Dế đồng thì báo tin (một lần), xong mới có lối vào Gốc Đa;
+## vào lối đó thì màn tối dần rồi sang trận thủ thành, còn không thì Dế Mèn cứ đứng chơi ở cánh đồng.
+func _field(dt: float, held: Dictionary) -> void:
+	if field_done > 0.0:
+		moving = false
+		field_done += dt
+		if field_done >= FIELD_LEAVE and not _entered:
+			_entered = true
+			events.append("siege")
 		return
-	x = minf(x + dt * FIELD_SPEED, FIELD_END)
-	face = 1
-	moving = x < FIELD_END
-	if x >= FIELD_END:
+	var dir := int(bool(held.get("right", false))) - int(bool(held.get("left", false)))
+	moving = dir != 0 and not (dir > 0 and x >= FIELD_END)
+	if dir != 0:
+		face = dir
+	var x0 := x
+	x = clampf(x + dir * dt * FIELD_SPEED, FIELD_START, FIELD_END)
+	odo += absf(x - x0)
+	if x >= FIELD_END and not _reached:
+		_reached = true
 		events.append("arrive")
 
 

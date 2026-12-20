@@ -70,7 +70,7 @@ static func draw(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hits
 				_road(ci, font, s, {}, [])
 			ci.draw_rect(Rect2(0, 0, W, H), Color(0.02, 0.015, 0.01, minf(1.0, s.time / ChaseSim.SUNRISE_TIME)))
 		"field":
-			_field(ci, font, s)
+			_field(ci, font, s, held, hits)
 		"free", "alert", "swoop":
 			_prelude(ci, font, s, held, hits)
 		_:
@@ -400,7 +400,7 @@ static func _throw(ci: CanvasItem, s: ChaseSim, hero: Vector2) -> void:
 
 # ---------------------------------------------------------------- cánh đồng về Gốc Đa
 
-static func _field(ci: CanvasItem, font: Font, s: ChaseSim) -> void:
+static func _field(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hits: Array) -> void:
 	# Cuối đường Dế đồng đứng chờ báo tin: máy quay dừng sớm để Mèn đứng cách cậu một quãng.
 	var last := ChaseSim.FIELD_END - 860.0
 	var cam := clampf(s.x - 480.0, 0.0, last)
@@ -409,15 +409,18 @@ static func _field(ci: CanvasItem, font: Font, s: ChaseSim) -> void:
 	ci.draw_texture_rect_region(a, Rect2(-cam * 0.1, -75.0, 1470.0, 555.0), Rect2(0, 0, a.get_width(), a.get_height() * 0.665))
 	_band(ci, "field.webp", 0.32, 0.79, 0.665, 0.74, 479.0, 54.0, 650.0, cam)
 	_band(ci, "field.webp", 0.0, 1.0, 0.74, 1.0, 532.0, 188.0, 1230.0, cam * NEAR)
-	var cricket := Vector2(ChaseSim.FIELD_END + 210.0 - cam, 510.0)
+	var cricket := Vector2(ChaseSim.FIELD_END + 260.0 - cam, 510.0)
 	if cricket.x < W + 160.0:
 		DuelView._ellipse(ci, cricket.x, cricket.y, 62, 9, Color(0.31, 0.14, 0.04, 0.33))
 		var f := 1 if sin(s.t * 3.7) > 0.4 else 0
 		ci.draw_texture_rect_region(VillageView.tex_duel("anim0.webp"), Rect2(cricket.x - VillageView.RIVAL_D * 0.5, cricket.y - VillageView.RIVAL_D * 438.0 / 480.0, VillageView.RIVAL_D, VillageView.RIVAL_D), Rect2(480.0 * f, 0, 480, 480))
+	# Dế Mèn vẽ đúng cỡ ở Cánh đồng của làng (cùng cỡ với Dế đồng, đứng cạnh nhau không lệch).
+	var hw := VillageView.HERO_W
+	DuelView._ellipse(ci, s.x - cam, 510.0, 55.0 * hw / VillageView.BASE_W, 8.0 * hw / VillageView.BASE_W, Color(0.31, 0.14, 0.04, 0.33))
 	if s.moving:
-		_walker(ci, Vector2(s.x - cam, 510.0), 160.0, s.x, s.face)
+		_walker(ci, Vector2(s.x - cam, 510.0), hw, s.odo, s.face)
 	else:
-		_idle(ci, Vector2(s.x - cam, 510.0), IDLE_SCALE, s.t, s.face)
+		_idle(ci, Vector2(s.x - cam, 510.0), VillageView.IDLE_SCALE, s.t, s.face)
 	DuelView._rect(ci, 243, 57, 412, 78, 24)
 	DuelView._text(ci, font, Lang.t("field_name"), 64, 40, 22, DuelView.IVORY, -1)
 	var done := (s.x - ChaseSim.FIELD_START) / (ChaseSim.FIELD_END - ChaseSim.FIELD_START)
@@ -431,6 +434,14 @@ static func _field(ci: CanvasItem, font: Font, s: ChaseSim) -> void:
 	if s.first_win and s.time > 0.6 and s.time < 4.5:
 		_cap(ci, font, Lang.t("road_xp"), 640, 250, 380)
 	# Tới cuối đường thì tối dần, chuyển sang trận thủ thành.
+	if s.field_done == 0.0:
+		_walk_buttons(ci, held, hits)
+		if s.news:
+			# Lối vào Gốc Đa hiện ra sau khi Dế đồng báo tin: biển mũi tên ở mép phải, chạm là vào.
+			var nudge := 5.0 * (0.5 + 0.5 * sin(s.t * 4.5))
+			var probe := Kit.sign(ci, VillageView.PEN, "right", Lang.t("room_banyan"), Vector2(-9999, -9999), 56.0, false, 26)
+			var sr := Kit.sign(ci, VillageView.PEN, "right", Lang.t("room_banyan"), Vector2(W - 6.0 + nudge - probe.size.x * 0.5, 290.0), 56.0, false, 26)
+			hits.append({"id": "enter", "rect": sr.grow_individual(4, 8, 4, 8)})
 	if s.field_done > 0.0:
 		ci.draw_rect(Rect2(0, 0, W, H), Color(0, 0, 0, minf(1.0, s.field_done / ChaseSim.FIELD_LEAVE)))
 
