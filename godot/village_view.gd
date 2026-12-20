@@ -67,7 +67,16 @@ const BTN_FILE := {"left": "left", "right": "right", "up": "up", "down": "down",
 const BTN_DISC := 0.92
 
 
+## Nút điều khiển khi chơi (đi, nhảy, chạm, đấm, đá) dùng bộ nút khối đĩa xanh đen viền vàng (art/village/ui), đẹp và dễ thấy hơn đĩa màu nước trên nền cảnh.
+const PLAY_BTN := ["left", "right", "up", "down", "hand", "punch", "kick"]
+
+
 static func kit_button(ci: CanvasItem, id: String, c: Vector2, cell: float, a: float = 1.0, pressed: bool = false) -> void:
+	if PLAY_BTN.has(id):
+		# Đĩa trong ảnh chiếm khoảng 73% bề rộng; vẽ ảnh lớn hơn ô một chút để đĩa nhìn thấy bằng DISC x ô.
+		var od := cell * DISC / BUTTON_DISC
+		ci.draw_texture_rect(tex("ui/%s.png" % id), Rect2(c - Vector2(od, od) * 0.5, Vector2(od, od)), false, Color(1, 1, 1, a))
+		return
 	# Vẽ ảnh lớn hơn ô một chút để đĩa nhìn thấy bằng DISC x ô như trước.
 	var d := cell * DISC / BTN_DISC
 	var rr := Rect2(c - Vector2(d, d) * 0.5, Vector2(d, d))
@@ -382,12 +391,12 @@ static func _spots(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 			_rival(ci, font, s, int(id.substr(4)), sx, fl)
 			continue
 		if id == "upgrade":
-			var tag_up := Vector2(clampf(sx, 200.0, W - 200.0), fl - 250.0 + 4.0 * sin(s.now / 220.0))
+			var tag_up := Vector2(clampf(sx, 200.0, W - 200.0), fl - 250.0 + BOB * sin(s.now / BOB_T))
 			var uc := s.jr.pantry_cost(s.home)
 			_tag(ci, font, Lang.t("h_upgrade_max") if uc.is_empty() else Lang.tf("h_upgrade", [JournalSim.cost_text(uc)]), tag_up)
 		elif DOOR_TAGS.has(id):
 			# Cửa và biển chỉ đường có chữ để người chơi thấy lối đi.
-			var tag_at := Vector2(clampf(sx, 90.0, W - 110.0), fl - 150.0 + 4.0 * sin(s.now / 220.0))
+			var tag_at := Vector2(clampf(sx, 90.0, W - 110.0), fl - 150.0 + BOB * sin(s.now / BOB_T))
 			var gate_of := {"pasture": "pasture", "road": "road", "surface": "banyan"}
 			var shut: bool = gate_of.has(id) and not s.gate_open(String(gate_of[id]))
 			# Cửa hang có biển "mũi tên xuống"; lối ra ngoài, Bãi Cỏ Sương, Chợ Lá là biển cắm đất (bản khóa có ổ khóa).
@@ -401,6 +410,9 @@ static func _spots(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 			_mark(ci, font, s, sx, fl - 150.0)
 
 
+## Biển, tên đối thủ và mũi tên nhún lên xuống: biên độ (điểm) và nhịp (ms chia 2π).
+const BOB := 9.0
+const BOB_T := 170.0
 const DOOR_TAGS := {"exit": "h_out", "cave": "h_cave", "hole": "h_hole", "out": "h_back", "surface": "h_surface", "den": "h_den",
 	"pasture": "h_pasture", "road": "h_road"}
 
@@ -420,10 +432,10 @@ static func _rival(ci: CanvasItem, font: Font, s: VillageSim, i: int, x: float, 
 	# Tên đối thủ là chữ viết tay có viền kem (đọc được cả trên nền tối) và mũi tên vàng chỉ xuống đầu.
 	var nm := "%s · %s" % [Lang.t("duel_n%d" % i), Lang.tf("h_level", [DuelSim.LEVELS[i]])]
 	var nw := PEN.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
-	var nb := y + (PEN.get_ascent(32) - PEN.get_descent(32)) * 0.5
+	var nb := y + 0.5 * BOB * sin(s.now / BOB_T) + (PEN.get_ascent(32) - PEN.get_descent(32)) * 0.5
 	ci.draw_string_outline(PEN, Vector2(x - nw * 0.5, nb), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, 8, Color(1.0, 0.96, 0.82, 0.85))
 	ci.draw_string(PEN, Vector2(x - nw * 0.5, nb), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, PEN_INK)
-	ico_kit(ci, "hud/pointer", Vector2(x, y + 28.0), 24.0)
+	ico_kit(ci, "hud/pointer", Vector2(x, y + 28.0 + 0.7 * BOB * sin(s.now / BOB_T)), 24.0)
 	if s.beaten[i]:
 		ico(ci, "medal", Vector2(x + nw * 0.5 + 30.0, y - 6.0), 46.0)
 
@@ -477,15 +489,14 @@ static func _hud(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hi
 	hits.append({"rect": Rect2(567, 18, 256, 74), "id": "map"})
 	_chip(ci, hits, held, "shop", Vector2(1081, 50), 62.0, "nav/coin", false)
 	_chip(ci, hits, held, "book", Vector2(1159.5, 50.5), 75.0, "nav/journal", true)
-	# Các nút tròn: đĩa 107 điểm (ô đặt = đĩa chia DISC).
 	_button(ci, hits, held, "pause", Vector2(1235.5, 50.5), 70.0)
-	_button(ci, hits, held, "left", Vector2(87.5, 643.5), 141.0)
-	_button(ci, hits, held, "right", Vector2(213.5, 643.5), 141.0)
-	_button(ci, hits, held, "down", Vector2(330.5, 643.5), 141.0)
+	_button(ci, hits, held, "left", Vector2(79, 638), 146.0)
+	_button(ci, hits, held, "right", Vector2(213, 638), 146.0)
+	_button(ci, hits, held, "down", Vector2(337, 638), 111.0)
 	# Chỉ năm nút: đi trái phải, ngồi (cụm trái), bàn tay và nhảy (cụm phải). Đấm đá ở làng chỉ là hoạt ảnh nên bỏ khỏi màn hình
 	# (vẫn bấm được bằng phím J, K trên máy tính); leo thang và vào cửa đã có bàn tay.
-	_button(ci, hits, held, "hand", Vector2(1061.5, 643.5), 141.0)
-	_button(ci, hits, held, "up", Vector2(1184.5, 643.5), 141.0)
+	_button(ci, hits, held, "hand", Vector2(1062, 638), 150.0)
+	_button(ci, hits, held, "up", Vector2(1213, 638), 150.0)
 	var r := s.cur()
 	var hint := ""
 	var spot := s.spot_near()
