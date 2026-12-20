@@ -138,6 +138,28 @@ jobs:
         with:
           name: MenGio-Android-${{ env.SIGNED == 'release' && 'signed' || 'TEST-signed' }}
           path: godot/build/android/MenGio.apk
+
+      # Google Play bắt buộc gói .aab cho ứng dụng mới. Xuất bằng Gradle: cài bản mẫu dựng của Godot vào dự án rồi dùng preset "Android AAB".
+      - name: Xuất AAB (Google Play)
+        working-directory: godot
+        run: |
+          T=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          mkdir -p android/build
+          unzip -q "$T/android_source.zip" -d android/build
+          echo "${GODOT_VERSION}.stable" > android/.build_version
+          touch android/.gdignore
+          godot --headless --export-release "Android AAB" build/android/MenGio.aab
+          ls -la build/android
+
+      - name: Kiểm tra AAB
+        run: |
+          unzip -l godot/build/android/MenGio.aab | grep -E "AndroidManifest|base/lib" | head -5
+          jarsigner -verify -verbose:summary godot/build/android/MenGio.aab | tail -3
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MenGio-Android-AAB-${{ env.SIGNED == 'release' && 'signed' || 'TEST-signed-KHONG-DANG-CUA-HANG' }}
+          path: godot/build/android/MenGio.aab
           retention-days: 14
 
   ios:
