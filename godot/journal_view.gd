@@ -16,7 +16,6 @@ const TAB_MODE := ["journal", "map", "quest", "bag", "badges"]
 const TAB_ICON := ["nav/journal", "nav/map", "nav/quest", "nav/bag", "nav/medal"]
 ## Ảnh nhỏ cắt từ ảnh chặng: góc trái, góc trên (phần trăm ảnh) và cạnh (phần trăm chiều cao).
 const CROP := [[0.09, 0.12, 0.72], [0.21, 0.18, 0.34], [0.12, 0.12, 0.72], [0.56, 0.03, 0.62], [0.30, 0.08, 0.62]]
-const POINTS := [Vector2(234, 518), Vector2(362, 389), Vector2(531, 456), Vector2(593, 325), Vector2(666, 371)]
 
 static var note_font: Font = preload("res://ui/Nunito_700Bold_Italic.ttf")
 static var page_font: Font = preload("res://ui/Caveat_700Bold.ttf")
@@ -207,7 +206,7 @@ static func draw(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hi
 		"journal":
 			_journal(ci, font, jr)
 		"map":
-			_map(ci, font, jr)
+			_map(ci, font, jr, s)
 		"quest":
 			_quest(ci, font, jr)
 		"bag":
@@ -278,26 +277,49 @@ static func _journal(ci: CanvasItem, font: Font, jr: JournalSim) -> void:
 	txt(ci, page_font, "0%d / 0%d" % [i + 1, JournalSim.CHAPTERS.size()], 1309, 705, 34, RUST, 0)
 
 
-static func _map(ci: CanvasItem, font: Font, jr: JournalSim) -> void:
+## Chấm Bãi Cỏ Sương trên bản đồ hang (giữa Đồi cỏ ở (672, 138) và Gốc Đa ở (1150, 170), theo ảnh làng 1280 x 720).
+const PASTURE_PIN := Vector2(910.0, 158.0)
+const CAVE_MAP := Rect2(150, 276, 586, 330)
+
+
+## Bản đồ: trang trái là bản đồ hang (ảnh làng của họa sĩ, mỗi phòng một chấm bấm để đến thẳng), trang phải là chặng đường
+## của nhật ký (chọn một nơi rồi bấm nút Đến).
+static func _map(ci: CanvasItem, font: Font, jr: JournalSim, s: VillageSim) -> void:
 	var i := jr.where
 	var f := DuelView._font(font)
 	txt(ci, f, Lang.t("jr_map_head"), 449, 185, 22, RUST, 0)
-	txt(ci, f, Lang.t("jr_p%d" % i), 449, 233, 42, GREEN, 0, 530)
-	ci.draw_texture_rect(img("pages/meadow"), Rect2(180, 272, 539, 305), false)
-	for n in range(1, POINTS.size()):
-		ci.draw_line(POINTS[n - 1], POINTS[n], Color("643418"), 5.0, true)
-	for n in POINTS.size():
-		var p: Vector2 = POINTS[n]
-		pic(ci, "slots/key_red" if n == i else "slots/key_green", p.x - 35, p.y - 35, 70)
-		pic(ci, "nav/lock" if not jr.place_open(n) else JournalSim.PLACE_ICON[n], p.x - 27, p.y - 27, 54)
-		hit("jr-mp%d" % n, p.x - 35, p.y - 35, 70, 70)
-	var open := jr.place_open(i)
-	btn(ci, font, (Lang.t("jr_to_banyan") if i == 2 else Lang.tf("jr_to", [Lang.t("jr_p%d" % i)])) if open else Lang.t("jr_not_yet"), 231, 616, 438, "jr-go%d" % i if open else "jr-mp%d" % i, open)
-	if i == 2:
-		note(ci, Lang.t("jr_map_note"), 449, 725, 22, RUST, 460)
+	txt(ci, f, Lang.t("jr_cave_map"), 449, 233, 42, GREEN, 0, 530)
+	paper(ci, CAVE_MAP.position.x - 12, CAVE_MAP.position.y - 12, CAVE_MAP.size.x + 24, CAVE_MAP.size.y + 24, Color("fffaf0"))
+	ci.draw_texture_rect(VillageView.tex("bg/village.webp"), CAVE_MAP, false)
+	var k := CAVE_MAP.size.x / 1280.0
+	var rooms := s.rooms()
+	for id in rooms:
+		var room: Dictionary = rooms[id]
+		if not room.has("pin"):
+			continue
+		var pin: Array = room["pin"]
+		var done: bool = s.bag.has(room["item"]) or (id == "cellar" and s.won)
+		_pin(ci, f, CAVE_MAP.position + Vector2(float(pin[0]), float(pin[1])) * k, Lang.t("room_%s" % id), id == s.room, done, "go-" + id)
+	_pin(ci, f, CAVE_MAP.position + PASTURE_PIN * k, Lang.t("h_pasture"), false, false, "go-pasture")
+	note(ci, Lang.t("jr_cave_hint"), 449, 655, 22, INK, 560)
 	head(ci, font, Lang.t("jr_choose"))
 	for n in 5:
-		row(ci, font, n, JournalSim.PLACE_ICON[n], Lang.t("jr_p%d" % n), Lang.t("jr_here") if n == jr.where else Lang.t("jr_goin"), not jr.place_open(n), n == i, "jr-mp%d" % n)
+		row(ci, font, n, JournalSim.PLACE_ICON[n], Lang.t("jr_p%d" % n), Lang.t("jr_here") if n == jr.where else Lang.t("jr_goin"), not jr.place_open(n), n == i, "jr-mp%d" % n, 80.0)
+	var open := jr.place_open(i)
+	btn(ci, font, (Lang.t("jr_to_banyan") if i == 2 else Lang.tf("jr_to", [Lang.t("jr_p%d" % i)])) if open else Lang.t("jr_not_yet"), 877, 662, 546, "jr-go%d" % i if open else "jr-mp%d" % i, open, 70.0)
+
+
+## Chấm một phòng trên bản đồ hang: nhãn xanh rêu, vàng nếu Mèn đang đứng ở đó, kèm dấu tích nếu đã nhặt xong.
+static func _pin(ci: CanvasItem, f: Font, c: Vector2, label: String, here: bool, done: bool, id: String) -> void:
+	var w := maxf(96.0, f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 26.0 + (22.0 if done else 0.0))
+	var r := Rect2(c.x - w * 0.5, c.y - 18.0, w, 36.0)
+	Kit.button(ci, r, here)
+	txt(ci, f, label, c.x + (10.0 if done else 0.0), c.y - 1.0, 17, Kit.label_color(here), 0, w - 24.0)
+	if done:
+		pic(ci, "actions/confirm", r.position.x + 6.0, c.y - 12.0, 24)
+	# Vùng chạm tối thiểu 56 (art) = 45 điểm game, kể cả khi nhãn nhỏ.
+	var hr := r.grow_individual(maxf(0.0, (56.0 - r.size.x) * 0.5), maxf(0.0, (56.0 - r.size.y) * 0.5), maxf(0.0, (56.0 - r.size.x) * 0.5), maxf(0.0, (56.0 - r.size.y) * 0.5))
+	hit(id, hr.position.x, hr.position.y, hr.size.x, hr.size.y)
 
 
 static func _quest(ci: CanvasItem, font: Font, jr: JournalSim) -> void:

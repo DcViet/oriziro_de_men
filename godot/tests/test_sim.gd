@@ -437,6 +437,18 @@ func _test_book() -> void:
 	w.step(0.5, {})
 	_check(w.book_t == 0.0, "bảng mở rương không chạy hoạt ảnh sổ")
 	# Chọn phòng trên bản đồ trong sổ: đi tới phòng và đóng sổ.
+	# Bản đồ hang: mọi phòng có chấm đều có trong ảnh làng, và chạm chấm thì đi thẳng tới phòng.
+	var cave := VillageSim.new()
+	var pins := 0
+	for id in cave.rooms():
+		if (cave.rooms()[id] as Dictionary).has("pin"):
+			pins += 1
+			var pin: Array = cave.rooms()[id]["pin"]
+			_check(float(pin[0]) >= 0.0 and float(pin[0]) <= 1280.0 and float(pin[1]) >= 0.0 and float(pin[1]) <= 720.0, "chấm phòng %s nằm trong ảnh bản đồ hang" % id)
+	_check(pins >= 8 and ResourceLoader.exists("res://art/village/bg/village.webp"), "bản đồ hang có ảnh và các chấm phòng (%d)" % pins)
+	cave.press("map")
+	cave.press("go-study")
+	_check(cave.room == "study" and cave.mode == "", "chạm chấm Phòng đọc trên bản đồ hang thì đến phòng đó")
 	var m := VillageSim.new()
 	m.press("map")
 	m.press("jr-mp1")

@@ -444,6 +444,8 @@ const TEXT := {
 	"jr_bought_note": ["Đồ đã vào túi. Mở tab Túi đồ để mặc hoặc đặt vào hang.", "Items are in your bag. Open Bag to wear or place them."],
 	"jr_cancel": ["Để sau", "Not now"],
 	"jr_pay": ["Mua", "Buy"],
+	"jr_cave_map": ["Bản đồ hang", "Burrow map"],
+	"jr_cave_hint": ["Chạm một chấm để đến thẳng phòng đó.", "Tap a marker to go straight to that room."],
 }
 
 
