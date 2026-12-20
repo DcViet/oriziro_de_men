@@ -82,6 +82,7 @@ func _ready() -> void:
 	village.home.dew = save.dew
 	village.home.xp = save.xp
 	village.home.pantry = save.pantry
+	village.beaten.assign(save.duel_won)
 	for k in save.village_bag:
 		village.bag[k] = true
 	village.won = save.village_won

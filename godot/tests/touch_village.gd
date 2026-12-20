@@ -22,6 +22,8 @@ func _initialize() -> void:
 	main = load("res://main.tscn").instantiate()
 	main.skip_title = true
 	root.add_child(main)
+	# Mọi lối đã mở (đã thắng cả bốn đối thủ) để bài thử cảm ứng đi khắp làng; khóa đường đã có kiểm thử riêng ở test_sim.
+	main.save.duel_won.assign([true, true, true, true])
 
 
 func _ok(c: bool, what: String) -> void:

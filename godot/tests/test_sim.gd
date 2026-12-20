@@ -18,6 +18,7 @@ func _init() -> void:
 	_test_home()
 	_test_costs()
 	_test_pantry()
+	_test_gates()
 	_test_spots()
 	_test_clips()
 	_test_pasture()
@@ -107,7 +108,7 @@ func _walk(v: VillageSim, secs: float, held: Dictionary) -> void:
 
 
 func _test_village() -> void:
-	var v := VillageSim.new()
+	var v := _vs()
 	var cfg: Dictionary = v.cfg
 	_check(v.room == "home" and v.mode == "", "làng bắt đầu ở Hang của tôi")
 	_check(cfg["rooms"].size() == 13, "mười ba phòng: tám trong hang, ba hang trống, hai ngoài hang")
@@ -124,7 +125,7 @@ func _test_village() -> void:
 				met[sp["id"]] = id
 	_check(met.size() == 4 and met.get("duel0") == "meadow" and met.get("duel1") == "tunnel2" and met.get("duel2") == "tea" and met.get("duel3") == "banyan", "Dế đồng ở Đồi cỏ, Dế chũi ở hang trống, Bọ ngựa ở Quán trà, Xén tóc ở Gốc Đa (%s)" % str(met))
 	# Lối giả ở Đồi cỏ: hang trống ba đoạn, đi hoài mới tới lối lên Gốc Đa; hang thật có lối lên ở cuối.
-	var vv := VillageSim.new()
+	var vv := _vs()
 	vv.enter("meadow")
 	vv.x = vv.spot_x("hole")
 	vv.press("hand")
@@ -231,7 +232,7 @@ func _test_village() -> void:
 	_check(not v.won and v.bag.is_empty() and v.room == "home", "chơi lại: xóa túi, về hang")
 
 	# Thang: từ phòng nhạc leo xuống hầm đèn trong 1,5 giây.
-	v = VillageSim.new()
+	v = _vs()
 	v.enter("music")
 	v.x = float(cfg["ladderX"])
 	v.press("hand")
@@ -300,7 +301,7 @@ func _test_home() -> void:
 	_check(h.level() == 2 and h.xp == 89 and h.events.has("level"), "giữ Gốc Đa +60 XP, qua mốc 30 là cấp 2")
 
 	# Cỏ, sương lấy ở Bãi Cỏ Sương (đường mòn giữa Đồi cỏ và Gốc Đa), không còn hái ở làng.
-	var v := VillageSim.new()
+	var v := _vs()
 	for sp in v.spots():
 		_check(not String(sp["id"]) in ["grass", "dew", "pasture", "road"], "trong hang không có chỗ hái cỏ, hứng sương, cửa màn riêng")
 	var ex := v.spot_x("exit")
@@ -396,7 +397,7 @@ func _test_title() -> void:
 
 ## Sổ Nhật ký ở làng: năm tab (nhật ký, bản đồ, nhiệm vụ, túi, huy hiệu), nổi lên, chuyển tab, nhớ tab, bảng tạm dừng riêng.
 func _test_book() -> void:
-	var v := VillageSim.new()
+	var v := _vs()
 	_check(not v.book_open() and v.book_t == 0.0, "sổ chưa mở lúc đầu")
 	v.press("map")
 	_check(v.mode == "map" and v.book_open() and not v.book_ready(), "bấm bản đồ thì sổ mở ở tab Bản đồ, chưa mở xong")
@@ -430,7 +431,7 @@ func _test_book() -> void:
 	_check(seen == ["map", "quest", "bag", "badges", "journal"], "lật tab theo vòng: %s" % str(seen))
 	v.flip_tab(-1)
 	_check(v.mode == "badges", "lật lùi từ Nhật ký về Huy hiệu")
-	var w := VillageSim.new()
+	var w := _vs()
 	w.mode = "win"
 	w.flip_tab(1)
 	_check(w.mode == "win" and not w.book_open(), "bảng mở rương không phải một tab của sổ")
@@ -438,7 +439,7 @@ func _test_book() -> void:
 	_check(w.book_t == 0.0, "bảng mở rương không chạy hoạt ảnh sổ")
 	# Chọn phòng trên bản đồ trong sổ: đi tới phòng và đóng sổ.
 	# Mũi tên chỉ đường ở mép phòng: chạm là sang phòng bên cạnh, đứng đúng chỗ nối tiếp.
-	var ed := VillageSim.new()
+	var ed := _vs()
 	_check(ed.room == "home" and String(ed.cur()["left"]) == "" and String(ed.cur()["right"]) == "music", "Hang của tôi: bên phải là Phòng nhạc, bên trái là vách")
 	ed.press("edge-left")
 	_check(ed.room == "home", "mép là vách thì chạm mũi tên trái không đi đâu")
@@ -447,7 +448,7 @@ func _test_book() -> void:
 	ed.press("edge-left")
 	_check(ed.room == "home" and absf(ed.x - 1210.0) < 0.01, "chạm mũi tên trái thì về Hang của tôi, đứng ở mép phải")
 	# Bản đồ hang: mọi phòng có chấm đều có trong ảnh làng, và chạm chấm thì đi thẳng tới phòng.
-	var cave := VillageSim.new()
+	var cave := _vs()
 	var pins := 0
 	for id in cave.rooms():
 		if (cave.rooms()[id] as Dictionary).has("pin"):
@@ -458,13 +459,14 @@ func _test_book() -> void:
 	cave.press("map")
 	cave.press("go-study")
 	_check(cave.room == "study" and cave.mode == "", "chạm chấm Phòng đọc trên bản đồ hang thì đến phòng đó")
-	var m := VillageSim.new()
+	var m := _vs()
+	m.jr.save.duel_won.assign([true, true, true, true])
 	m.press("map")
 	m.press("jr-mp1")
 	m.step(0.5, {})
 	m.press("jr-go1")
 	_check(m.mode == "" and m.events.has("pasture"), "nút Đến Bãi Cỏ Sương trong sổ thì vào Bãi")
-	m = VillageSim.new()
+	m = _vs()
 	m.press("map")
 	m.press("go-banyan")
 	_check(m.room == "banyan" and m.mode == "", "chọn Gốc Đa trên bản đồ thì đến đó")
@@ -535,7 +537,7 @@ func _test_journal() -> void:
 	s1.worn = ["hat"]
 	_check(s1.claimed.has("grass") and int(s1.items["honey"]) == 1, "SaveData giữ nhiệm vụ đã nhận và đồ")
 	# Bấm trong sổ qua làng: hành động của sổ không đổi cờ làng.
-	var v := VillageSim.new()
+	var v := _vs()
 	v.press("quest")
 	v.step(VillageSim.BOOK_TIME, {})
 	v.press("jr-qs1")
@@ -612,7 +614,7 @@ func _test_store() -> void:
 	_check(absf(mp.map_pan.x - 740.0) < 0.01, "kéo ảnh sang trái thì tâm đi sang phải")
 	mp.map_drag(Vector2(-5000, 5000))
 	_check(mp.map_pan.x == 960.0 and mp.map_pan.y == 180.0, "kéo quá thì dừng ở mép ảnh")
-	var vz := VillageSim.new()
+	var vz := _vs()
 	vz.press("map")
 	vz.step(VillageSim.BOOK_TIME, {})
 	vz.press("jr-zoom")
@@ -646,7 +648,7 @@ func _test_store() -> void:
 	j2.act("buy")
 	_check(not j2.shop_ask, "đã sở hữu thì không hỏi mua nữa")
 	# Qua làng: nút Cửa hàng mở và đóng.
-	var v := VillageSim.new()
+	var v := _vs()
 	v.press("shop")
 	_check(v.mode == "shop" and not v.book_open() and not v.book_ready(), "nút Cửa hàng mở cửa hàng (không phải tab của sổ)")
 	v.step(VillageSim.BOOK_TIME, {})
@@ -845,7 +847,7 @@ func _test_clips() -> void:
 	_check(absf(VillageSim.steps_in(1000.0) - VillageSim.WALK_SPEED / VillageSim.STEP_LEN) < 0.001 and VillageSim.WALK_SPEED / VillageSim.STEP_LEN < 2.6, "làng: dưới 2,6 bước mỗi giây")
 	_check(ChaseSim.FIELD_SPEED / (VillageView.STEP_FRAC * 160.0) < 2.6, "cánh đồng: dưới 2,6 bước mỗi giây")
 	_check(VillageView.walk_cell(0.0) == 0 and VillageView.walk_cell(0.4) == 1 and VillageView.walk_cell(0.7) == 2 and VillageView.walk_cell(1.0) == 0 and VillageView.walk_cell(-0.1) == 2, "walk_cell: ba ô lặp theo bước")
-	var wv := VillageSim.new()
+	var wv := _vs()
 	var still: float = wv.hero_pose()[3]
 	wv.step(0.05, {"right": true})
 	var moving_pose := wv.hero_pose()
@@ -865,7 +867,7 @@ func _test_clips() -> void:
 
 ## Bố cục chỗ tương tác: đủ xa nhau, cách mép phòng, và chỗ vừa tới không chạm sẵn chỗ nào (khỏi bấm nhầm).
 func _test_spots() -> void:
-	var v := VillageSim.new()
+	var v := _vs()
 	var reach := float(v.cfg["reach"])
 	var rooms := v.rooms()
 	# Chỗ đứng khi vừa tới mỗi phòng: qua phòng bên cạnh (mép trái 70, mép phải 1210), qua cửa hang, về từ Chợ Lá, nút Hang trên bản đồ.
@@ -923,6 +925,70 @@ func _test_spots() -> void:
 			_check(String(it[0]) != "chest", "%s: không bày rương giả" % room)
 
 
+## Mỗi đối thủ là một nhiệm vụ mở một lối đi.
+func _test_gates() -> void:
+	var v := VillageSim.new()
+	# Chưa thắng ai: Bãi Cỏ Sương, Quán trà, Gốc Đa, Chợ Lá đều khóa.
+	v.enter("meadow")
+	v.x = v.spot_x("pasture")
+	v.press("hand")
+	_check(not v.events.has("pasture") and v.msg == "v_lock_pasture", "chưa thắng Dế đồng thì cửa Bãi Cỏ Sương khóa")
+	v.press("map")
+	v.press("go-pasture")
+	_check(v.mode == "map" and not v.events.has("pasture") and v.jr.notice == "v_lock_pasture", "chọn Bãi Cỏ Sương trên bản đồ khi còn khóa thì ở lại")
+	v.press("go-tea")
+	_check(v.room == "meadow" and v.jr.notice == "v_lock_tea", "chấm Quán trà trên bản đồ còn khóa")
+	v.press("go-banyan")
+	_check(v.room == "meadow" and v.jr.notice == "v_lock_banyan", "chấm Gốc Đa trên bản đồ còn khóa")
+	v.press("close")
+	v.enter("workshop", 1100.0)
+	for i in 120:
+		v.step(1.0 / 60.0, {"right": true})
+	_check(v.room == "workshop" and v.x <= 1242.0, "Xưởng may sang Quán trà: lối khóa nên dừng ở mép")
+	v.press("edge-right")
+	_check(v.room == "workshop", "chạm mũi tên sang Quán trà khi còn khóa không đi")
+	v.enter("tunnel3", 1050.0)
+	v.x = v.spot_x("surface")
+	v.press("hand")
+	_check(v.room == "tunnel3", "cuối hang trống lên Gốc Đa khi chưa thắng Bọ ngựa thì khóa")
+	v.enter("banyan", 1180.0)
+	v.press("hand")
+	_check(not v.events.has("road") and v.msg == "v_lock_road", "chưa thắng Xén tóc thì cửa Chợ Lá khóa")
+	# Thắng lần lượt: mỗi khóa mở đúng một lối.
+	v.beaten[0] = true
+	v.enter("meadow")
+	v.x = v.spot_x("pasture")
+	v.press("hand")
+	_check(v.events.has("pasture"), "thắng Dế đồng thì vào được Bãi Cỏ Sương")
+	v.beaten[1] = true
+	v.enter("workshop", 1100.0)
+	for i in 120:
+		v.step(1.0 / 60.0, {"right": true})
+	_check(v.room == "tea", "thắng Dế chũi thì đi từ Xưởng may sang Quán trà")
+	v.enter("tea")
+	v.x = v.spot_x("surface")
+	v.press("hand")
+	_check(v.room == "tea", "chưa thắng Bọ ngựa thì lối lên Gốc Đa ở Quán trà vẫn khóa")
+	v.beaten[2] = true
+	v.press("hand")
+	_check(v.room == "banyan", "thắng Bọ ngựa thì lên được Gốc Đa")
+	v.x = v.spot_x("road")
+	v.press("hand")
+	_check(not v.events.has("road"), "vẫn chưa thắng Xén tóc nên cửa Chợ Lá khóa")
+	v.beaten[3] = true
+	v.home.grass = 10
+	v.home.dew = 10
+	v.press("hand")
+	_check(v.events.has("road"), "thắng Xén tóc thì ra được Chợ Lá")
+	# Sổ: hàng Bãi Cỏ Sương và Gốc Đa mở theo nhiệm vụ đấu.
+	var j := JournalSim.new()
+	_check(j.place_open(0) and not j.place_open(1) and not j.place_open(2), "sổ: chưa thắng ai thì chỉ Đồi Cỏ mở")
+	j.save.duel_won.assign([true, false, false, false])
+	_check(j.place_open(1) and not j.place_open(2), "sổ: thắng Dế đồng thì mở Bãi Cỏ Sương")
+	j.save.duel_won.assign([true, true, true, false])
+	_check(j.place_open(2), "sổ: thắng Bọ ngựa thì mở Gốc Đa")
+
+
 func _test_pantry() -> void:
 	# Kho thức ăn: nâng cấp bằng tài nguyên nhiệm vụ để chứa nhiều hơn; lên cấp Mèn cũng tăng sức chứa.
 	for i in HomeSim.PANTRY_CAP.size() - 1:
@@ -965,7 +1031,7 @@ func _test_pantry() -> void:
 	_check(j2.quest_list()[0] == j2.quest_index("grass2"), "nhận xong bậc 1 thì hiện bậc kế (hái 12 cỏ)")
 	_check(not j2.claim(j2.quest_index("grass2")), "chưa đủ 12 cỏ thì chưa nhận bậc 2")
 	# Qua làng: chạm chỗ nâng kho ở Kho thức ăn.
-	var v := VillageSim.new()
+	var v := _vs()
 	v.enter("pantry", 700.0)
 	v.press("hand")
 	_check(v.home.pantry == 0 and v.msg == "v_lack_pantry", "thiếu tài nguyên thì báo cần gì")
@@ -1016,7 +1082,7 @@ func _test_costs() -> void:
 	_check(d.warn == "", "vào trận thì xóa báo thiếu")
 
 	# Gốc Đa: thiếu thì không sang Chợ Lá, đủ thì trả phí đúng một lần.
-	var v := VillageSim.new()
+	var v := _vs()
 	v.enter("banyan", VillageSim.RETURN_AT["road"][1])
 	v.x = v.spot_x("road")
 	v.home.grass = 1
@@ -1191,7 +1257,7 @@ func _test_duel() -> void:
 	_check(hm.grass == 3 and hm.dew == 2 and hm.xp == 52, "thưởng đấu vào kho: cỏ, sương và 52 XP lần đầu")
 
 	# Gặp đối thủ ngoài hang thì vào võ đài với đúng đối thủ đó.
-	var v := VillageSim.new()
+	var v := _vs()
 	v.enter("banyan", 740.0)
 	v.press("hand")
 	_check(v.events.has("duel") and v.rival == 3, "đứng trước Xén tóc bấm E thì thách đấu")
@@ -1240,7 +1306,7 @@ func _test_road() -> void:
 		_check(ResourceLoader.exists("res://art/road/" + n), "có ảnh Lối về Chợ Lá %s" % n)
 
 	# Gốc Đa: bấm tay ở cửa Chợ Lá thì sang Chợ Lá; mép phải là vách.
-	var v := VillageSim.new()
+	var v := _vs()
 	v.enter("banyan", 1200.0)
 	v.home.grass = 10
 	v.home.dew = 10
@@ -1750,3 +1816,10 @@ func _test_siege() -> void:
 	s.open([1, 1, 1])
 	_check(_siege_play(s, true) == "win", "có cây tặng cũng thắng (%s, cửa %d)" % [s.phase, s.hp])
 
+
+
+## Làng với mọi lối đã mở (đã thắng cả bốn đối thủ), cho các bài thử không liên quan tới khóa đường.
+func _vs() -> VillageSim:
+	var v := VillageSim.new()
+	v.beaten.assign([true, true, true, true])
+	return v

@@ -366,6 +366,9 @@ static func _spots(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 			_tag(ci, font, Lang.t(DOOR_TAGS[id]), tag_at)
 			if id == "road" and s.road_open:
 				ico(ci, "medal", tag_at + Vector2(0, -48.0), 44.0)
+			var gate_of := {"pasture": "pasture", "road": "road", "surface": "banyan"}
+			if gate_of.has(id) and not s.gate_open(String(gate_of[id])):
+				ico_kit(ci, "nav/lock", tag_at + Vector2(0, -50.0), 44.0)
 		else:
 			_mark(ci, font, s, sx, fl - 150.0)
 
@@ -420,12 +423,17 @@ static func _edges(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, 
 		if to == "":
 			continue
 		var name := Lang.t("room_%s" % to)
+		var shut := s.room_locked(to) != ""
 		var label := ("◀  " + name) if side == "left" else (name + "  ▶")
+		if shut:
+			label += "   "
 		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 34.0
 		var nudge := (-1.0 if side == "left" else 1.0) * 5.0 * pulse
 		var r := Rect2((6.0 + nudge) if side == "left" else (W - 6.0 - w + nudge), fl - 112.0, w, 46.0)
 		_box(ci, r, 23, Color("993d22"))
 		_text(ci, font, label, r.get_center(), 20)
+		if shut:
+			ico_kit(ci, "nav/lock", Vector2(r.end.x - 26.0, r.get_center().y), 30.0)
 		var hr := r.grow_individual(4, 8, 4, 8)
 		hits.append({"rect": hr, "id": "edge-" + side})
 

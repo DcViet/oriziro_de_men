@@ -41,6 +41,8 @@ func _initialize() -> void:
 		["room_tea", func(): main.village.mode = ""; main.village.enter("tea", 700.0)],
 		["room_tunnel", func(): main.village.enter("tunnel2", 400.0)],
 		["room_banyan", func(): main.village.enter("banyan", 235.0)],
+		["room_locked", func(): main.save.duel_won.assign([false, false, false, false]); main.village.beaten.assign([false, false, false, false]); main.village.enter("workshop", 1000.0)],
+		["room_locked2", func(): main.village.enter("meadow", 1000.0)],
 		["room_meadow", func(): main.village.enter("meadow", 225.0)],
 		["pantry", func(): main.village.mode = ""; main.village.home.grass = 5; main.village.home.dew = 12; main.village.enter("pantry", 560.0)],
 		["home_noel", func(): main.village.mode = ""; for k in JournalSim.DECOR: main.village.jr.save.decor_placed.append(k); main.village.enter("home", 700.0)],

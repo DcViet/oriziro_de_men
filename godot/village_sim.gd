@@ -157,6 +157,30 @@ func tell(key: String, args: Array = []) -> void:
 	until = now + 2400.0
 
 
+## Khóa đường: mỗi đối thủ là một nhiệm vụ mở một lối. Thắng Dế đồng mở cửa Bãi Cỏ Sương, thắng Dế chũi mở đường tới Quán trà
+## (và Phòng ngủ, Phòng đọc), thắng Bọ ngựa mở đường tới võ đài Gốc Đa, thắng Xén tóc mở đường ra Chợ Lá.
+const GATES := {"pasture": 0, "tea": 1, "banyan": 2, "road": 3}
+## Phòng nằm sau khóa nào.
+const ROOM_GATE := {"tea": "tea", "bedroom": "tea", "study": "tea", "banyan": "banyan"}
+
+
+func gate_open(g: String) -> bool:
+	return not GATES.has(g) or beaten[int(GATES[g])]
+
+
+## Khóa đang chặn phòng `room` ("" là đi được).
+func room_locked(room: String) -> String:
+	var g := String(ROOM_GATE.get(room, ""))
+	return g if g != "" and not gate_open(g) else ""
+
+
+## Báo lối đang khóa (khóa chữ v_lock_<khóa>) cả ở làng lẫn trong sổ.
+func _locked(g: String) -> void:
+	tell("v_lock_" + g)
+	jr.notice = "v_lock_" + g
+	events.append("locked")
+
+
 func enter(id: String, px: float = 350.0) -> void:
 	room = id
 	x = px
@@ -200,14 +224,24 @@ func spot_x(id: String) -> float:
 func _use_spot(spot: String) -> void:
 	if DOORS.has(spot):
 		var door: Array = DOORS[spot]
+		var lock := room_locked(String(door[0]))
+		if lock != "":
+			_locked(lock)
+			return
 		enter(String(door[0]), float(door[1]))
 		events.append("room")
 	elif spot.begins_with("duel"):
 		rival = int(spot.substr(4))
 		events.append("duel")
 	elif spot == "pasture":
+		if not gate_open("pasture"):
+			_locked("pasture")
+			return
 		events.append("pasture")
 	elif spot == "road":
+		if not gate_open("road"):
+			_locked("road")
+			return
 		# Đi Chợ Lá tốn hành trang: thiếu thì ở lại Gốc Đa, về hang hái thêm.
 		if home.pay(HomeSim.ROAD_COST):
 			events.append("road")
@@ -295,9 +329,15 @@ func press(k: String) -> void:
 	if mode != "":
 		if k == "go-pasture":
 			# Bãi Cỏ Sương không phải phòng mà là màn riêng: chọn trên bản đồ thì vào luôn.
+			if not gate_open("pasture"):
+				_locked("pasture")
+				return
 			mode = ""
 			events.append("pasture")
 		elif k.begins_with("go-"):
+			if room_locked(k.substr(3)) != "":
+				_locked(room_locked(k.substr(3)))
+				return
 			enter(k.substr(3), float(ENTRY.get(k.substr(3), ENTRY_DEFAULT)))
 			events.append("room")
 		elif k == "restart":
@@ -353,6 +393,9 @@ func press(k: String) -> void:
 		# Chạm mũi tên chỉ đường ở mép phòng: sang phòng bên cạnh, đứng ngay chỗ nối tiếp (như tự đi qua mép).
 		var left := k == "edge-left"
 		var to := String(cur()["left" if left else "right"])
+		if to != "" and room_locked(to) != "":
+			_locked(room_locked(to))
+			return
 		if to != "" and home.busy == "":
 			enter(to, 1210.0 if left else 70.0)
 			dir = "left" if left else "right"
@@ -407,10 +450,16 @@ func _journal_act(id: String) -> void:
 			last_tab = r
 			events.append("click")
 		"go-meadow", "go-banyan":
+			if room_locked(r.substr(3)) != "":
+				_locked(room_locked(r.substr(3)))
+				return
 			mode = ""
 			enter(r.substr(3), float(ENTRY.get(r.substr(3), ENTRY_DEFAULT)))
 			events.append("room")
 		"go-pasture":
+			if not gate_open("pasture"):
+				_locked("pasture")
+				return
 			mode = ""
 			events.append("pasture")
 		"cavemap":
@@ -491,10 +540,13 @@ func step(dt: float, held: Dictionary) -> void:
 		var to := String(cur()[dir])
 		# Qua phòng bên cạnh thì đi hẳn ra khỏi màn rồi mới sang, vào phòng mới đúng chỗ nối tiếp (1350 - 1280 = 70):
 		# ảnh Mèn không bị nhảy thụt lại ở mép. Mép cụt (vách) thì dừng sát mép.
-		if to == "":
+		if to == "" or room_locked(to) != "":
+			# Mép cụt (vách) hoặc lối còn khóa: dừng sát mép.
 			if x < 38.0 or x > 1242.0:
 				x = clampf(x, 38.0, 1242.0)
 				walk = 0.0
+				if to != "" and now >= until:
+					_locked(room_locked(to))
 		elif x < -EDGE_EXIT or x > 1280.0 + EDGE_EXIT:
 			enter(to, x - 1280.0 if v > 0 else x + 1280.0)
 			events.append("room")

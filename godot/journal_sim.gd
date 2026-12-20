@@ -168,8 +168,12 @@ func chapter_open(i: int) -> bool:
 	return need == "" or visited(need)
 
 
+## Ba nơi đầu đi tới được khi đã mở lối: Bãi Cỏ Sương sau khi thắng Dế đồng, Gốc Đa (đường ra Chợ Lá) sau khi thắng Bọ ngựa.
 func place_open(i: int) -> bool:
-	return i < TRAVEL.size()
+	if i >= TRAVEL.size():
+		return false
+	var need := {1: 0, 2: 2}
+	return not need.has(i) or (save.duel_won.size() > int(need[i]) and bool(save.duel_won[int(need[i])]))
 
 
 # ---------------------------------------------------------------- nhiệm vụ

@@ -300,8 +300,8 @@ static func _map(ci: CanvasItem, font: Font, jr: JournalSim, s: VillageSim) -> v
 			continue
 		var pin: Array = room["pin"]
 		var done: bool = s.bag.has(room["item"]) or (id == "cellar" and s.won)
-		_pin(ci, f, CAVE_MAP.position + Vector2(float(pin[0]), float(pin[1])) * k, Lang.t("room_%s" % id), id == s.room, done, "go-" + id)
-	_pin(ci, f, CAVE_MAP.position + PASTURE_PIN * k, Lang.t("h_pasture"), false, false, "go-pasture")
+		_pin(ci, f, CAVE_MAP.position + Vector2(float(pin[0]), float(pin[1])) * k, Lang.t("room_%s" % id), id == s.room, done, "go-" + id, s.room_locked(id) != "")
+	_pin(ci, f, CAVE_MAP.position + PASTURE_PIN * k, Lang.t("h_pasture"), false, false, "go-pasture", not s.gate_open("pasture"))
 	# Nút Phóng to có kính lúp, đặt trên bản đồ để người chơi biết chạm vào đây.
 	var zb := Rect2(CAVE_MAP.end.x - 210, CAVE_MAP.end.y + 20, 210, 48)
 	Kit.button(ci, zb, true)
@@ -320,13 +320,15 @@ static func _map(ci: CanvasItem, font: Font, jr: JournalSim, s: VillageSim) -> v
 
 
 ## Chấm một phòng trên bản đồ hang: nhãn xanh rêu, vàng nếu Mèn đang đứng ở đó, kèm dấu tích nếu đã nhặt xong.
-static func _pin(ci: CanvasItem, f: Font, c: Vector2, label: String, here: bool, done: bool, id: String) -> void:
-	var w := maxf(96.0, f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 26.0 + (22.0 if done else 0.0))
+static func _pin(ci: CanvasItem, f: Font, c: Vector2, label: String, here: bool, done: bool, id: String, locked: bool = false) -> void:
+	var w := maxf(96.0, f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 26.0 + (22.0 if done or locked else 0.0))
 	var r := Rect2(c.x - w * 0.5, c.y - 18.0, w, 36.0)
 	Kit.button(ci, r, here)
 	txt(ci, f, label, c.x + (10.0 if done else 0.0), c.y - 1.0, 17, Kit.label_color(here), 0, w - 24.0)
 	if done:
 		pic(ci, "actions/confirm", r.position.x + 6.0, c.y - 12.0, 24)
+	if locked:
+		pic(ci, "nav/lock", r.end.x - 26.0, c.y - 13.0, 26)
 	# Vùng chạm tối thiểu 56 (art) = 45 điểm game, kể cả khi nhãn nhỏ.
 	var hr := r.grow_individual(maxf(0.0, (56.0 - r.size.x) * 0.5), maxf(0.0, (56.0 - r.size.y) * 0.5), maxf(0.0, (56.0 - r.size.x) * 0.5), maxf(0.0, (56.0 - r.size.y) * 0.5))
 	hit(id, hr.position.x, hr.position.y, hr.size.x, hr.size.y)
@@ -654,12 +656,12 @@ static func draw_cavemap(ci: CanvasItem, font: Font, s: VillageSim, held: Dictio
 	for id in rooms:
 		var room: Dictionary = rooms[id]
 		if room.has("pin"):
-			pins.append([Lang.t("room_%s" % id), Vector2(float(room["pin"][0]), float(room["pin"][1])), id == s.room, s.bag.has(room["item"]) or (id == "cellar" and s.won), "go-" + id])
-	pins.append([Lang.t("h_pasture"), PASTURE_PIN, false, false, "go-pasture"])
+			pins.append([Lang.t("room_%s" % id), Vector2(float(room["pin"][0]), float(room["pin"][1])), id == s.room, s.bag.has(room["item"]) or (id == "cellar" and s.won), "go-" + id, s.room_locked(id) != ""])
+	pins.append([Lang.t("h_pasture"), PASTURE_PIN, false, false, "go-pasture", not s.gate_open("pasture")])
 	for pn in pins:
 		var c := map_to_screen(jr, pn[1])
 		var label := String(pn[0])
-		var w := maxf(110.0, f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 36.0 + (24.0 if pn[3] else 0.0))
+		var w := maxf(110.0, f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 36.0 + (24.0 if pn[3] or pn[5] else 0.0))
 		var r := Rect2(c.x - w * 0.5, c.y - 22.0, w, 44.0)
 		if not MAP_VIEW.encloses(r):
 			continue
@@ -667,6 +669,8 @@ static func draw_cavemap(ci: CanvasItem, font: Font, s: VillageSim, held: Dictio
 		ci.draw_string(f, Vector2(c.x - w * 0.5 + (40.0 if pn[3] else 18.0), c.y + 8.0), label, HORIZONTAL_ALIGNMENT_LEFT, w - 30.0, 22, Kit.label_color(bool(pn[2])))
 		if pn[3]:
 			pic_game(ci, "actions/confirm", Rect2(r.position.x + 8.0, c.y - 15.0, 30.0, 30.0))
+		if pn[5]:
+			pic_game(ci, "nav/lock", Rect2(r.end.x - 34.0, c.y - 15.0, 30.0, 30.0))
 		if ready:
 			hits.append({"rect": r, "id": String(pn[4])})
 	# Cột nút bên phải.
@@ -678,7 +682,10 @@ static func draw_cavemap(ci: CanvasItem, font: Font, s: VillageSim, held: Dictio
 	_map_btn(ci, f, "1×", Vector2(1208, 370), "mz1", held, hits, ready)
 	txt(ci, f, "×%.1f" % jr.map_zoom, 1208, 440, 24, CREAM, 0, 100)
 	txt(ci, f, Lang.t("jr_cave_map"), 580, 683, 26, CREAM, 0, 500)
-	txt(ci, f, Lang.t("jr_map_help"), 580, 708, 18, Color("e8d9a8"), 0, 1000)
+	if jr.notice.begins_with("v_lock_"):
+		txt(ci, f, Lang.t(jr.notice), 580, 708, 22, Color("ffdf83"), 0, 1000)
+	else:
+		txt(ci, f, Lang.t("jr_map_help"), 580, 708, 18, Color("e8d9a8"), 0, 1000)
 	ci.draw_set_transform_matrix(screen)
 
 
