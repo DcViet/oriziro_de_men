@@ -114,7 +114,7 @@ func _test_village() -> void:
 	var v := _vs()
 	var cfg: Dictionary = v.cfg
 	_check(v.room == "home" and v.mode == "", "làng bắt đầu ở Hang của tôi")
-	_check(cfg["rooms"].size() == 11, "mười một phòng: tám trong hang, ba ngoài hang (Đồi cỏ, Cánh đồng, Gốc Đa)")
+	_check(cfg["rooms"].size() == 13, "mười ba phòng: tám trong hang, hai hang trống, ba ngoài hang (Đồi cỏ, Cánh đồng, Gốc Đa)")
 	for id in cfg["rooms"]:
 		var rm: Dictionary = cfg["rooms"][id]
 		for side in ["left", "right"]:
@@ -126,7 +126,7 @@ func _test_village() -> void:
 		for sp in (cfg["rooms"][id] as Dictionary).get("spots", []):
 			if String(sp["id"]).begins_with("duel"):
 				met[sp["id"]] = id
-	_check(met.size() == 4 and met.get("duel0") == "meadow" and met.get("duel1") == "tea" and met.get("duel2") == "tea" and met.get("duel3") == "banyan", "Dế đồng ở Đồi cỏ, Dế chũi và Bọ ngựa ở Quán trà, Xén tóc ở Gốc Đa (%s)" % str(met))
+	_check(met.size() == 4 and met.get("duel0") == "meadow" and met.get("duel1") == "tunnel2" and met.get("duel2") == "tea" and met.get("duel3") == "banyan", "Dế đồng ở Đồi cỏ, Dế chũi ở hang trống, Bọ ngựa ở Quán trà, Xén tóc ở Gốc Đa (%s)" % str(met))
 	# Đồi cỏ có hai cửa xuống: Hang của tôi và Quán trà; lối bí mật (hang giả) dẫn tới Bãi Cỏ Sương.
 	var vv := _vs()
 	vv.enter("meadow")
@@ -139,7 +139,23 @@ func _test_village() -> void:
 	vv.enter("meadow")
 	vv.x = vv.spot_x("hole")
 	vv.press("hand")
-	_check(vv.events.has("pasture") and vv.room == "meadow", "lối bí mật ở Đồi cỏ dẫn tới Bãi Cỏ Sương")
+	_check(vv.room == "tunnel1" and vv.events.has("room"), "hang giả ở Đồi cỏ dẫn vào hang trống")
+	vv.x = vv.spot_x("out")
+	vv.press("hand")
+	_check(vv.room == "meadow" and vv.spot_near() == "", "hang trống có lối quay ra Đồi cỏ")
+	vv.enter("tunnel1", 350.0)
+	var steps := 0
+	while vv.room != "tunnel2" and steps < 4000:
+		vv.step(1.0 / 60.0, {"right": true})
+		steps += 1
+	_check(vv.room == "tunnel2" and steps > 150, "đi hết hang trống thứ nhất sang hang thứ hai (%d bước)" % steps)
+	vv.x = vv.spot_x("duel1")
+	vv.press("hand")
+	_check(vv.events.has("duel") and vv.rival == 1, "Dế chũi đứng trong hang trống thứ hai")
+	vv.x = vv.spot_x("pasture")
+	vv.press("hand")
+	_check(vv.events.has("pasture"), "cuối hang trống là lối lên Bãi Cỏ Sương")
+	vv.enter("meadow")
 	vv.x = vv.spot_x("cave")
 	vv.press("hand")
 	_check(vv.room == "home", "cửa hang thật vào Hang của tôi")
@@ -313,11 +329,12 @@ func _test_home() -> void:
 	_check(v.spot_x("grass") < -9000.0 and v.spot_x("dew") < -9000.0, "đồi cỏ không còn bụi cỏ, lá sương")
 	# Màn 2,5D là điểm đến riêng: vào qua cửa (chỗ bấm), không còn đường mòn xuyên qua; mép phòng là vách.
 	_check(String(v.cfg["rooms"]["meadow"]["right"]) == "field" and String(v.cfg["rooms"]["field"]["left"]) == "meadow" and String(v.cfg["rooms"]["banyan"]["left"]) == "" and String(v.cfg["rooms"]["banyan"]["right"]) == "", "Đồi cỏ nối Cánh đồng; Gốc Đa là vách, không nối thẳng sang màn 2,5D")
-	_check(v.spot_x("hole") > 0.0, "Đồi cỏ có cửa Bãi Cỏ Sương")
-	v.x = v.spot_x("hole")
+	_check(v.spot_x("hole") > 0.0, "Đồi cỏ có hang giả")
+	v.enter("tunnel2")
+	v.x = v.spot_x("pasture")
 	v.events.clear()
 	v.press("hand")
-	_check(v.events.has("pasture") and v.room == "meadow", "đứng ở cửa Bãi Cỏ Sương bấm tay thì sang bãi")
+	_check(v.events.has("pasture") and v.room == "tunnel2", "đứng ở lối cuối hang trống bấm tay thì sang Bãi Cỏ Sương")
 	var was := v.beaten[0]
 	v.beaten[0] = false
 	v.enter("meadow", 1200.0)
@@ -345,7 +362,9 @@ func _test_home() -> void:
 	_check(v.room == "banyan" and v.x >= 38.0, "mép trái Gốc Đa là vách")
 	var back_p: Array = VillageSim.RETURN_AT["pasture"]
 	v.enter(String(back_p[0]), float(back_p[1]))
-	_check(v.room == "meadow" and v.spot_near() == "" and absf(v.x - v.spot_x("hole")) > 120.0 and absf(v.x - v.spot_x("hole")) < 200.0, "về từ bãi thì đứng cạnh cửa Bãi Cỏ Sương, ngoài tầm với")
+	_check(v.room == "tunnel2" and v.spot_near() == "" and absf(v.x - v.spot_x("pasture")) > 120.0 and absf(v.x - v.spot_x("pasture")) < 200.0, "về từ bãi thì đứng cạnh lối cuối hang trống, ngoài tầm với")
+	v.enter(String(VillageSim.LEAD_AT[0]), float(VillageSim.LEAD_AT[1]))
+	_check(v.room == "meadow" and v.spot_near() == "" and absf(v.x - v.spot_x("hole")) > 120.0 and absf(v.x - v.spot_x("hole")) < 200.0, "Dế đồng dẫn ra thì đứng cạnh hang giả, ngoài tầm với")
 	v.enter("meadow")
 	v.x = v.spot_x("cave")
 	v.press("hand")
@@ -918,7 +937,7 @@ func _test_spots() -> void:
 				_check(absf(x - float(spots[j]["x"])) >= VillageSim.MIN_GAP, "%s: %s và %s đủ xa nhau" % [id, spots[i]["id"], spots[j]["id"]])
 			for ax in arrive[id]:
 				_check(absf(float(ax) - x) > reach, "%s: vừa tới x %.0f không chạm sẵn chỗ %s" % [id, ax, spots[i]["id"]])
-	_check(count == 14, "có 14 chỗ tương tác (%d)" % count)
+	_check(count == 16, "có 16 chỗ tương tác (%d)" % count)
 	# Cửa Bãi Cỏ Sương nằm ở Đồi cỏ, không còn chỗ hái trong làng; vật nhặt không đè lên chỗ bấm nào trong cùng phòng.
 	var has_gather := {}
 	for id in rooms:
@@ -985,7 +1004,11 @@ func _test_gates() -> void:
 	v.enter("meadow")
 	v.x = v.spot_x("hole")
 	v.press("hand")
-	_check(v.events.has("pasture"), "thắng Dế đồng thì vào được Bãi Cỏ Sương")
+	_check(v.room == "tunnel1", "thắng Dế đồng thì vào được hang giả")
+	v.enter("tunnel2")
+	v.x = v.spot_x("pasture")
+	v.press("hand")
+	_check(v.events.has("pasture"), "thắng Dế đồng thì lên được Bãi Cỏ Sương ở cuối hang giả")
 	v.beaten[1] = true
 	v.enter("tea")
 	v.x = v.spot_x("surface")

@@ -409,7 +409,7 @@ static func _spots(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 			var gate_of := {"pasture": "pasture", "hole": "pasture", "road": "road", "surface": "banyan", "secret": "soon"}
 			var shut: bool = gate_of.has(id) and not s.gate_open(String(gate_of[id]))
 			# Cửa hang có biển "mũi tên xuống"; lối ra ngoài, Bãi Cỏ Sương, Chợ Lá là biển cắm đất (bản khóa có ổ khóa).
-			if id in ["exit", "cave", "hole", "out", "den", "tea", "leave_tea", "secret"]:
+			if id in ["exit", "cave", "hole", "out", "den", "tea", "leave_tea", "secret", "pasture"]:
 				Kit.sign(ci, PEN, "entrance", Lang.t(DOOR_TAGS[id]), tag_at, 76.0, shut, 26)
 			else:
 				# Cắm chân cột xuống đường, có bóng dưới chân; cột dài hơn để biển vẫn ở độ cao cũ.

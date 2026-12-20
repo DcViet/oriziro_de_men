@@ -72,7 +72,6 @@ const TEXT := {
 	"h_den": ["Quán trà", "Tea shop"],
 	"room_tunnel1": ["Hang trống", "Empty tunnel"],
 	"room_tunnel2": ["Hang trống", "Empty tunnel"],
-	"room_tunnel3": ["Hang trống", "Empty tunnel"],
 	"h_read": ["Xem huy hiệu", "View badges"],
 	"room_banyan": ["Gốc Đa", "Banyan roots"],
 	"room_tea": ["Quán trà", "Tea shop"],

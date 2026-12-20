@@ -39,7 +39,12 @@ const EXTRA_ROOMS := {
 		"spots": [{"id": "exit", "x": 150}]},
 	"tea": {"name": "Quán trà", "floor": 494, "pin": [728, 292], "item": "", "label": "", "x": 0,
 		"left": "workshop", "right": "bedroom", "bg": "plain",
-			"spots": [{"id": "leave_tea", "x": 200}, {"id": "duel1", "x": 520}, {"id": "surface", "x": 760}, {"id": "duel2", "x": 1000}]},
+			"spots": [{"id": "leave_tea", "x": 200}, {"id": "surface", "x": 600}, {"id": "duel2", "x": 1000}]},
+	# Hang giả từ Đồi cỏ: hai hang trống, Dế chũi đứng trong hang thứ hai, cuối hang là lối lên Bãi Cỏ Sương.
+	"tunnel1": {"name": "Hang trống", "floor": 494, "item": "", "label": "", "x": 0,
+		"left": "", "right": "tunnel2", "bg": "plain", "spots": [{"id": "out", "x": 200}]},
+	"tunnel2": {"name": "Hang trống", "floor": 494, "item": "", "label": "", "x": 0,
+		"left": "tunnel1", "right": "", "bg": "plain", "spots": [{"id": "duel1", "x": 560}, {"id": "pasture", "x": 1100}]},
 	"bedroom": {"name": "Phòng ngủ", "floor": 494, "pin": [1127, 405], "item": "dew", "label": "Giọt sương", "x": 640,
 		"left": "tea", "right": "study", "bg": "plain"},
 	"study": {"name": "Phòng đọc", "floor": 494, "pin": [1048, 554], "item": "", "label": "", "x": 0,
@@ -67,10 +72,12 @@ const LINKS := {
 ## Cửa hang: chỗ đứng sau khi đi qua.
 ## cave là cửa thật (cây gốc, vào Hang của tôi); hole là lối giả ở Đồi cỏ (vào hang trống), out ra lại Đồi cỏ.
 ## surface (cuối Phòng đọc, Quán trà, cuối hang trống) lên Gốc Đa; den là hang nhỏ ở Gốc Đa, dẫn xuống Phòng trà.
-const DOORS := {"exit": ["meadow", 225.0], "cave": ["home", 340.0], "tea": ["tea", 350.0], "leave_tea": ["meadow", 510.0],
+const DOORS := {"exit": ["meadow", 225.0], "cave": ["home", 340.0], "hole": ["tunnel1", 350.0], "out": ["meadow", 1050.0], "tea": ["tea", 350.0], "leave_tea": ["meadow", 510.0],
 	"surface": ["banyan", 775.0], "den": ["tea", 350.0]}
 ## Về từ màn riêng thì đứng cạnh cửa đã vào (cách cửa 140, ngoài tầm với): Bãi Cỏ Sương về Đồi cỏ, Chợ Lá (và hang đuổi bắt) về Gốc Đa.
-const RETURN_AT := {"pasture": ["meadow", 1050.0], "road": ["field", 1130.0]}
+const RETURN_AT := {"pasture": ["tunnel2", 960.0], "road": ["field", 1130.0]}
+## Dế đồng dẫn Mèn ra đứng cạnh Hang nhỏ ở Đồi cỏ (lối bí mật tới Bãi Cỏ Sương).
+const LEAD_AT := ["meadow", 1050.0]
 ## Chỗ đứng khi chọn phòng trên bản đồ (mặc định 350), với phòng mà 350 đang nằm trong tầm với một chỗ bấm.
 const ENTRY := {"meadow": 225.0, "banyan": 235.0, "field": 300.0}
 const ENTRY_DEFAULT := 350.0
@@ -160,7 +167,7 @@ func tell(key: String, args: Array = []) -> void:
 ## (và Phòng ngủ, Phòng đọc), thắng Bọ ngựa mở đường tới võ đài Gốc Đa, thắng Xén tóc mở đường ra Chợ Lá.
 const GATES := {"pasture": 0, "field": 0, "banyan": 2, "road": 0}
 ## Phòng nằm sau khóa nào.
-const ROOM_GATE := {"banyan": "banyan", "field": "field", "music": "soon", "workshop": "soon", "cellar": "soon", "pantry": "soon", "bedroom": "soon", "study": "soon"}
+const ROOM_GATE := {"tunnel1": "pasture", "banyan": "banyan", "field": "field", "music": "soon", "workshop": "soon", "cellar": "soon", "pantry": "soon", "bedroom": "soon", "study": "soon"}
 ## Các phòng khóa chờ bản cập nhật sau (khóa "soon"): lối vào ẩn ở Cánh đồng, nhảy ba lần thì hiện ra. `later_open` chỉ để kiểm thử.
 var later_open := false
 ## Lần nhảy gần nhất (ms) và số lần nhảy liên tiếp ở Cánh đồng.
@@ -262,8 +269,8 @@ func _use_spot(spot: String) -> void:
 		# Lối xuống các phòng còn khóa, chờ bản cập nhật sau.
 		_locked("soon")
 		return
-	elif spot == "pasture" or spot == "hole":
-		# Lối bí mật từ Đồi cỏ tới Bãi Cỏ Sương, mở khi thắng Dế đồng.
+	elif spot == "pasture":
+		# Cuối hang giả: lên Bãi Cỏ Sương.
 		if not gate_open("pasture"):
 			_locked("pasture")
 			return

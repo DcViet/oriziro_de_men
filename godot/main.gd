@@ -323,7 +323,7 @@ func _duel_over(victory: bool) -> void:
 ## Sau lời Dế đồng: Mèn đứng ở Đồi cỏ, cách biển Bãi Cỏ Sương một quãng (đi tới rồi chọn vào).
 func _lead_to_pasture() -> void:
 	village.mode = ""
-	var back: Array = VillageSim.RETURN_AT["pasture"]
+	var back: Array = VillageSim.LEAD_AT
 	village.beaten.assign(save.duel_won)
 	village.enter(String(back[0]), float(back[1]))
 	village.dir = "left"

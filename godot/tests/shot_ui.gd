@@ -46,6 +46,7 @@ func _initialize() -> void:
 		["room_meadow_pasture", func(): main.village.beaten[0] = true; main.village.enter("meadow", 1050.0); main.village.dir = "left"],
 		["room_field", func(): main.village.enter("field", 960.0); main.village.dir = "left"],
 		["room_field_secret", func(): main.village.jr.visit("secret"); main.village.enter("field", 480.0)],
+		["room_tunnel2", func(): main.village.enter("tunnel2", 350.0)],
 		["field_end", func(): main.chase.open(); main.chase.mode = "field"; main.chase.x = ChaseSim.FIELD_END; main.chase.time = 2.0; main.screen = main.Scr.CHASE],
 		["pantry", func(): main.village.mode = ""; main.village.home.grass = 5; main.village.home.dew = 12; main.village.enter("pantry", 560.0)],
 		["home_noel", func(): main.village.mode = ""; for k in JournalSim.DECOR: main.village.jr.save.decor_placed.append(k); main.village.enter("home", 700.0)],
