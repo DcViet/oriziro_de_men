@@ -4,7 +4,7 @@ extends SceneTree
 
 var main: Node
 var out_dir := "."
-var names := ["x0", "pasture", "pantry", "hud"]
+var names := ["x0", "pasture", "pantry", "hud", "arena"]
 var at := -1
 var t := 0.0
 
@@ -29,8 +29,14 @@ func _set_up(n: String) -> void:
 			main.village.home.grass = 14.0
 			main.village.home.dew = 12.0
 			main.village.enter("pantry")
+		"arena":
+			main.duel.open_arena(0)
+			main.screen = main.Scr.DUEL
+			main.duel.press("start")
 		"hud":
 			main.village.enter("bedroom")
+			main.village.msg = "v_start"
+			main.village.until = main.village.now + 1.0e9
 
 
 func _process(delta: float) -> bool:

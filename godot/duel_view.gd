@@ -236,27 +236,30 @@ static func _ready(ci: CanvasItem, font: Font, hits: Array) -> void:
 	_btn(ci, font, hits, "home", Lang.t("duel_back"), 124, 160, 172)
 
 
-## Thanh trạng thái một bên: tên, máu, nộ (hoặc nhịp ra đòn), ảnh đại diện và cấp.
+## Thanh trạng thái một bên: tên và cấp, thanh máu (khung và phần màu của họa sĩ), nộ (hoặc nhịp ra đòn) và chân dung trong vòng khăn.
 static func _top(ci: CanvasItem, font: Font, d: DuelSim, right: bool) -> void:
 	var x := 752.0 if right else 109.0
 	var col := RED if right else MINT
 	var hx := 1199.0 if right else 81.0
 	var life := d.ehp if right else d.hp
 	var full := d.ehp_max if right else d.hp_max
-	_rect(ci, x + 210.0, 60, 440, 76, 18, Color("0b252cee"))
-	_text(ci, font, Lang.t("duel_n%d" % d.sel) if right else Lang.t("duel_me"), 1144.0 if right else 136.0, 39, 23, IVORY, 1 if right else -1)
-	_text(ci, font, "%d / %d" % [life, full], 771.0 if right else 509.0, 39, 17, IVORY, -1 if right else 1)
-	_bar(ci, x + 18.0, 65, 384, 16, float(life) / float(full), col)
+	_rect(ci, x + 210.0, 61, 440, 94, 18, Color("0b252cee"))
+	var who := Lang.t("duel_n%d" % d.sel) if right else Lang.t("duel_me")
+	var lv: int = DuelSim.LEVELS[d.sel] if right else d.level
+	_text(ci, font, "%s · %s" % [who, Lang.tf("h_level", [lv])], 1144.0 if right else 136.0, 33, 22, IVORY, 1 if right else -1)
+	var bar := Rect2(824.0 if right else 136.0, 42, 320, 57)
+	VillageView.res_bar(ci, bar, float(life) / float(full), "fills/fill_hp", "%d / %d" % [life, full], _font(font), "plates/health", 19)
 	var second := clampf(1.0 - d.delay / 2.0, 0.0, 1.0) if right else float(d.charge) / 100.0
-	_bar(ci, x + 18.0, 85, 384, 6, second, Color("fca559") if right else Color("ffc338"))
-	_ellipse(ci, hx, 58, 49, 49, NAVY, GOLD, 3.0)
-	_ellipse(ci, hx, 58, 43, 43, Color("87342a") if right else Color("236b6b"), col)
+	_bar(ci, bar.position.x + 12.0, 103, 296, 6, second, Color("fca559") if right else Color("ffc338"))
+	var tx: Texture2D
+	var src: Rect2
 	if right:
-		_disc(ci, VillageView.tex_duel("r%d.webp" % d.sel), Rect2(90, 30, 274, 274), Rect2(hx - 51.0, 7, 102, 102), Vector2(hx, 58), 42.0)
+		tx = VillageView.tex_duel("r%d.webp" % d.sel)
+		src = Rect2(90, 30, 274, 274)
 	else:
-		_disc(ci, VillageView.tex("hero/punch_right.webp"), Rect2(120, 18, 116, 116), Rect2(hx - 46.0, 12, 92, 92), Vector2(hx, 58), 42.0)
-	_ellipse(ci, hx, 99, 16, 16, NAVY, GOLD)
-	_text(ci, font, str(DuelSim.LEVELS[d.sel] if right else d.level), hx, 99, 16)
+		tx = ChaseView.tex("idle.png")
+		src = VillageView.HEAD_SHOT
+	VillageView._portrait(ci, "slots/portrait_blue" if right else "slots/portrait_red", Vector2(hx, 58), 112.0, tx, src)
 
 
 static func _controls(ci: CanvasItem, font: Font, cd: Array, charge: int, energy: float, held: Dictionary, hits: Array) -> void:

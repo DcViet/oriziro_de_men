@@ -94,18 +94,76 @@ static func _bar(ci: CanvasItem, r: Rect2, frac: float, fill: Color, label: Stri
 		ci.draw_string(font, p, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("fff6dc"))
 
 
-## Thanh tài nguyên (cỏ, sương) trên khung rỗng của họa sĩ (plates/resource): phần màu nằm trong lòng thanh
-## (x 6 đến 94%, y 26 đến 74%), cắt theo tỉ lệ còn lại chứ không kéo giãn viền.
-static func res_bar(ci: CanvasItem, r: Rect2, frac: float, fill: Color, label: String, font: Font) -> void:
+## Thanh số liệu trên khung rỗng của họa sĩ (`plate` là plates/resource hoặc plates/health, `fill` là fills/...): phần màu nằm
+## trong lòng thanh (x 6 đến 94%, y 26 đến 74%), cắt theo tỉ lệ còn lại từ bên trái chứ không kéo giãn hai đầu.
+static func res_bar(ci: CanvasItem, r: Rect2, frac: float, fill: String, label: String, font: Font, plate: String = "plates/resource", size: int = 17) -> void:
 	var inner := Rect2(r.position + Vector2(r.size.x * 0.06, r.size.y * 0.26), Vector2(r.size.x * 0.88, r.size.y * 0.48))
-	ci.draw_texture_rect(kit("plates/resource"), r, false)
-	if frac > 0.0:
-		ci.draw_rect(Rect2(inner.position, Vector2(inner.size.x * clampf(frac, 0.0, 1.0), inner.size.y)), fill)
-		ci.draw_rect(Rect2(inner.position, Vector2(inner.size.x * clampf(frac, 0.0, 1.0), inner.size.y * 0.4)), Color(1, 1, 1, 0.16))
-	var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
-	var p := Vector2(r.get_center().x - tw * 0.5, r.get_center().y + 6.0)
-	ci.draw_string_outline(font, p, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color(0.1, 0.05, 0.02, 0.85))
-	ci.draw_string(font, p, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color("fff6dc"))
+	ci.draw_texture_rect(kit(plate), r, false)
+	var k := clampf(frac, 0.0, 1.0)
+	if k > 0.0:
+		var t := kit(fill)
+		ci.draw_texture_rect_region(t, Rect2(inner.position, Vector2(inner.size.x * k, inner.size.y)), Rect2(0, 0, t.get_width() * k, t.get_height()))
+	if label != "":
+		var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var p := Vector2(r.get_center().x - tw * 0.5, r.get_center().y + size * 0.35)
+		ci.draw_string_outline(font, p, label, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 5, Color(0.1, 0.05, 0.02, 0.85))
+		ci.draw_string(font, p, label, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color("fff6dc"))
+
+
+## Vùng đầu Mèn trong ô đầu tiên của bảng đứng nghỉ (ô 512), dùng làm ảnh đại diện.
+const HEAD_SHOT := Rect2(192, 42, 126, 126)
+
+
+## Khung thông số (panels/hud): ảnh đại diện Mèn trong vòng khăn đỏ, tên, cấp, thanh cỏ và sương. `p` là góc trên trái, `w` là bề rộng.
+static func stats_panel(ci: CanvasItem, font: Font, p: Vector2, w: float, level: int, grass: int, dew: int, cap: int) -> void:
+	var h := w * 249.0 / 666.0
+	ci.draw_texture_rect(kit("panels/hud"), Rect2(p, Vector2(w, h)), false)
+	_portrait(ci, "slots/portrait_red", Vector2(p.x + w * 0.165, p.y + h * 0.40), w * 0.27, ChaseView.tex("idle.png"), HEAD_SHOT)
+	var name := Lang.t("duel_me")
+	ci.draw_string_outline(font, Vector2(p.x + w * 0.31, p.y + h * 0.27), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 4, Color(0.05, 0.1, 0.08, 0.8))
+	ci.draw_string(font, Vector2(p.x + w * 0.31, p.y + h * 0.27), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color("fff1ca"))
+	var lv := Lang.tf("h_level", [level])
+	var lw := font.get_string_size(lv, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+	ci.draw_string(font, Vector2(p.x + w * 0.94 - lw, p.y + h * 0.26), lv, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("f3c969"))
+	var bw := w * 0.52
+	var bh := bw * 99.0 / 559.0
+	var x := p.x + w * 0.42
+	var rows := [["grass", "fills/fill_food", grass, 0.555], ["drop", "fills/fill_water", dew, 0.81]]
+	for row in rows:
+		var cy: float = p.y + h * float(row[3])
+		ico(ci, String(row[0]), Vector2(x - bh * 0.62, cy), bh * 0.95)
+		res_bar(ci, Rect2(x, cy - bh * 0.5, bw, bh), float(row[2]) / float(cap), String(row[1]), "%d/%d" % [row[2], cap], font)
+
+
+## Ảnh đại diện trong vòng tròn của khung chân dung (slots/portrait_*): tâm vòng ở 50% ngang, 41% dọc, bán kính 29% bề ngang.
+static func _portrait(ci: CanvasItem, frame: String, c: Vector2, size: float, art: Texture2D, src: Rect2) -> void:
+	var tl := c - Vector2(size * 0.5, size * 0.41)
+	# Ruột khung là nền nâu đặc nên vẽ khung trước rồi mới đặt ảnh lên trên.
+	ci.draw_texture_rect(kit(frame), Rect2(tl, Vector2(size, size)), false)
+	var r := size * 0.27
+	DuelView._disc(ci, art, src, Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0), c, r)
+
+
+## Khung lời thoại (panels/dialogue): nền giấy, đuôi khăn đỏ ở góc dưới trái. `r` là ô đặt khung (giữ tỉ lệ ảnh, căn giữa theo chiều ngang,
+## sát đáy ô). Có `speaker` thì tên người nói nằm trên cùng; lời tự xuống dòng trong vùng giấy, không chạm đuôi khăn.
+static func speech(ci: CanvasItem, font: Font, r: Rect2, text: String, speaker: String = "") -> void:
+	var w := r.size.x
+	var k := w / 668.0
+	var h := 270.0 * k
+	var o := Vector2(r.position.x, r.end.y - h)
+	ci.draw_texture_rect(kit("panels/dialogue"), Rect2(o, Vector2(w, h)), false)
+	var tx := o.x + 58.0 * k
+	var tw := 540.0 * k
+	var top := o.y + 30.0 * k
+	var bottom := o.y + 138.0 * k
+	var brown := Color("6b3f1c")
+	var fs := clampi(int(26.0 * k * 1.15), 18, 26)
+	if speaker != "":
+		ci.draw_string(font, Vector2(tx, top + fs), speaker, HORIZONTAL_ALIGNMENT_LEFT, tw, int(fs * 1.12), Color("8a4a14"))
+		top += fs * 1.5
+	var sz := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, tw, fs)
+	var y := top + maxf(0.0, (bottom - top - sz.y) * 0.5)
+	ci.draw_multiline_string(font, Vector2(tx, y + font.get_ascent(fs)), text, HORIZONTAL_ALIGNMENT_LEFT, tw, fs, 3, brown)
 
 
 static func tex(path: String) -> Texture2D:
@@ -339,23 +397,18 @@ static func _home_effects(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 static func _hud(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hits: Array) -> void:
 	var h := s.home
 	# Hàng trên: vật phẩm, tên phòng, sổ Nhật ký, tạm nghỉ.
-	_box(ci, Rect2(22, 22, 259, 66), 32, NAVY)
-	_pic(ci, "props/clover.png", Vector2(61, 55), 69.0)
-	_text(ci, font, Lang.tf("v_items", [s.collected(), VillageSim.NEED]), Vector2(177, 56), 23)
 	_box(ci, Rect2(493, 22, 294, 59), 29, NAVY)
 	_text(ci, font, Lang.t("room_%s" % s.room), Vector2(640, 53), 29)
 	# Bản đồ, túi, huy hiệu gộp vào một cuốn sổ Nhật ký; nút này mở lại đúng tab đã xem gần nhất.
 	DiaryView.row(ci, hits, false, "book", Rect2(1004, 26, 162, 66), Lang.t("t_diary"), true, "", 34)
 	_button(ci, hits, held, "pause", Vector2(1214, 59), 109.0)
-	# Hàng phụ (thêm từ mẫu giao diện): cấp, kho cỏ, kho sương, ghi "có / sức chứa".
-	var cap := float(h.cap())
-	var lv := Rect2(22, 100, 106, 36)
-	_pill(ci, lv)
-	_text(ci, font, Lang.tf("h_level", [h.level()]), lv.get_center(), 20)
-	ico(ci, "grass", Vector2(158, 118), 38.0)
-	res_bar(ci, Rect2(182, 105, 156, 28), float(h.grass) / cap, Color("6fae3c"), "%d/%d" % [h.grass, h.cap()], font)
-	ico(ci, "drop", Vector2(364, 118), 36.0)
-	res_bar(ci, Rect2(386, 105, 156, 28), float(h.dew) / cap, Color("4aa3d8"), "%d/%d" % [h.dew, h.cap()], font)
+	# Khung thông số của họa sĩ: ảnh đại diện, tên, cấp, kho cỏ và kho sương (có / sức chứa).
+	stats_panel(ci, font, Vector2(10, 8), 440.0, h.level(), h.grass, h.dew, h.cap())
+	# Số vật phẩm đã nhặt, đặt dưới tên phòng.
+	var items := Rect2(540, 90, 200, 40)
+	_pill(ci, items)
+	_pic(ci, "props/clover.png", Vector2(items.position.x + 28.0, items.get_center().y), 40.0)
+	_text(ci, font, Lang.tf("v_items", [s.collected(), VillageSim.NEED]), Vector2(items.get_center().x + 16.0, items.get_center().y), 19)
 	_button(ci, hits, held, "left", Vector2(79, 638), 146.0)
 	_button(ci, hits, held, "right", Vector2(213, 638), 146.0)
 	_button(ci, hits, held, "down", Vector2(337, 638), 111.0)
@@ -384,10 +437,10 @@ static func _hud(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hi
 	elif s.item_visible() and s.near_item():
 		hint = Lang.tf("v_take", [Lang.t("item_%s" % r["item"])])
 	if hint != "" and s.climb == 0:
-		_box(ci, Rect2(314, 524, 652, 50), 25, NAVY)
-		_text(ci, font, hint, Vector2(640, 550), 23)
-		# Chạm vào dòng gợi ý cũng như bấm nút bàn tay (đỡ phải với tới nút ở góc).
-		hits.append({"rect": Rect2(314, 524, 652, 50), "id": "hand"})
+		var box := Rect2(398, 520, 400, 190)
+		speech(ci, font, box, hint)
+		# Chạm vào khung lời cũng như bấm nút bàn tay (đỡ phải với tới nút ở góc).
+		hits.append({"rect": Rect2(box.position.x, box.end.y - 160.0, box.size.x, 160.0), "id": "hand"})
 
 
 ## Món trong túi đã có icon của họa sĩ (thiếu thì dùng hình cũ ở art/village/props, chờ họa sĩ vẽ tiếp).
