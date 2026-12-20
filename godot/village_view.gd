@@ -391,12 +391,13 @@ static func _spots(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 			_rival(ci, font, s, int(id.substr(4)), sx, fl)
 			continue
 		if id == "upgrade":
-			var tag_up := Vector2(clampf(sx, 200.0, W - 200.0), fl - 250.0 + BOB * sin(s.now / BOB_T))
+			var tag_up := Vector2(clampf(sx, 200.0, W - 200.0), fl - 250.0)
 			var uc := s.jr.pantry_cost(s.home)
 			_tag(ci, font, Lang.t("h_upgrade_max") if uc.is_empty() else Lang.tf("h_upgrade", [JournalSim.cost_text(uc)]), tag_up)
 		elif DOOR_TAGS.has(id):
 			# Cửa và biển chỉ đường có chữ để người chơi thấy lối đi.
-			var tag_at := Vector2(clampf(sx, 90.0, W - 110.0), fl - 150.0 + BOB * sin(s.now / BOB_T))
+			# Chỉ biển ra Chợ Lá nhún lên xuống để gọi chú ý; biển cắm đất và biển vào hang đứng yên.
+			var tag_at := Vector2(clampf(sx, 90.0, W - 110.0), fl - 150.0 + (BOB * sin(s.now / BOB_T) if id == "road" else 0.0))
 			var gate_of := {"pasture": "pasture", "road": "road", "surface": "banyan"}
 			var shut: bool = gate_of.has(id) and not s.gate_open(String(gate_of[id]))
 			# Cửa hang có biển "mũi tên xuống"; lối ra ngoài, Bãi Cỏ Sương, Chợ Lá là biển cắm đất (bản khóa có ổ khóa).
@@ -432,10 +433,10 @@ static func _rival(ci: CanvasItem, font: Font, s: VillageSim, i: int, x: float, 
 	# Tên đối thủ là chữ viết tay có viền kem (đọc được cả trên nền tối) và mũi tên vàng chỉ xuống đầu.
 	var nm := "%s · %s" % [Lang.t("duel_n%d" % i), Lang.tf("h_level", [DuelSim.LEVELS[i]])]
 	var nw := PEN.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
-	var nb := y + 0.5 * BOB * sin(s.now / BOB_T) + (PEN.get_ascent(32) - PEN.get_descent(32)) * 0.5
+	var nb := y + (PEN.get_ascent(32) - PEN.get_descent(32)) * 0.5
 	ci.draw_string_outline(PEN, Vector2(x - nw * 0.5, nb), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, 8, Color(1.0, 0.96, 0.82, 0.85))
 	ci.draw_string(PEN, Vector2(x - nw * 0.5, nb), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, PEN_INK)
-	ico_kit(ci, "hud/pointer", Vector2(x, y + 28.0 + 0.7 * BOB * sin(s.now / BOB_T)), 24.0)
+	ico_kit(ci, "hud/pointer", Vector2(x, y + 28.0), 24.0)
 	if s.beaten[i]:
 		ico(ci, "medal", Vector2(x + nw * 0.5 + 30.0, y - 6.0), 46.0)
 

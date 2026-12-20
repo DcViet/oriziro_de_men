@@ -89,22 +89,29 @@ static func _nine(ci: CanvasItem, name: String, sl: Array, r: Rect2, k: float, m
 ## Bảng lớn (hộp thoại, màn kết quả): mood là inventory (xanh rêu, chữ sáng), journal_page (giấy), reward (giấy, thắng) hoặc defeat (đỏ, thua).
 ## Bộ UI màu nước: "inventory" dùng tấm xanh rêu panels/hud để chữ kem cũ vẫn đọc được.
 static func panel(ci: CanvasItem, r: Rect2, mood: String = "inventory", a: float = 1.0) -> void:
-	nine(ci, "panels/hud" if mood == "inventory" else "panels/" + mood, r, PANEL_K, Color(1, 1, 1, a))
+	light = mood in ["paper", "journal_page"]
+	on_button = false
+	nine(ci, "panels/hud" if mood == "inventory" else ("panels/journal_page" if mood == "paper" else "panels/" + mood), r, PANEL_K, Color(1, 1, 1, a))
 
 
 ## Bảng tên, nhãn, dòng chú thích: nền xanh rêu (cảnh báo là mảng đỏ). Lề tỉ lệ theo chiều cao ô.
 static func plate(ci: CanvasItem, r: Rect2, a: float = 1.0, warm: bool = false) -> void:
 	var k := clampf(r.size.y / 160.0, 0.18, 0.5)
+	light = not warm
+	on_button = false
 	if warm:
 		nine(ci, "plates/primary", r, k, Color(1, 1, 1, a))
 	else:
-		nine(ci, "panels/hud", r, k * 0.9, Color(1, 1, 1, a))
+		# Giấy xé kem (như thẻ cấp, thẻ tên phòng ở làng), chữ mực nâu.
+		nine(ci, "plates/paper", r, k, Color(1, 1, 1, a))
 
 
 ## Nút chữ: xanh rêu thường, vàng khi là nút chính (`hot`). `down` là đang giữ (nhỏ lại một chút).
 static func button(ci: CanvasItem, r: Rect2, hot: bool, down: bool = false) -> void:
 	var rr := r.grow(-r.size.y * 0.04) if down else r
 	var k := clampf(rr.size.y / 160.0, 0.2, 0.5)
+	light = false
+	on_button = true
 	nine(ci, "plates/selected" if hot else "plates/secondary", rr, k)
 
 
@@ -117,17 +124,28 @@ static func label_color(hot: bool) -> Color:
 static func frame(ci: CanvasItem, r: Rect2, fill: Color, a: float = 1.0) -> void:
 	var red := fill.r > fill.g + 0.22 and fill.r > fill.b + 0.22
 	if r.size.y >= 150.0 and r.size.x >= 440.0:
-		panel(ci, r, "defeat" if red else "inventory", a)
+		panel(ci, r, "defeat" if red else "paper", a)
 	else:
 		plate(ci, r, a, red)
 
 
 ## Đang vẽ chữ trên bảng vàng (màn thắng): chữ kem, vàng nhạt đổi sang mực nâu cho đọc được. Bật quanh đoạn vẽ bảng thưởng.
 static var on_gold := false
+## Vừa vẽ tấm nền sáng (giấy kem, bảng vàng): chữ vẽ ngay sau đó phải là mực nâu. Mỗi tấm nền, nút vẽ sau sẽ đặt lại cờ này.
+static var light := false
+## Vừa vẽ nút chữ: nhãn nút đã có màu riêng (label_color), không đổi mực.
+static var on_button := false
 
 
 static func ink(col: Color) -> Color:
+	if on_button:
+		return col
 	if not on_gold:
+		if light and col.get_luminance() > 0.5:
+			# Chữ sáng (kem, vàng, xanh nhạt) đổi sang mực nâu; màu có sắc thì chỉ tối lại.
+			if col.s < 0.3:
+				return Color("4a2a0c")
+			return col.darkened(0.55)
 		return col
 	if col == DuelView.IVORY:
 		return Color("4a2a0c")
@@ -137,4 +155,6 @@ static func ink(col: Color) -> Color:
 		return Color("8f1f10")
 	if col == DuelView.MINT:
 		return Color("1c5a36")
+	if col.get_luminance() > 0.6:
+		return col.darkened(0.55) if col.s >= 0.3 else Color("4a2a0c")
 	return col

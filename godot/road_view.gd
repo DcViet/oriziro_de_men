@@ -221,7 +221,8 @@ static func _talk(ci: CanvasItem, font: Font, r: RoadSim, hits: Array) -> void:
 	if r.page == 4:
 		key = "road_l4a" if r.peace else "road_l4b"
 	var f := DuelView._font(font)
-	ci.draw_multiline_string(f, Vector2(93, 573), Lang.t(key), HORIZONTAL_ALIGNMENT_LEFT, 1094, 24, 2, DuelView.IVORY)
+	Kit.light = true  # lời thoại nằm trên giấy kem (hộp lớn), mực nâu
+	ci.draw_multiline_string(f, Vector2(93, 573), Lang.t(key), HORIZONTAL_ALIGNMENT_LEFT, 1094, 24, 2, Kit.ink(DuelView.IVORY))
 	if r.page == 3:
 		DuelView._btn(ci, font, hits, "call", Lang.t("road_call"), 347, 647, 475)
 		DuelView._btn(ci, font, hits, "dare", Lang.t("road_dare"), 920, 647, 475, true)
@@ -257,7 +258,7 @@ static func _hud(ci: CanvasItem, font: Font, r: RoadSim, held: Dictionary, hits:
 
 static func _panel(ci: CanvasItem, font: Font, r: RoadSim, hits: Array) -> void:
 	ci.draw_rect(Rect2(0, 0, W, H), Color("0a152769"))
-	var mood := "reward" if r.mode == "won" else ("defeat" if r.mode == "lost" else "inventory")
+	var mood := "reward" if r.mode == "won" else ("defeat" if r.mode == "lost" else "paper")
 	Kit.panel(ci, Rect2(640 - 412, 360 - 215, 824, 430), mood)
 	Kit.on_gold = mood == "reward"
 	_panel_body(ci, font, r, hits)

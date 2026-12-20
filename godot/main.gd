@@ -1258,6 +1258,8 @@ func _on_button(id: String) -> void:
 # ------------------------------------------------------------------ vẽ
 
 func _draw() -> void:
+	Kit.light = false
+	Kit.on_button = false
 	match screen:
 		Scr.LOAD:
 			var lf := VillageView.fit(Vector2(W, H))

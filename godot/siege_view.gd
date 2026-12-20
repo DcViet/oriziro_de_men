@@ -196,7 +196,7 @@ static func _overlay(ci: CanvasItem, font: Font, s: SiegeSim, hits: Array) -> vo
 	var help := s.phase == "help"
 	hits.clear()
 	ci.draw_rect(Rect2(0, 0, W, H), Color("061b28aa"))
-	Kit.panel(ci, Rect2(640 - 442, 355 - 248, 884, 496), "reward" if win else ("defeat" if fail else "inventory"))
+	Kit.panel(ci, Rect2(640 - 442, 355 - 248, 884, 496), "reward" if win else ("defeat" if fail else "paper"))
 	Kit.on_gold = win
 	_overlay_body(ci, font, s, hits, win, fail, help)
 	Kit.on_gold = false

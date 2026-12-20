@@ -62,6 +62,7 @@ static func _rect(ci: CanvasItem, x: float, y: float, w: float, h: float, r: int
 	if line.a > 0.0 and lw > 0 and fill.a > 0.0:
 		Kit.frame(ci, Rect2(x - w * 0.5, y - h * 0.5, w, h), fill, minf(1.0, line.a))
 		return
+	Kit.light = false
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = fill
 	sb.set_corner_radius_all(r)
@@ -109,6 +110,7 @@ static func _img(ci: CanvasItem, name: String, x: float, y: float, d: float) -> 
 static func _btn(ci: CanvasItem, font: Font, hits: Array, id: String, label: String, x: float, y: float, w: float, hot: bool = false) -> void:
 	Kit.button(ci, Rect2(x - w * 0.5, y - 28.0, w, 56.0), hot)
 	_text(ci, font, label, x, y - 1.0, 22, Kit.label_color(hot))
+	Kit.on_button = false
 	hits.append({"id": id, "rect": Rect2(x - w * 0.5, y - 33.0, w, 68.0)})
 
 
@@ -204,6 +206,10 @@ static func _cost_note(ci: CanvasItem, font: Font, d: DuelSim, y: float, pill: b
 	var short := int(d.have[0]) < int(c[0]) or int(d.have[1]) < int(c[1])
 	if pill:
 		_rect(ci, 640, y, 420, 38, 17, NAVY)
+	# Trên bảng thưởng vàng (thắng) chữ phải là mực nâu.
+	Kit.on_button = false
+	if not pill:
+		Kit.light = d.page == "result" and d.won_fight
 	_text(ci, font, Lang.cost_text(c), 640, y, 19, Color("ff8c7a") if short else GOLD)
 
 
@@ -462,7 +468,7 @@ static func _skill(ci: CanvasItem, id: int, ms: float) -> void:
 static func _panel(ci: CanvasItem, font: Font, d: DuelSim, hits: Array) -> void:
 	ci.draw_rect(Rect2(0, 0, W, H), Color("09162485"))
 	# Thắng: bảng thưởng vàng; thua: bảng đỏ; còn lại bảng xanh.
-	var mood := "inventory"
+	var mood := "paper"
 	if d.page == "result":
 		mood = "reward" if d.won_fight else "defeat"
 	Kit.panel(ci, Rect2(640 - 462, 360 - 258.5, 924, 517), mood)
