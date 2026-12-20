@@ -23,7 +23,8 @@ const KIT_ICON := {"grass": "items/grass", "drop": "items/dew", "medal": "nav/me
 ## Tên nút điều khiển (art/village/ui cũ) ứng với icon trong art/kit; không có ở đây thì tên nút chính là tên icon.
 ## Đường kính đĩa nút so với ô đặt nút.
 const DISC := 0.76
-const KIT_BUTTON := {"hand": "actions/interact", "check": "actions/confirm", "map": "nav/map", "bag": "nav/bag"}
+## Phần đĩa nhìn thấy so với cả ảnh nút cũ.
+const BUTTON_DISC := 0.73
 
 
 ## Ảnh của màn giao đấu (art/duel).
@@ -56,19 +57,13 @@ static func ico(ci: CanvasItem, name: String, c: Vector2, size: float, col: Colo
 	ci.draw_texture_rect(t, Rect2(c - sz * 0.5, sz), false, col)
 
 
-## Nút tròn điều khiển: đĩa tối viền vàng, icon vàng của họa sĩ ở giữa ("đặt biểu tượng lên nền tối cho nổi").
-## `id` là tên nút (left, right, down, up, punch, kick, hand, pause, close, check, map, bag); `d` là đường kính.
+## Nút tròn điều khiển theo kiểu cũ (đĩa xanh than viền vàng, mũi tên hoặc hình kem, vòng lá phía dưới; art/village/ui).
+## Giữ kiểu này cho mũi tên, bàn tay, đấm, đá, tạm dừng... theo ý người làm game; icon của bộ giao diện 01 dùng ở chỗ khác (tab, màn mở đầu).
+## `id` là tên nút (left, right, down, up, punch, kick, hand, pause, close, check, map, bag); `cell` là ô đặt nút.
 static func kit_button(ci: CanvasItem, id: String, c: Vector2, cell: float, a: float = 1.0) -> void:
-	# `cell` là ô đặt nút (như hình nút cũ có chừa lề); đĩa vẽ nhỏ hơn ô một chút để hai nút cạnh nhau không dính.
-	var d := cell * DISC
-	var r := d * 0.5
-	ci.draw_circle(c + Vector2(0, d * 0.03), r, Color(0.04, 0.03, 0.02, 0.35 * a))
-	ci.draw_circle(c, r, Color(0.09, 0.12, 0.18, 0.96 * a))
-	ci.draw_arc(c, r - d * 0.02, 0.0, TAU, 48, Color(0.93, 0.76, 0.45, a), maxf(2.0, d * 0.035), true)
-	ci.draw_arc(c, r - d * 0.075, 0.0, TAU, 48, Color(1.0, 0.95, 0.8, 0.28 * a), 1.5, true)
-	var t := kit(KIT_BUTTON.get(id, "actions/" + id))
-	var s := d * 0.64
-	ci.draw_texture_rect(t, Rect2(c - Vector2(s, s) * 0.5, Vector2(s, s)), false, Color(1, 1, 1, a))
+	# Đĩa trong ảnh chiếm khoảng 73% bề rộng; vẽ ảnh lớn hơn ô một chút để đĩa nhìn thấy bằng DISC x ô như trước.
+	var d := cell * DISC / BUTTON_DISC
+	ci.draw_texture_rect(tex("ui/%s.png" % id), Rect2(c - Vector2(d, d) * 0.5, Vector2(d, d)), false, Color(1, 1, 1, a))
 
 
 static func _pill(ci: CanvasItem, r: Rect2) -> void:

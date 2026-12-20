@@ -171,10 +171,10 @@ func _test_village() -> void:
 			_check(tx.get_width() == 960 and tx.get_height() == 640, "%s là sheet 960x640" % id)
 	for key in VillageSim.data()["assets"]:
 		_check(ResourceLoader.exists("res://art/village/" + String(VillageSim.data()["assets"][key])), "có asset %s" % key)
-	# Bộ giao diện 01 của họa sĩ (art/kit): nút điều khiển, icon, khung dùng trong game đều có file.
-	var kit_files: Array[String] = []
+	# Nút điều khiển kiểu cũ (art/village/ui) và bộ giao diện 01 của họa sĩ (art/kit): icon, khung dùng trong game đều có file.
 	for id in ["left", "right", "down", "up", "punch", "kick", "pause", "close", "hand", "check", "map", "bag"]:
-		kit_files.append(String(VillageView.KIT_BUTTON.get(id, "actions/" + id)))
+		_check(ResourceLoader.exists("res://art/village/ui/%s.png" % id), "có nút điều khiển %s" % id)
+	var kit_files: Array[String] = []
 	kit_files.append_array(Array(VillageView.KIT_ICON.values(), TYPE_STRING, "", null))
 	kit_files.append_array(VillageView.TAB_ICON.values())
 	kit_files.append_array(VillageView.BAG_KIT.values())
