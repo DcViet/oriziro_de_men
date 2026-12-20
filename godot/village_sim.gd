@@ -37,8 +37,8 @@ const EXTRA_ROOMS := {
 	"home": {"name": "Hang của tôi", "floor": 494, "pin": [135, 250], "item": "", "label": "", "x": 0,
 		"left": "", "right": "music", "bg": "plain",
 		"spots": [{"id": "exit", "x": 150}]},
-	"tea": {"name": "Quán trà", "floor": 494, "pin": [728, 292], "item": "dew", "label": "Giọt sương", "x": 900,
-		"left": "workshop", "right": "bedroom", "bg": "plain", "spots": [{"id": "surface", "x": 600}]},
+	"tea": {"name": "Quán trà", "floor": 494, "pin": [728, 292], "item": "dew", "label": "Giọt sương", "x": 760,
+		"left": "workshop", "right": "bedroom", "bg": "plain", "spots": [{"id": "surface", "x": 500}, {"id": "duel2", "x": 1020}]},
 	"bedroom": {"name": "Phòng ngủ", "floor": 494, "pin": [1127, 405], "item": "", "label": "", "x": 0,
 		"left": "tea", "right": "study", "bg": "plain"},
 	"study": {"name": "Phòng đọc", "floor": 494, "pin": [1048, 554], "item": "", "label": "", "x": 0,
@@ -47,14 +47,14 @@ const EXTRA_ROOMS := {
 	"tunnel1": {"name": "Hang trống", "floor": 494, "item": "", "label": "", "x": 0,
 		"left": "", "right": "tunnel2", "bg": "plain", "spots": [{"id": "out", "x": 150}]},
 	"tunnel2": {"name": "Hang trống", "floor": 494, "item": "", "label": "", "x": 0,
-		"left": "tunnel1", "right": "tunnel3", "bg": "plain"},
+		"left": "tunnel1", "right": "tunnel3", "bg": "plain", "spots": [{"id": "duel1", "x": 640}]},
 	"tunnel3": {"name": "Hang trống", "floor": 494, "item": "", "label": "", "x": 0,
 		"left": "tunnel2", "right": "", "bg": "plain", "spots": [{"id": "surface", "x": 1100}]},
 	"pantry": {"name": "Kho thức ăn", "floor": 494, "pin": [317, 584], "item": "", "label": "", "x": 0,
 		"left": "", "right": "cellar", "bg": "plain", "spots": [{"id": "upgrade", "x": 700}]},
 	"banyan": {"name": "Gốc Đa", "floor": 500, "pin": [1150, 170], "item": "", "label": "", "x": 0,
 		"left": "", "right": "", "bg": "banyan",
-		"spots": [{"id": "duel2", "x": 370}, {"id": "duel3", "x": 640}, {"id": "den", "x": 910}, {"id": "road", "x": 1180}]},
+		"spots": [{"id": "duel3", "x": 640}, {"id": "den", "x": 910}, {"id": "road", "x": 1180}]},
 }
 ## Đổi lối đi của bốn phòng gốc: đồi cỏ nằm ngoài hang, chỉ vào hang qua cửa hang.
 const LINKS := {
@@ -62,7 +62,7 @@ const LINKS := {
 	"workshop": {"right": "tea"},
 	# Đồi cỏ chật chỗ (năm chỗ bấm), nên giọt sương nhặt dời sang Quán trà.
 	"meadow": {"left": "", "right": "", "item": "", "label": "", "spots": [{"id": "cave", "x": 100}, {"id": "hole", "x": 370},
-		{"id": "duel0", "x": 640}, {"id": "duel1", "x": 910}, {"id": "pasture", "x": 1180}]},
+		{"id": "duel0", "x": 640}, {"id": "pasture", "x": 1180}]},
 	"cellar": {"left": "pantry", "right": ""},
 }
 ## Cửa hang: chỗ đứng sau khi đi qua.

@@ -116,14 +116,13 @@ func _test_village() -> void:
 		for side in ["left", "right"]:
 			_check(String(rm[side]) == "" or cfg["rooms"].has(rm[side]), "%s: lối %s dẫn tới phòng có thật" % [id, side])
 		_check(Lang.has_key("room_%s" % id), "%s có tên phòng" % id)
-	# Trong hang không có đối thủ; bốn đối thủ đều đứng ngoài hang.
+	# Bốn đối thủ mỗi người một nơi: Dế đồng ở Đồi cỏ, Dế chũi ở hang trống, Bọ ngựa ở Quán trà, Xén tóc ở Gốc Đa.
 	var met := {}
 	for id in cfg["rooms"]:
 		for sp in (cfg["rooms"][id] as Dictionary).get("spots", []):
 			if String(sp["id"]).begins_with("duel"):
 				met[sp["id"]] = id
-	_check(met.size() == 4 and met.values().all(func(n: String) -> bool: return n in ["meadow", "banyan"]), "bốn đối thủ gặp ngoài hang (%s)" % str(met))
-	_check(met.size() == 4, "bốn đối thủ")
+	_check(met.size() == 4 and met.get("duel0") == "meadow" and met.get("duel1") == "tunnel2" and met.get("duel2") == "tea" and met.get("duel3") == "banyan", "Dế đồng ở Đồi cỏ, Dế chũi ở hang trống, Bọ ngựa ở Quán trà, Xén tóc ở Gốc Đa (%s)" % str(met))
 	# Lối giả ở Đồi cỏ: hang trống ba đoạn, đi hoài mới tới lối lên Gốc Đa; hang thật có lối lên ở cuối.
 	var vv := VillageSim.new()
 	vv.enter("meadow")

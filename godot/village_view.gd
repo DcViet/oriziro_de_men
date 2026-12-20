@@ -295,7 +295,7 @@ static func walk_draw(ci: CanvasItem, tx: Texture2D, steps: float, dest: Rect2) 
 ## Đồ mẫu bày trong các phòng chưa có tranh riêng: [ảnh, x, cỡ, lật]. Đồ đứng ở mép sau của sàn.
 const DECOR := {
 	"home": [["chair", 340, 170, false], ["lamp", 1085, 160, false]],
-	"tea": [["chair", 380, 190, false], ["tea", 560, 180, false], ["chair", 740, 190, true], ["vase", 1090, 170, false]],
+	"tea": [["chair", 300, 190, false], ["tea", 470, 180, false], ["chair", 640, 190, true], ["vase", 880, 170, false]],
 	"bedroom": [["vase", 340, 150, false], ["lamp", 790, 150, false], ["chair", 960, 190, true]],
 	"study": [["chair", 400, 190, false], ["book", 640, 130, false], ["vase", 830, 160, false], ["lamp", 970, 170, false]],
 	"pantry": [["rice", 320, 150, false], ["rice", 440, 140, false], ["lamp", 1040, 150, false]],
