@@ -112,14 +112,15 @@ const HEAD_SHOT := Rect2(192, 42, 126, 126)
 ## Khung thông số (panels/hud): ảnh đại diện Mèn trong vòng khăn đỏ, tên, cấp, thanh cỏ và sương. `p` là góc trên trái, `w` là bề rộng.
 static func stats_panel(ci: CanvasItem, font: Font, p: Vector2, w: float, level: int, grass: int, dew: int, cap: int) -> void:
 	var h := w * 249.0 / 666.0
+	var fk := w / 440.0
 	ci.draw_texture_rect(kit("panels/hud"), Rect2(p, Vector2(w, h)), false)
 	_portrait(ci, "slots/portrait_red", Vector2(p.x + w * 0.165, p.y + h * 0.40), w * 0.27, ChaseView.tex("idle.png"), HEAD_SHOT)
 	var name := Lang.t("duel_me")
-	ci.draw_string_outline(font, Vector2(p.x + w * 0.31, p.y + h * 0.27), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 4, Color(0.05, 0.1, 0.08, 0.8))
-	ci.draw_string(font, Vector2(p.x + w * 0.31, p.y + h * 0.27), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color("fff1ca"))
+	ci.draw_string_outline(font, Vector2(p.x + w * 0.31, p.y + h * 0.27), name, HORIZONTAL_ALIGNMENT_LEFT, -1, int(26.0 * fk), 4, Color(0.05, 0.1, 0.08, 0.8))
+	ci.draw_string(font, Vector2(p.x + w * 0.31, p.y + h * 0.27), name, HORIZONTAL_ALIGNMENT_LEFT, -1, int(26.0 * fk), Color("fff1ca"))
 	var lv := Lang.tf("h_level", [level])
-	var lw := font.get_string_size(lv, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-	ci.draw_string(font, Vector2(p.x + w * 0.94 - lw, p.y + h * 0.26), lv, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("f3c969"))
+	var lw := font.get_string_size(lv, HORIZONTAL_ALIGNMENT_LEFT, -1, int(20.0 * fk)).x
+	ci.draw_string(font, Vector2(p.x + w * 0.94 - lw, p.y + h * 0.26), lv, HORIZONTAL_ALIGNMENT_LEFT, -1, int(20.0 * fk), Color("f3c969"))
 	var bw := w * 0.52
 	var bh := bw * 99.0 / 559.0
 	var x := p.x + w * 0.42
@@ -127,7 +128,7 @@ static func stats_panel(ci: CanvasItem, font: Font, p: Vector2, w: float, level:
 	for row in rows:
 		var cy: float = p.y + h * float(row[3])
 		ico(ci, String(row[0]), Vector2(x - bh * 0.62, cy), bh * 0.95)
-		res_bar(ci, Rect2(x, cy - bh * 0.5, bw, bh), float(row[2]) / float(cap), String(row[1]), "%d/%d" % [row[2], cap], font)
+		res_bar(ci, Rect2(x, cy - bh * 0.5, bw, bh), float(row[2]) / float(cap), String(row[1]), "%d/%d" % [row[2], cap], font, "plates/resource", maxi(13, int(17.0 * fk)))
 
 
 ## Ảnh đại diện trong vòng tròn của khung chân dung (slots/portrait_*): tâm vòng ở 50% ngang, 41% dọc, bán kính 29% bề ngang.
@@ -186,6 +187,17 @@ static func _text(ci: CanvasItem, font: Font, s: String, c: Vector2, size: int, 
 	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var base := c.y + (font.get_ascent(size) - font.get_descent(size)) * 0.5
 	ci.draw_string(font, Vector2(c.x - w * 0.5, base), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+
+
+## Nút vuông nhỏ chỉ có biểu tượng (khung nút của họa sĩ), vùng chạm bằng cả nút.
+static func _chip(ci: CanvasItem, hits: Array, held: Dictionary, id: String, c: Vector2, w: float, icon: String, primary: bool) -> void:
+	var r := Rect2(c - Vector2(w, w) * 0.5, Vector2(w, w))
+	var d := w * (0.91 if held.get(id, false) else 1.0)
+	# Đĩa xanh than viền vàng như các nút điều khiển; nút chính (nhật ký) viền sáng hơn.
+	ci.draw_circle(c, d * 0.5, Color("1b2a44"))
+	ci.draw_arc(c, d * 0.5 - 2.5, 0.0, TAU, 40, Color("f0c24a") if primary else Color("c9a24a"), 4.0, true)
+	ico_kit(ci, icon, c, d * 0.66)
+	hits.append({"rect": r, "id": id})
 
 
 static func _button(ci: CanvasItem, hits: Array, held: Dictionary, id: String, c: Vector2, w: float) -> void:
@@ -398,20 +410,18 @@ static func _home_effects(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 
 static func _hud(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hits: Array) -> void:
 	var h := s.home
-	# Hàng trên: vật phẩm, tên phòng, sổ Nhật ký, tạm nghỉ.
-	_box(ci, Rect2(493, 22, 294, 59), 29, NAVY)
-	_text(ci, font, Lang.t("room_%s" % s.room), Vector2(640, 53), 29)
-	# Bản đồ, túi, huy hiệu gộp vào một cuốn sổ Nhật ký; nút này mở lại đúng tab đã xem gần nhất.
-	DiaryView.row(ci, hits, false, "book", Rect2(1004, 26, 162, 66), Lang.t("t_diary"), true, "", 34)
-	DiaryView.row(ci, hits, held.get("shop", false), "shop", Rect2(822, 26, 162, 66), Lang.t("t_shop"), false, "", 30)
-	_button(ci, hits, held, "pause", Vector2(1214, 59), 109.0)
-	# Khung thông số của họa sĩ: ảnh đại diện, tên, cấp, kho cỏ và kho sương (có / sức chứa).
-	stats_panel(ci, font, Vector2(10, 8), 440.0, h.level(), h.grass, h.dew, h.cap())
-	# Số vật phẩm đã nhặt, đặt dưới tên phòng.
-	var items := Rect2(540, 90, 200, 40)
+	# Thanh trên cùng gọn để nhường chỗ cho cảnh: khung thông số nhỏ ở góc, tên phòng và số vật phẩm trên một hàng, ba nút tròn
+	# (cửa hàng, nhật ký, tạm nghỉ) chỉ còn biểu tượng ở góc phải.
+	stats_panel(ci, font, Vector2(6, 4), 290.0, h.level(), h.grass, h.dew, h.cap())
+	_box(ci, Rect2(490, 8, 214, 38), 19, NAVY)
+	_text(ci, font, Lang.t("room_%s" % s.room), Vector2(597, 27), 22)
+	var items := Rect2(710, 8, 82, 38)
 	_pill(ci, items)
-	_pic(ci, "props/clover.png", Vector2(items.position.x + 28.0, items.get_center().y), 40.0)
-	_text(ci, font, Lang.tf("v_items", [s.collected(), VillageSim.NEED]), Vector2(items.get_center().x + 16.0, items.get_center().y), 19)
+	_pic(ci, "props/clover.png", Vector2(items.position.x + 20.0, items.get_center().y), 30.0)
+	_text(ci, font, "%d/%d" % [s.collected(), VillageSim.NEED], Vector2(items.get_center().x + 12.0, items.get_center().y), 18)
+	_chip(ci, hits, held, "shop", Vector2(1076, 38), 60.0, "nav/coin", false)
+	_chip(ci, hits, held, "book", Vector2(1148, 38), 60.0, "nav/journal", true)
+	_button(ci, hits, held, "pause", Vector2(1230, 38), 74.0)
 	_button(ci, hits, held, "left", Vector2(79, 638), 146.0)
 	_button(ci, hits, held, "right", Vector2(213, 638), 146.0)
 	_button(ci, hits, held, "down", Vector2(337, 638), 111.0)
