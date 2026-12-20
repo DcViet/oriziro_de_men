@@ -950,6 +950,8 @@ func _on_key(code: Key) -> void:
 					k = "badges"
 				KEY_Q:
 					k = "quest"
+				KEY_C:
+					k = "shop"
 				KEY_N:
 					k = "journal"
 				KEY_J, KEY_X:

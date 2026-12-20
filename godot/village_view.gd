@@ -313,6 +313,17 @@ static func _decor(ci: CanvasItem, s: VillageSim) -> void:
 		var top: float = base - d * float(FOOT[name])
 		var x := float(item[1])
 		ci.draw_texture_rect(tex("props/%s.png" % name), Rect2(x - d * 0.5, top, -d if bool(item[3]) else d, d), false)
+	if s.room == "home":
+		# Đồ trang trí mua ở cửa hàng và đã đặt vào hang (hình tạm nhuộm màu, chờ họa sĩ).
+		for k in JournalSim.DECOR:
+			if not s.jr.is_placed(k):
+				continue
+			var a := JournalSim.art_of(k)
+			var name := String(a[0]).trim_prefix("props/")
+			var d := {"noel_tree": 210.0, "noel_gift": 120.0, "noel_lamp": 160.0}[k] as float
+			var top: float = base - d * float(FOOT.get(name, 0.85))
+			var x: float = JournalSim.DECOR_X[k]
+			ci.draw_texture_rect(JournalView.img(String(a[0])), Rect2(x - d * 0.5, top, d, d), false, a[1])
 	if s.room == "pantry":
 		# Kho thức ăn bày đúng số đang có: mỗi 4 đơn vị một giỏ cỏ, một bình sương.
 		for i in mini(4, ceili(s.home.grass / 4.0)):
@@ -392,6 +403,7 @@ static func _hud(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hi
 	_text(ci, font, Lang.t("room_%s" % s.room), Vector2(640, 53), 29)
 	# Bản đồ, túi, huy hiệu gộp vào một cuốn sổ Nhật ký; nút này mở lại đúng tab đã xem gần nhất.
 	DiaryView.row(ci, hits, false, "book", Rect2(1004, 26, 162, 66), Lang.t("t_diary"), true, "", 34)
+	DiaryView.row(ci, hits, held.get("shop", false), "shop", Rect2(822, 26, 162, 66), Lang.t("t_shop"), false, "", 30)
 	_button(ci, hits, held, "pause", Vector2(1214, 59), 109.0)
 	# Khung thông số của họa sĩ: ảnh đại diện, tên, cấp, kho cỏ và kho sương (có / sức chứa).
 	stats_panel(ci, font, Vector2(10, 8), 440.0, h.level(), h.grass, h.dew, h.cap())
@@ -458,6 +470,9 @@ static func _modal(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, 
 		return
 	if s.mode == "pause":
 		JournalView.draw_pause(ci, font, held, hits, sound_on)
+		return
+	if s.mode == "shop":
+		JournalView.draw_shop(ci, font, s, held, hits)
 		return
 	ci.draw_rect(Rect2(0, 0, W, H), Color("141528ad"))
 	Kit.panel(ci, Rect2(270, 144, 740, 432), "reward")

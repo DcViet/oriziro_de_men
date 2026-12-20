@@ -24,6 +24,7 @@ func _init() -> void:
 	_test_title()
 	_test_book()
 	_test_journal()
+	_test_store()
 	_test_duel()
 	_test_road()
 	_test_chase()
@@ -448,7 +449,7 @@ func _test_book() -> void:
 	_check(m.room == "banyan" and m.mode == "", "chọn Gốc Đa trên bản đồ thì đến đó")
 	# Chữ trên sổ dùng Patrick Hand và Bangers: đủ dấu.
 	var miss := ""
-	var keys: Array = ["jr_t_journal", "jr_t_quest", "jr_t_medal", "b_map", "v_bag", "h_badges", "t_settings", "h_badge_hint", "v_pick", "v_items", "v_bag_done", "v_bag_todo", "v_sound_on", "v_sound_off", "h_home", "resume", "h_pasture", "t_diary"]
+	var keys: Array = ["t_shop", "jr_t_journal", "jr_t_quest", "jr_t_medal", "b_map", "v_bag", "h_badges", "t_settings", "h_badge_hint", "v_pick", "v_items", "v_bag_done", "v_bag_todo", "v_sound_on", "v_sound_off", "h_home", "resume", "h_pasture", "t_diary"]
 	for k in Lang.TEXT:
 		if String(k).begins_with("jr_") or String(k).begins_with("room_") or String(k).begins_with("item_") or String(k).begins_with("ch") and String(k).ends_with("_name"):
 			keys.append(k)
@@ -517,8 +518,78 @@ func _test_journal() -> void:
 	for q in JournalSim.QUESTS:
 		for key in q["reward"]:
 			_check(ResourceLoader.exists("res://art/kit/items/%s.png" % key), "thưởng nhiệm vụ có icon %s" % key)
-	for k in JournalSim.EQUIP:
-		_check(ResourceLoader.exists("res://art/kit/items/%s.png" % k), "trang phục có icon %s" % k)
+	for k in JournalSim.EQUIP + JournalSim.DECOR:
+		var ar := JournalSim.art_of(k)
+		var path := ("res://art/village/%s.png" if String(ar[0]).begins_with("props/") else "res://art/kit/%s.png") % ar[0]
+		_check(ResourceLoader.exists(path), "món %s có hình (%s)" % [k, path])
+
+
+## Cửa hàng ở chế độ thử: mua cấp đúng quyền lợi một lần, khôi phục, mặc cùng chỗ thì thay, đặt đồ trang trí, tắt chế độ thử thì không cấp.
+func _test_store() -> void:
+	var sv := SaveData.new()
+	sv.persist = false
+	_check(Store.test_mode, "mặc định cửa hàng ở chế độ thử (không tính tiền)")
+	_check(Store.price_text({"price": 59000}) == "59.000₫" and Store.price_text({"price": 1250000}) == "1.250.000₫", "định dạng giá")
+	var combo := 0
+	for q in Store.PRODUCTS:
+		if String(q["id"]) == "noel_combo":
+			combo = int(q["price"])
+	var parts := 0
+	for q in Store.PRODUCTS:
+		if String(q["id"]) != "noel_combo":
+			parts += int(q["price"])
+	_check(combo > 0 and combo < parts, "gói combo rẻ hơn mua lẻ")
+	Store.test_mode = false
+	_check(Store.purchase(sv, "noel_combo") == "unavailable" and sv.purchased.is_empty() and sv.decor_owned.is_empty(), "tắt chế độ thử thì không cấp gì")
+	Store.test_mode = true
+	_check(Store.purchase(sv, "nope") == "unknown", "mã sản phẩm lạ")
+	_check(Store.purchase(sv, "noel_combo") == "ok", "mua gói combo")
+	_check(sv.owned.has("noel_hat") and sv.owned.has("noel_scarf") and sv.owned.has("noel_boots") and sv.decor_owned.size() == 3, "combo có ba trang phục và ba đồ trang trí")
+	_check(Store.purchase(sv, "noel_combo") == "owned" and sv.decor_owned.size() == 3, "mua lại thì báo đã có, không nhân đôi")
+	var before := sv.owned.size()
+	Store.grant(sv, "noel_costume")
+	_check(sv.owned.size() == before and sv.purchased.has("noel_costume"), "cấp quyền lợi trùng không nhân đôi")
+	sv.owned.erase("noel_hat")
+	sv.decor_owned.clear()
+	_check(Store.restore(sv) == 2 and sv.owned.has("noel_hat") and sv.decor_owned.size() == 3, "khôi phục giao dịch cấp lại đồ đã mua")
+	var j := JournalSim.new()
+	j.save = sv
+	j.act("gear")
+	_check(j.gear and j.sub == "gear", "tab Trang bị")
+	_check(j.is_worn("hat") and j.toggle_worn("noel_hat") and j.is_worn("noel_hat") and not j.is_worn("hat"), "mặc nón Noel thì nón rơm được tháo (cùng chỗ)")
+	_check(j.is_worn("scarf") and j.toggle_worn("noel_scarf") and not j.is_worn("scarf") and j.is_worn("goggles"), "khăn Noel thay khăn đỏ, kính vẫn đeo")
+	j.act("decor")
+	_check(j.sub == "decor" and j.decor_items().size() == 3 and not j.is_placed("noel_tree"), "tab Trang trí hang có ba món, chưa đặt")
+	j.detail = "noel_tree"
+	_check(j.act("dp") == "click" and j.is_placed("noel_tree") and sv.decor_placed.has("noel_tree"), "đặt cây thông vào hang")
+	_check(j.act("dp") == "click" and not j.is_placed("noel_tree"), "cất cây thông đi")
+	# Luồng mua trong sổ: chọn gói, hỏi xác nhận, mua.
+	var j2 := JournalSim.new()
+	j2.act("sp2")
+	_check(j2.shop == 2 and not j2.shop_ask, "chọn gói trang trí")
+	j2.act("buy")
+	_check(j2.shop_ask, "bấm Mua thì hỏi xác nhận")
+	j2.act("buy_no")
+	_check(not j2.shop_ask and j2.save.purchased.is_empty(), "để sau thì không mua")
+	j2.act("buy")
+	_check(j2.act("buy_yes") == "reward" and j2.save.purchased.has("noel_decor") and j2.shop_done == "noel_decor", "xác nhận thì mua và báo xong")
+	_check(j2.act("ch1") == "" and j2.shop_done == "noel_decor", "đang báo xong thì chưa bấm được chỗ khác")
+	j2.act("sd")
+	_check(j2.shop_done == "", "đóng bảng đã mua")
+	j2.act("buy")
+	_check(not j2.shop_ask, "đã sở hữu thì không hỏi mua nữa")
+	# Qua làng: nút Cửa hàng mở và đóng.
+	var v := VillageSim.new()
+	v.press("shop")
+	_check(v.mode == "shop" and not v.book_open() and not v.book_ready(), "nút Cửa hàng mở cửa hàng (không phải tab của sổ)")
+	v.step(VillageSim.BOOK_TIME, {})
+	_check(v.book_ready(), "cửa hàng mở xong thì nhận chạm")
+	v.press("jr-sp1")
+	_check(v.jr.shop == 1, "chọn gói trong cửa hàng qua làng")
+	v.press("close")
+	_check(v.mode == "", "đóng cửa hàng")
+	for k in ["nav/coin", "plates/title", "pages/book"]:
+		_check(ResourceLoader.exists("res://art/kit/%s.png" % k), "có file cửa hàng: %s" % k)
 
 
 ## Tỷ lệ chung của các map 2,5D: cỡ Mèn theo độ sâu, tốc độ tính theo thân, cùng một nguồn ở Stage.

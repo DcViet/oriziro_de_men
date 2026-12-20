@@ -295,7 +295,7 @@ func press(k: String) -> void:
 			won = false
 			bag.clear()
 			enter(String(cfg["start"]))
-		elif k.begins_with("jr-") and mode in BOOK_MODES:
+		elif k.begins_with("jr-") and (mode in BOOK_MODES or mode == "shop"):
 			_journal_act(k.substr(3))
 		elif k in BOOK_MODES and mode in BOOK_MODES and k != mode:
 			# Chuyển tab trong sổ Nhật ký.
@@ -303,15 +303,24 @@ func press(k: String) -> void:
 			last_tab = k
 			jr.notice = ""
 			events.append("click")
-		elif k in ["close", "check", "pause", mode]:
+		elif k in ["close", "check", "pause", "shop", mode]:
 			if jr.reward >= 0:
 				jr.reward = -1
+			jr.shop_ask = false
+			jr.shop_done = ""
 			mode = ""
 		return
 	if climb != 0:
 		return
 	if k == "book":
 		k = last_tab
+	if k == "shop":
+		mode = "shop"
+		jr.shop_ask = false
+		jr.shop_note = ""
+		book_t = 0.0
+		events.append("click")
+		return
 	if k in BOOK_MODES or k == "pause":
 		mode = k
 		if k != "pause":
@@ -379,7 +388,7 @@ func _journal_act(id: String) -> void:
 
 ## Sổ đã trượt xong, nhận chạm được.
 func book_ready() -> bool:
-	return book_open() and book_t >= 1.0
+	return (book_open() or mode == "shop") and book_t >= 1.0
 
 
 func anim_len(id: String) -> float:
@@ -414,7 +423,7 @@ static func frame_in(a: Dictionary, ms: float) -> int:
 func step(dt: float, held: Dictionary) -> void:
 	events.clear()
 	var ms := dt * 1000.0
-	book_t = minf(book_t + dt / BOOK_TIME, 1.0) if mode in BOOK_MODES else 0.0
+	book_t = minf(book_t + dt / BOOK_TIME, 1.0) if (mode in BOOK_MODES or mode == "shop") else 0.0
 	if mode != "":
 		return
 	now += ms

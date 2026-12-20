@@ -29,6 +29,10 @@ var claimed: Array[String] = []
 var items: Dictionary = {}
 var owned: Array[String] = ["hat", "goggles", "boots", "scarf", "vest", "sash", "wings"]
 var worn: Array[String] = ["hat", "goggles", "boots", "scarf", "vest", "sash", "wings"]
+## Cửa hàng: sản phẩm đã mua, đồ trang trí hang đã có và đang đặt trong hang.
+var purchased: Array[String] = []
+var decor_owned: Array[String] = []
+var decor_placed: Array[String] = []
 ## Tắt khi kiểm thử để không ghi đè dữ liệu thật.
 var persist := true
 
@@ -74,6 +78,9 @@ func load_file() -> void:
 		_strings(d["owned"], owned)
 	if d.has("worn"):
 		_strings(d["worn"], worn)
+	_strings(d.get("purchased", []), purchased)
+	_strings(d.get("decor_owned", []), decor_owned)
+	_strings(d.get("decor_placed", []), decor_placed)
 	var dw: Variant = d.get("duel_won", [])
 	if typeof(dw) == TYPE_ARRAY:
 		for i in mini((dw as Array).size(), 4):
@@ -114,4 +121,7 @@ func save() -> void:
 		"items": items,
 		"owned": owned,
 		"worn": worn,
+		"purchased": purchased,
+		"decor_owned": decor_owned,
+		"decor_placed": decor_placed,
 	}))
