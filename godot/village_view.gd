@@ -425,10 +425,10 @@ static func _hud(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hi
 	_button(ci, hits, held, "left", Vector2(79, 638), 146.0)
 	_button(ci, hits, held, "right", Vector2(213, 638), 146.0)
 	_button(ci, hits, held, "down", Vector2(337, 638), 111.0)
-	_button(ci, hits, held, "punch", Vector2(836, 640), 107.0)
-	_button(ci, hits, held, "kick", Vector2(936, 640), 107.0)
-	_button(ci, hits, held, "hand", Vector2(1055, 638), 140.0)
-	_button(ci, hits, held, "up", Vector2(1201, 638), 153.0)
+	# Chỉ năm nút: đi trái phải, ngồi (cụm trái), bàn tay và nhảy (cụm phải). Đấm đá ở làng chỉ là hoạt ảnh nên bỏ khỏi màn hình
+	# (vẫn bấm được bằng phím J, K trên máy tính); leo thang và vào cửa đã có bàn tay.
+	_button(ci, hits, held, "hand", Vector2(1062, 638), 150.0)
+	_button(ci, hits, held, "up", Vector2(1213, 638), 150.0)
 	var r := s.cur()
 	var hint := ""
 	var spot := s.spot_near()
