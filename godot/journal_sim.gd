@@ -32,6 +32,9 @@ const EQUIP := ["hat", "goggles", "boots", "scarf", "vest", "sash", "wings", "be
 ## Chỗ mặc của từng món: mặc món mới thì món cùng chỗ được tháo ra.
 const SLOT := {"hat": "head", "goggles": "eyes", "boots": "feet", "scarf": "neck", "vest": "body", "sash": "waist", "wings": "back",
 	"bedroll": "bed", "noel_hat": "head", "noel_scarf": "neck", "noel_boots": "feet"}
+## Ô trang bị quanh hình Mèn (kiểu Diablo): cột trái và cột phải, từ trên xuống.
+const DOLL_LEFT := ["head", "neck", "body", "waist"]
+const DOLL_RIGHT := ["eyes", "back", "feet", "bed"]
 ## Đồ trang trí hang (cửa hàng) và chỗ đặt trong Hang của tôi (x trên sàn).
 const DECOR := ["noel_tree", "noel_gift", "noel_lamp"]
 const DECOR_X := {"noel_tree": 560.0, "noel_gift": 760.0, "noel_lamp": 930.0}
@@ -213,6 +216,23 @@ func gear_items() -> Array[String]:
 	return out
 
 
+## Món đang mặc ở ô `slot`, hoặc "".
+func worn_in(slot: String) -> String:
+	for k in save.worn:
+		if String(SLOT.get(String(k), String(k))) == slot:
+			return String(k)
+	return ""
+
+
+## Túi trang bị (kiểu Diablo): món đã có nhưng chưa mặc, theo thứ tự EQUIP.
+func gear_bag() -> Array[String]:
+	var out: Array[String] = []
+	for k in EQUIP:
+		if save.owned.has(k) and not save.worn.has(k):
+			out.append(k)
+	return out
+
+
 func is_worn(k: String) -> bool:
 	return save.worn.has(k)
 
@@ -345,6 +365,19 @@ func act(id: String) -> String:
 		return "click"
 	if id.begins_with("bi"):
 		detail = id.substr(2)
+		if sub == "gear":
+			# Chạm một món trong túi là mặc luôn (món cùng ô được trả về túi); chạm món đang mặc là tháo.
+			if toggle_worn(detail):
+				notice = "jr_worn" if is_worn(detail) else "jr_unworn"
+		return "click"
+	if id.begins_with("sl"):
+		# Chạm ô trang bị: có món thì tháo bỏ vào túi.
+		var worn_k := worn_in(id.substr(2))
+		if worn_k == "":
+			return ""
+		detail = worn_k
+		toggle_worn(worn_k)
+		notice = "jr_unworn"
 		return "click"
 	if id == "bw":
 		if toggle_worn(detail):

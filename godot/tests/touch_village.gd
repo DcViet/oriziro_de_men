@@ -169,24 +169,28 @@ func _process(delta: float) -> bool:
 		12:
 			if t > 0.1:
 				_ok(v.jr.gear, "chạm nút Trang bị thì xem tủ trang phục")
-				_touch(7, _at("jr-bihat"), true)
-				_touch(7, Vector2.ZERO, false)
-				_touch(7, _at("jr-bw"), true)
+				_ok(v.jr.is_worn("hat"), "Mèn đang đội nón")
+				_touch(7, _at("jr-slhead"), true)
 				_touch(7, Vector2.ZERO, false)
 				step = 13
 				t = 0.0
 		13:
 			if t > 0.1:
-				_ok(not v.jr.is_worn("hat"), "chạm Tháo ra thì nón được tháo")
-				_touch(7, _at("jr-bw"), true)
+				_ok(not v.jr.is_worn("hat"), "chạm ô Đầu thì nón được tháo vào túi")
+				_touch(7, _at("jr-bihat"), true)
 				_touch(7, Vector2.ZERO, false)
+				step = 40
+				t = 0.0
+		40:
+			if t > 0.1:
+				_ok(v.jr.is_worn("hat"), "chạm nón trong túi thì mặc lại vào ô Đầu")
 				_touch(7, _at("quest"), true)
 				_touch(7, Vector2.ZERO, false)
 				step = 14
 				t = 0.0
 		14:
 			if t > 0.1:
-				_ok(v.jr.is_worn("hat") and v.mode == "quest", "đeo nón lại rồi sang tab Nhiệm vụ (%s)" % v.mode)
+				_ok(v.mode == "quest", "sang tab Nhiệm vụ (%s)" % v.mode)
 				_touch(7, _at("jr-qs2"), true)
 				_touch(7, Vector2.ZERO, false)
 				_touch(7, _at("map"), true)

@@ -1,5 +1,5 @@
 class_name Progress
-## Cấp của Dế Mèn theo kinh nghiệm (XP) và sức chứa kho cỏ, sương theo cấp.
+## Cấp của Dế Mèn theo kinh nghiệm (XP). Sức chứa kho cỏ, sương nay do kho thức ăn quyết định (HomeSim.PANTRY_CAP).
 
 ## XP cần có để đạt cấp n (cấp 1 là 0): 0, 30, 90, 180, 300, 450...
 static func level_xp(n: int) -> int:
@@ -21,6 +21,3 @@ static func fraction(xp: int) -> float:
 	return clampf(float(xp - a) / float(b - a), 0.0, 1.0)
 
 
-## Sức chứa mỗi kho (cỏ, sương) ở cấp n.
-static func capacity(n: int) -> int:
-	return 10 + n

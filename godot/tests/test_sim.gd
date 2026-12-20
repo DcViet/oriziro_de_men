@@ -17,6 +17,7 @@ func _init() -> void:
 	_test_village()
 	_test_home()
 	_test_costs()
+	_test_pantry()
 	_test_spots()
 	_test_clips()
 	_test_pasture()
@@ -260,11 +261,11 @@ func _test_home() -> void:
 	# Cấp theo XP: 0, 30, 90, 180, 300 là các mốc cấp 1 đến 5.
 	_check(Progress.level_of(0) == 1 and Progress.level_of(29) == 1 and Progress.level_of(30) == 2, "cấp 2 ở 30 XP")
 	_check(Progress.level_of(300) == 5 and Progress.level_of(449) == 5 and Progress.level_of(450) == 6, "cấp 5 ở 300 XP, cấp 6 ở 450")
-	_check(Progress.capacity(5) == 15, "cấp 5 chứa 15")
+	
 	_check(absf(Progress.fraction(135) - 0.5) < 0.001, "135 XP là nửa đường từ cấp 3 (90) tới cấp 4 (180)")
 
 	var h := HomeSim.new()
-	_check(h.level() == 1 and h.cap() == 11, "mới vào: cấp 1, kho chứa 11")
+	_check(h.level() == 1 and h.cap() == 12, "mới vào: cấp 1, kho chứa 12")
 	_check(h.start("grass") and h.busy == "grass", "bắt đầu hái cỏ")
 	_check(not h.start("dew"), "đang bận thì không làm việc khác")
 	var el := 0.0
@@ -513,6 +514,15 @@ func _test_journal() -> void:
 	_check(j.gear_items().size() == 7 and not j.gear_items().has("bedroll"), "tủ có bảy món trang phục, túi ngủ chưa có")
 	_check(j.is_worn("hat") and j.toggle_worn("hat") and not j.is_worn("hat") and j.toggle_worn("hat") and j.is_worn("hat"), "mặc và tháo trang phục")
 	_check(not j.toggle_worn("bedroll"), "món chưa có thì không mặc được")
+	# Trang bị kiểu Diablo: ô quanh Mèn, túi trang bị, chạm túi để mặc, chạm ô để tháo.
+	_check(j.worn_in("head") == "hat" and j.worn_in("feet") == "boots" and j.gear_bag().is_empty(), "mặc sẵn bảy món: mỗi ô có món, túi trang bị trống")
+	j.sub = "gear"
+	_check(j.act("sl" + "head") == "click" and not j.is_worn("hat") and j.worn_in("head") == "" and j.gear_bag().size() == 1 and j.gear_bag()[0] == "hat", "chạm ô Đầu thì nón vào túi trang bị")
+	_check(j.act("bihat") == "click" and j.is_worn("hat") and j.worn_in("head") == "hat" and j.gear_bag().is_empty(), "chạm nón trong túi thì mặc vào ô Đầu")
+	_check(j.act("slbed") == "" and j.act("sleyes") == "click" and j.worn_in("eyes") == "", "ô trống thì chạm không làm gì; ô có kính thì tháo")
+	j.act("bigoggles")
+	for sl in JournalSim.DOLL_LEFT + JournalSim.DOLL_RIGHT:
+		_check(JournalSim.SLOT.values().has(sl), "ô %s có món gắn vào" % sl)
 	j.save.road_open = true
 	j.mission = 4
 	_check(j.act("qa") == "reward" and j.gear_items().has("bedroll"), "mở đường Chợ Lá thì nhận túi ngủ (trang phục)")
@@ -890,7 +900,7 @@ func _test_spots() -> void:
 				_check(absf(x - float(spots[j]["x"])) >= VillageSim.MIN_GAP, "%s: %s và %s đủ xa nhau" % [id, spots[i]["id"], spots[j]["id"]])
 			for ax in arrive[id]:
 				_check(absf(float(ax) - x) > reach, "%s: vừa tới x %.0f không chạm sẵn chỗ %s" % [id, ax, spots[i]["id"]])
-	_check(count == 15, "có 15 chỗ tương tác (%d)" % count)
+	_check(count == 16, "có 16 chỗ tương tác (%d)" % count)
 	# Cửa Bãi Cỏ Sương nằm ở Đồi cỏ, không còn chỗ hái trong làng; vật nhặt không đè lên chỗ bấm nào trong cùng phòng.
 	var has_gather := {}
 	for id in rooms:
@@ -915,9 +925,41 @@ func _test_spots() -> void:
 
 
 ## Đấu, chạy chương và đi Chợ Lá tiêu hao cỏ, sương; thiếu thì không đi, phải về hang nạp.
+func _test_pantry() -> void:
+	# Kho thức ăn: nâng cấp bằng cỏ, sương để chứa nhiều hơn; mỗi cấp trả được từ kho đầy ở cấp đó.
+	for i in HomeSim.PANTRY_COST.size():
+		_check(int(HomeSim.PANTRY_COST[i][0]) <= int(HomeSim.PANTRY_CAP[i]) and int(HomeSim.PANTRY_COST[i][1]) <= int(HomeSim.PANTRY_CAP[i]), "nâng kho cấp %d vừa sức chứa" % i)
+		_check(int(HomeSim.PANTRY_CAP[i + 1]) > int(HomeSim.PANTRY_CAP[i]), "kho cấp %d chứa nhiều hơn cấp trước" % (i + 1))
+	_check(SaveData.new().grass * 2 == HomeSim.PANTRY_CAP[0] and SaveData.new().dew * 2 == HomeSim.PANTRY_CAP[0], "lần đầu chơi kho đầy một nửa")
+	var h := HomeSim.new()
+	_check(h.cap() == 12 and h.pantry == 0 and not h.pantry_max(), "kho cấp 0 chứa 12")
+	_check(not h.upgrade() and h.pantry == 0, "thiếu cỏ, sương thì không nâng được")
+	h.grass = 12
+	h.dew = 12
+	_check(h.upgrade() and h.pantry == 1 and h.cap() == 20, "đủ thì nâng lên cấp 1, chứa 20")
+	_check(h.grass == 2 and h.dew == 7, "nâng kho trừ đúng 10 cỏ, 5 sương")
+	h.pantry = HomeSim.PANTRY_CAP.size() - 1
+	h.grass = 99
+	h.dew = 99
+	_check(h.pantry_max() and h.upgrade_cost().is_empty() and not h.upgrade(), "kho tối đa thì không nâng nữa")
+	# Qua làng: chạm chỗ nâng kho ở Kho thức ăn.
+	var v := VillageSim.new()
+	v.enter("pantry", 700.0)
+	v.home.grass = 10
+	v.home.dew = 5
+	v.press("hand")
+	_check(v.home.pantry == 1 and v.events.has("upgrade") and v.msg == "v_pantry_up", "bàn tay ở chỗ nâng kho thì nâng kho")
+	v.press("hand")
+	_check(v.home.pantry == 1 and v.msg == "v_lack_pantry", "kho hết cỏ, sương thì báo thiếu")
+	# Lưu và đọc lại cấp kho.
+	var sv := SaveData.new()
+	sv.persist = false
+	_check(sv.pantry == 0, "save mới: kho cấp 0")
+
+
 func _test_costs() -> void:
 	# Bảng chi phí: tăng dần theo đối thủ và chương, luôn vừa kho đầy ở cấp 1.
-	var cap1 := Progress.capacity(1)
+	var cap1 := HomeSim.PANTRY_CAP[0]
 	for i in 4:
 		var c := HomeSim.duel_cost(i)
 		_check(int(c[0]) >= 1 and int(c[1]) >= 1 and int(c[0]) <= cap1 and int(c[1]) <= cap1, "chi phí đấu đối thủ %d nằm trong sức chứa kho (%s)" % [i, str(c)])

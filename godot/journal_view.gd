@@ -213,7 +213,7 @@ static func draw(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hi
 			_bag(ci, font, jr)
 		"badges":
 			_medal(ci, font, jr, s.badges)
-	if jr.notice != "":
+	if jr.notice != "" and not (s.mode == "bag" and jr.sub == "gear"):
 		note(ci, Lang.t(jr.notice), 1140, 725, 22, RUST, 520)
 	if jr.reward >= 0:
 		_reward(ci, font, jr, hits, s.book_ready())
@@ -361,10 +361,11 @@ static func _bag(ci: CanvasItem, font: Font, jr: JournalSim) -> void:
 	btn(ci, font, Lang.t("jr_items"), 172, 170, 170, "jr-items", jr.sub == "items")
 	btn(ci, font, Lang.t("jr_gear"), 350, 170, 170, "jr-gear", jr.sub == "gear")
 	btn(ci, font, Lang.t("jr_decor"), 528, 170, 170, "jr-decor", jr.sub == "decor")
-	var keys: Array[String] = jr.bag_items()
 	if jr.sub == "gear":
-		keys = jr.gear_items()
-	elif jr.sub == "decor":
+		_gear(ci, font, jr)
+		return
+	var keys: Array[String] = jr.bag_items()
+	if jr.sub == "decor":
 		keys = jr.decor_items()
 	if not keys.has(jr.detail) and not keys.is_empty():
 		jr.detail = keys[0]
@@ -397,6 +398,50 @@ static func _bag(ci: CanvasItem, font: Font, jr: JournalSim) -> void:
 		note(ci, Lang.t("jr_decor_note"), 1150, 688, 20, INK, 520)
 	else:
 		note_wrap(ci, Lang.t("jr_d_" + jr.detail), 1148, 500, 26, 470, 34)
+
+
+## Trang bị kiểu Diablo: Mèn đứng giữa, tám ô trang bị hai bên (chạm ô để tháo); trang bên phải là túi trang bị (chạm món để mặc).
+static func _gear(ci: CanvasItem, font: Font, jr: JournalSim) -> void:
+	var f := DuelView._font(font)
+	if not JournalSim.EQUIP.has(jr.detail):
+		jr.detail = ""
+	Clip.draw_idle(ci, ChaseView.tex("idle.png"), Vector2(442, 656), 0.8, float(Time.get_ticks_msec()) / 1000.0, false)
+	for side in 2:
+		var slots: Array = JournalSim.DOLL_LEFT if side == 0 else JournalSim.DOLL_RIGHT
+		var x := 172.0 if side == 0 else 610.0
+		for n in slots.size():
+			var slot: String = slots[n]
+			var y := 272.0 + n * 106.0
+			var k := jr.worn_in(slot)
+			if k != "" and k == jr.detail:
+				pic(ci, "slots/slot_focus", x, y, 88)
+			elif k != "":
+				pic(ci, "slots/slot_green", x, y, 88)
+			else:
+				pic(ci, "slots/slot_paper", x, y, 88, 88, Color(1, 1, 1, 0.5))
+			if k != "":
+				icon(ci, k, x + 11, y + 9, 66)
+			txt(ci, f, Lang.t("jr_slot_" + slot), x + 44, y + 98, 19, BROWN, 0, 104)
+			hit("jr-sl" + slot, x, y, 88, 104)
+	txt(ci, f, Lang.t("jr_gear_hint"), 441, 712, 21, BROWN, 0, 530)
+	head(ci, font, Lang.t("jr_gear_bag"))
+	var keys: Array[String] = jr.gear_bag()
+	for n in 12:
+		var x := 880.0 + (n % 4) * 137.0
+		var y := 258.0 + (n / 4) * 137.0
+		if n >= keys.size():
+			pic(ci, "slots/slot_paper", x, y, 129, 129, Color(1, 1, 1, 0.42))
+			continue
+		var k := keys[n]
+		pic(ci, "slots/slot_focus" if k == jr.detail else "slots/slot_paper", x, y, 129)
+		icon(ci, k, x + 16, y + 12, 97)
+		hit("jr-bi" + k, x, y, 129, 129)
+	if jr.detail != "":
+		var state := Lang.t("jr_on" if jr.is_worn(jr.detail) else "jr_can")
+		txt(ci, f, "%s · %s" % [Lang.t("jr_n_" + jr.detail), state], 1148, 686, 28, GREEN, 0, 540)
+		note(ci, Lang.t("jr_d_" + jr.detail), 1148, 714, 20, INK, 540)
+	elif keys.is_empty():
+		note(ci, Lang.t("jr_gear_none"), 1148, 700, 22, INK, 540)
 
 
 static func _medal(ci: CanvasItem, font: Font, jr: JournalSim, badges: Array) -> void:

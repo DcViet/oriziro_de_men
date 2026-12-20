@@ -81,6 +81,7 @@ func _ready() -> void:
 	village.home.grass = save.grass
 	village.home.dew = save.dew
 	village.home.xp = save.xp
+	village.home.pantry = save.pantry
 	for k in save.village_bag:
 		village.bag[k] = true
 	village.won = save.village_won
@@ -188,10 +189,11 @@ func _fight_held() -> Dictionary:
 ## Cất kho cỏ, sương, XP vào file lưu khi có đổi.
 func _save_stock() -> void:
 	var hm := village.home
-	if hm.grass != save.grass or hm.dew != save.dew or hm.xp != save.xp:
+	if hm.grass != save.grass or hm.dew != save.dew or hm.xp != save.xp or hm.pantry != save.pantry:
 		save.grass = hm.grass
 		save.dew = hm.dew
 		save.xp = hm.xp
+		save.pantry = hm.pantry
 		save.save()
 
 
@@ -243,6 +245,7 @@ func _duel_over(victory: bool) -> void:
 		save.grass = hm.grass
 		save.dew = hm.dew
 		save.xp = hm.xp
+		save.pantry = hm.pantry
 		save.duel_won.assign(duel.won)
 		save.save()
 	duel.stock = {"grass": hm.grass, "dew": hm.dew, "cap": hm.cap(), "got_grass": hm.grass - grass0, "got_dew": hm.dew - dew0}
@@ -462,6 +465,7 @@ func _chase_won() -> void:
 		hm.events.clear()
 		save.chase_done = true
 		save.xp = hm.xp
+		save.pantry = hm.pantry
 		save.save()
 
 
@@ -559,6 +563,7 @@ func _siege_won() -> void:
 		hm.events.clear()
 		save.siege_won = true
 		save.xp = hm.xp
+		save.pantry = hm.pantry
 		save.save()
 
 
@@ -651,6 +656,7 @@ func _road_won() -> void:
 		hm.events.clear()
 		save.road_open = true
 		save.xp = hm.xp
+		save.pantry = hm.pantry
 		village.road_open = true
 		save.save()
 
@@ -749,10 +755,11 @@ func _village_events() -> void:
 				_transition(_open_road)
 	# Lưu tiến độ khi có thay đổi (túi đồ, rương, kho cỏ, sương, XP).
 	var hm := village.home
-	if hm.grass != save.grass or hm.dew != save.dew or hm.xp != save.xp:
+	if hm.grass != save.grass or hm.dew != save.dew or hm.xp != save.xp or hm.pantry != save.pantry:
 		save.grass = hm.grass
 		save.dew = hm.dew
 		save.xp = hm.xp
+		save.pantry = hm.pantry
 		save.save()
 	var bag: Array[String] = []
 	for k in village.bag:

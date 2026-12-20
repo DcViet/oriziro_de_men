@@ -121,14 +121,19 @@ static func stats_panel(ci: CanvasItem, font: Font, p: Vector2, w: float, level:
 	var lv := Lang.tf("h_level", [level])
 	var lw := font.get_string_size(lv, HORIZONTAL_ALIGNMENT_LEFT, -1, int(20.0 * fk)).x
 	ci.draw_string(font, Vector2(p.x + w * 0.94 - lw, p.y + h * 0.26), lv, HORIZONTAL_ALIGNMENT_LEFT, -1, int(20.0 * fk), Color("f3c969"))
-	var bw := w * 0.52
-	var bh := bw * 99.0 / 559.0
-	var x := p.x + w * 0.42
-	var rows := [["grass", "fills/fill_food", grass, 0.555], ["drop", "fills/fill_water", dew, 0.81]]
-	for row in rows:
-		var cy: float = p.y + h * float(row[3])
-		ico(ci, String(row[0]), Vector2(x - bh * 0.62, cy), bh * 0.95)
-		res_bar(ci, Rect2(x, cy - bh * 0.5, bw, bh), float(row[2]) / float(cap), String(row[1]), "%d/%d" % [row[2], cap], font, "plates/resource", maxi(13, int(17.0 * fk)))
+	# Cỏ và sương chỉ hiện biểu tượng và số (đầy thì số vàng), gọn một hàng dưới tên.
+	var cols := [["grass", grass, 0.38], ["drop", dew, 0.69]]
+	var cy := p.y + h * 0.74
+	var fs := maxi(18, int(46.0 * fk))
+	for col in cols:
+		var ix: float = p.x + w * float(col[2])
+		ico(ci, String(col[0]), Vector2(ix, cy), 62.0 * fk)
+		var val: int = col[1]
+		var s := "%d" % val
+		var tx := ix + 38.0 * fk
+		var tc := Color("f3c969") if val >= cap else Color("fff1ca")
+		ci.draw_string_outline(font, Vector2(tx, cy + fs * 0.35), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(0.05, 0.1, 0.08, 0.8))
+		ci.draw_string(font, Vector2(tx, cy + fs * 0.35), s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, tc)
 
 
 ## Ảnh đại diện trong vòng tròn của khung chân dung (slots/portrait_*): tâm vòng ở 50% ngang, 41% dọc, bán kính 29% bề ngang.
@@ -339,9 +344,9 @@ static func _decor(ci: CanvasItem, s: VillageSim) -> void:
 			ci.draw_texture_rect(JournalView.img(String(a[0])), Rect2(x - d * 0.5, top, d, d), false, a[1])
 	if s.room == "pantry":
 		# Kho thức ăn bày đúng số đang có: mỗi 4 đơn vị một giỏ cỏ, một bình sương.
-		for i in mini(4, ceili(s.home.grass / 4.0)):
+		for i in ceili(4.0 * s.home.grass / s.home.cap()):
 			ico(ci, "basket", Vector2(570.0 + i * 62.0, base - 34.0 - (i % 2) * 6.0), 100.0)
-		for i in mini(4, ceili(s.home.dew / 4.0)):
+		for i in ceili(4.0 * s.home.dew / s.home.cap()):
 			ico(ci, "bottle", Vector2(830.0 + i * 46.0, base - 44.0), 90.0)
 
 
@@ -360,7 +365,11 @@ static func _spots(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 		if id.begins_with("duel"):
 			_rival(ci, font, s, int(id.substr(4)), sx, fl)
 			continue
-		if DOOR_TAGS.has(id):
+		if id == "upgrade":
+			var tag_up := Vector2(clampf(sx, 160.0, W - 160.0), fl - 150.0 + 4.0 * sin(s.now / 220.0))
+			var uc := s.home.upgrade_cost()
+			_tag(ci, font, Lang.t("h_upgrade_max") if uc.is_empty() else Lang.tf("h_upgrade", [uc[0], uc[1]]), tag_up)
+		elif DOOR_TAGS.has(id):
 			# Cửa và biển chỉ đường có chữ để người chơi thấy lối đi.
 			var tag_at := Vector2(clampf(sx, 80.0, W - 90.0), fl - 150.0 + 4.0 * sin(s.now / 220.0))
 			_tag(ci, font, Lang.t(DOOR_TAGS[id]), tag_at)

@@ -51,7 +51,7 @@ const EXTRA_ROOMS := {
 	"tunnel3": {"name": "Hang trống", "floor": 494, "item": "", "label": "", "x": 0,
 		"left": "tunnel2", "right": "", "bg": "plain", "spots": [{"id": "surface", "x": 1100}]},
 	"pantry": {"name": "Kho thức ăn", "floor": 494, "pin": [317, 584], "item": "", "label": "", "x": 0,
-		"left": "", "right": "cellar", "bg": "plain"},
+		"left": "", "right": "cellar", "bg": "plain", "spots": [{"id": "upgrade", "x": 700}]},
 	"banyan": {"name": "Gốc Đa", "floor": 500, "pin": [1150, 170], "item": "", "label": "", "x": 0,
 		"left": "", "right": "", "bg": "banyan",
 		"spots": [{"id": "duel2", "x": 370}, {"id": "duel3", "x": 640}, {"id": "den", "x": 910}, {"id": "road", "x": 1180}]},
@@ -213,6 +213,16 @@ func _use_spot(spot: String) -> void:
 			events.append("road")
 		else:
 			tell("v_lack_road", [HomeSim.ROAD_COST[0], HomeSim.ROAD_COST[1]])
+	elif spot == "upgrade":
+		# Kho thức ăn: bỏ cỏ, sương để nâng sức chứa.
+		if home.pantry_max():
+			tell("v_pantry_max")
+		elif home.upgrade():
+			tell("v_pantry_up", [home.cap()])
+			events.append("upgrade")
+		else:
+			var c := home.upgrade_cost()
+			tell("v_lack_pantry", [c[0], c[1]])
 	elif spot == "read":
 		mode = "journal"
 		last_tab = "journal"
