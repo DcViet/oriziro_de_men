@@ -39,7 +39,7 @@ const EXTRA_ROOMS := {
 		"spots": [{"id": "exit", "x": 150}]},
 	"tea": {"name": "Quán trà", "floor": 494, "pin": [728, 292], "item": "", "label": "", "x": 0,
 		"left": "workshop", "right": "bedroom", "bg": "plain",
-			"spots": [{"id": "leave_tea", "x": 200}, {"id": "surface", "x": 600}, {"id": "duel2", "x": 1000}]},
+			"spots": [{"id": "leave_tea", "x": 200}, {"id": "duel2", "x": 1000}]},
 	# Hang giả từ Đồi cỏ: hai hang trống, Dế chũi đứng trong hang thứ hai, cuối hang là lối lên Bãi Cỏ Sương.
 	"tunnel1": {"name": "Hang trống", "floor": 494, "item": "", "label": "", "x": 0,
 		"left": "", "right": "tunnel2", "bg": "plain", "spots": [{"id": "out", "x": 200}]},
@@ -48,12 +48,13 @@ const EXTRA_ROOMS := {
 	"bedroom": {"name": "Phòng ngủ", "floor": 494, "pin": [1127, 405], "item": "dew", "label": "Giọt sương", "x": 640,
 		"left": "tea", "right": "study", "bg": "plain"},
 	"study": {"name": "Phòng đọc", "floor": 494, "pin": [1048, 554], "item": "", "label": "", "x": 0,
-		"left": "bedroom", "right": "", "bg": "plain", "spots": [{"id": "read", "x": 640}, {"id": "surface", "x": 1080}]},
+		"left": "bedroom", "right": "", "bg": "plain", "spots": [{"id": "read", "x": 640}]},
 	"pantry": {"name": "Kho thức ăn", "floor": 494, "pin": [317, 584], "item": "", "label": "", "x": 0,
 		"left": "", "right": "cellar", "bg": "plain", "spots": [{"id": "upgrade", "x": 700}]},
 	"banyan": {"name": "Gốc Đa", "floor": 500, "pin": [1150, 170], "item": "", "label": "", "x": 0,
 		"left": "", "right": "", "bg": "banyan",
-		"spots": [{"id": "duel3", "x": 640}, {"id": "den", "x": 910}]},
+		# Đấu trường Gốc Đa chỉ để giao đấu (Xén tóc) và tụ họp sau trận thủ thành: không có lối xuống Quán trà.
+		"spots": [{"id": "duel3", "x": 640}]},
 	# Cánh đồng: nối Đồi cỏ với Chợ Lá. Biển Chợ Lá ở cuối đường; nền là tranh cánh đồng của đoạn đuổi bắt.
 	"field": {"name": "Cánh đồng", "floor": 510, "item": "", "label": "", "x": 0,
 		"left": "meadow", "right": "", "right_go": "road", "bg": "field", "spots": []},
@@ -71,9 +72,8 @@ const LINKS := {
 }
 ## Cửa hang: chỗ đứng sau khi đi qua.
 ## cave là cửa thật (cây gốc, vào Hang của tôi); hole là lối giả ở Đồi cỏ (vào hang trống), out ra lại Đồi cỏ.
-## surface (cuối Phòng đọc, Quán trà, cuối hang trống) lên Gốc Đa; den là hang nhỏ ở Gốc Đa, dẫn xuống Phòng trà.
-const DOORS := {"exit": ["meadow", 225.0], "cave": ["home", 340.0], "hole": ["tunnel1", 350.0], "out": ["meadow", 1050.0], "tea": ["tea", 350.0], "leave_tea": ["meadow", 510.0],
-	"surface": ["banyan", 775.0], "den": ["tea", 350.0]}
+## Gốc Đa là chốn riêng, không có cửa nối với Quán trà hay Phòng đọc: tới đó bằng bản đồ (sổ tay) hoặc sau các đoạn truyện.
+const DOORS := {"exit": ["meadow", 225.0], "cave": ["home", 340.0], "hole": ["tunnel1", 350.0], "out": ["meadow", 1050.0], "tea": ["tea", 350.0], "leave_tea": ["meadow", 510.0]}
 ## Về từ màn riêng thì đứng cạnh cửa đã vào (cách cửa 140, ngoài tầm với): Bãi Cỏ Sương về Đồi cỏ, Chợ Lá (và hang đuổi bắt) về Gốc Đa.
 const RETURN_AT := {"pasture": ["tunnel2", 960.0], "road": ["field", 1130.0]}
 ## Dế đồng dẫn Mèn ra đứng cạnh Hang nhỏ ở Đồi cỏ (lối bí mật tới Bãi Cỏ Sương).

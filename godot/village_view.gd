@@ -430,7 +430,7 @@ static func _spots(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 			# Cửa và biển chỉ đường có chữ để người chơi thấy lối đi.
 			# Mọi biển đứng yên: biển cắm đất cắm chân cột xuống mặt đường, biển vào hang treo cạnh cửa.
 			var tag_at := Vector2(clampf(sx, 90.0, W - 150.0), fl - 150.0)
-			var gate_of := {"pasture": "tunnel", "hole": "pasture", "road": "road", "surface": "banyan", "secret": "soon"}
+			var gate_of := {"pasture": "tunnel", "hole": "pasture", "road": "road", "secret": "soon"}
 			var shut: bool = gate_of.has(id) and not s.gate_open(String(gate_of[id]))
 			# Cửa hang có biển "mũi tên xuống"; lối ra ngoài, Bãi Cỏ Sương, Chợ Lá là biển cắm đất (bản khóa có ổ khóa).
 			if id in ["exit", "cave", "hole", "out", "den", "tea", "leave_tea", "secret", "pasture"]:

@@ -159,15 +159,13 @@ func _test_village() -> void:
 	vv.x = vv.spot_x("cave")
 	vv.press("hand")
 	_check(vv.room == "home", "cửa hang thật vào Hang của tôi")
-	for from in ["study", "tea"]:
-		vv.enter(from)
-		vv.x = vv.spot_x("surface")
-		vv.press("hand")
-		_check(vv.room == "banyan", "%s: lối lên Gốc Đa" % from)
-	vv.enter("banyan")
-	vv.x = vv.spot_x("den")
-	vv.press("hand")
-	_check(vv.room == "tea", "hang nhỏ ở Gốc Đa dẫn xuống Phòng trà")
+	# Gốc Đa là đấu trường riêng: Quán trà và Phòng đọc không có lối lên, Gốc Đa cũng không có lối xuống Quán trà.
+	for from in ["study", "tea", "banyan"]:
+		var ids := []
+		for sp in VillageSim.EXTRA_ROOMS[from].get("spots", []):
+			ids.append(sp["id"])
+		_check(not ids.has("surface") and not ids.has("den"), "%s: không có lối lên/xuống Gốc Đa" % from)
+	_check(not VillageSim.DOORS.has("surface") and not VillageSim.DOORS.has("den"), "không còn cửa nối Gốc Đa với Quán trà")
 	# Đi từ Hang của tôi sang phải qua hết các phòng trong hang tới phòng đọc, cuối là vách.
 	var path: Array[String] = ["music"]
 	while String(cfg["rooms"][path[-1]]["right"]) != "" and path.size() < 12:
@@ -938,7 +936,7 @@ func _test_spots() -> void:
 				_check(absf(x - float(spots[j]["x"])) >= VillageSim.MIN_GAP, "%s: %s và %s đủ xa nhau" % [id, spots[i]["id"], spots[j]["id"]])
 			for ax in arrive[id]:
 				_check(absf(float(ax) - x) > reach, "%s: vừa tới x %.0f không chạm sẵn chỗ %s" % [id, ax, spots[i]["id"]])
-	_check(count == 16, "có 16 chỗ tương tác (%d)" % count)
+	_check(count == 13, "có 13 chỗ tương tác (%d)" % count)
 	# Cửa Bãi Cỏ Sương nằm ở Đồi cỏ, không còn chỗ hái trong làng; vật nhặt không đè lên chỗ bấm nào trong cùng phòng.
 	var has_gather := {}
 	for id in rooms:
@@ -989,10 +987,6 @@ func _test_gates() -> void:
 	for i in 160:
 		v.step(1.0 / 60.0, {"left": true})
 	_check(v.room == "workshop", "Quán trà đi sang trái là tới Xưởng may (phòng đã làm)")
-	v.enter("tea")
-	v.x = v.spot_x("surface")
-	v.press("hand")
-	_check(v.room == "tea", "chưa thắng Bọ ngựa thì lối lên Gốc Đa ở Quán trà khóa")
 	v.enter("field", 1100.0)
 	v.until = 0.0
 	var crossed := false
@@ -1014,13 +1008,11 @@ func _test_gates() -> void:
 	v.press("hand")
 	_check(v.events.has("pasture"), "thắng Dế chũi thì lên được Bãi Cỏ Sương ở cuối hang giả")
 	v.beaten[1] = true
-	v.enter("tea")
-	v.x = v.spot_x("surface")
-	v.press("hand")
-	_check(v.room == "tea", "chưa thắng Bọ ngựa thì lối lên Gốc Đa ở Quán trà vẫn khóa")
 	v.beaten[2] = true
-	v.press("hand")
-	_check(v.room == "banyan", "thắng Bọ ngựa thì lên được Gốc Đa")
+	v.enter("meadow")
+	v.press("map")
+	v.press("go-banyan")
+	_check(v.room == "banyan", "thắng Bọ ngựa thì từ bản đồ tới được đấu trường Gốc Đa")
 	v.enter("field", 1100.0)
 	crossed = false
 	for i in 120:
