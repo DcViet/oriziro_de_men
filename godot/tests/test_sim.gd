@@ -437,6 +437,15 @@ func _test_book() -> void:
 	w.step(0.5, {})
 	_check(w.book_t == 0.0, "bảng mở rương không chạy hoạt ảnh sổ")
 	# Chọn phòng trên bản đồ trong sổ: đi tới phòng và đóng sổ.
+	# Mũi tên chỉ đường ở mép phòng: chạm là sang phòng bên cạnh, đứng đúng chỗ nối tiếp.
+	var ed := VillageSim.new()
+	_check(ed.room == "home" and String(ed.cur()["left"]) == "" and String(ed.cur()["right"]) == "music", "Hang của tôi: bên phải là Phòng nhạc, bên trái là vách")
+	ed.press("edge-left")
+	_check(ed.room == "home", "mép là vách thì chạm mũi tên trái không đi đâu")
+	ed.press("edge-right")
+	_check(ed.room == "music" and absf(ed.x - 70.0) < 0.01 and ed.events.has("room"), "chạm mũi tên phải thì sang Phòng nhạc, đứng ở mép trái")
+	ed.press("edge-left")
+	_check(ed.room == "home" and absf(ed.x - 1210.0) < 0.01, "chạm mũi tên trái thì về Hang của tôi, đứng ở mép phải")
 	# Bản đồ hang: mọi phòng có chấm đều có trong ảnh làng, và chạm chấm thì đi thẳng tới phòng.
 	var cave := VillageSim.new()
 	var pins := 0

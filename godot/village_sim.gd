@@ -340,6 +340,15 @@ func press(k: String) -> void:
 		book_t = 0.0
 		events.append("click")
 		return
+	if k in ["edge-left", "edge-right"]:
+		# Chạm mũi tên chỉ đường ở mép phòng: sang phòng bên cạnh, đứng ngay chỗ nối tiếp (như tự đi qua mép).
+		var left := k == "edge-left"
+		var to := String(cur()["left" if left else "right"])
+		if to != "" and home.busy == "":
+			enter(to, 1210.0 if left else 70.0)
+			dir = "left" if left else "right"
+			events.append("room")
+		return
 	if action != "" or home.busy != "":
 		return
 	if k == "hand" or (k == "down" and near_ladder()):

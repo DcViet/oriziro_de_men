@@ -246,6 +246,7 @@ static func draw(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hi
 	if s.mode != "":
 		_modal(ci, font, s, held, hits, sound_on)
 		return
+	_edges(ci, font, s, held, hits)
 	_hud(ci, font, s, held, hits)
 
 
@@ -408,13 +409,37 @@ static func _home_effects(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 		ci.draw_string(font, c + Vector2(26, 11), "+%d" % int(h.pop["n"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color(1, 0.96, 0.8, al))
 
 
+## Mũi tên chỉ đường ở hai mép phòng: ghi tên phòng bên cạnh. Chạm là sang thẳng, hoặc cứ đi ra khỏi mép cũng được.
+static func _edges(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hits: Array) -> void:
+	if s.climb != 0:
+		return
+	var fl: float = s.cur()["floor"]
+	var pulse := 0.5 + 0.5 * sin(s.now / 320.0)
+	for side in ["left", "right"]:
+		var to := String(s.cur()[side])
+		if to == "":
+			continue
+		var name := Lang.t("room_%s" % to)
+		var label := ("◀  " + name) if side == "left" else (name + "  ▶")
+		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 34.0
+		var nudge := (-1.0 if side == "left" else 1.0) * 5.0 * pulse
+		var r := Rect2((6.0 + nudge) if side == "left" else (W - 6.0 - w + nudge), fl - 112.0, w, 46.0)
+		_box(ci, r, 23, Color("993d22"))
+		_text(ci, font, label, r.get_center(), 20)
+		var hr := r.grow_individual(4, 8, 4, 8)
+		hits.append({"rect": hr, "id": "edge-" + side})
+
+
 static func _hud(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hits: Array) -> void:
 	var h := s.home
 	# Thanh trên cùng gọn để nhường chỗ cho cảnh: khung thông số nhỏ ở góc, tên phòng và số vật phẩm trên một hàng, ba nút tròn
 	# (cửa hàng, nhật ký, tạm nghỉ) chỉ còn biểu tượng ở góc phải.
 	stats_panel(ci, font, Vector2(6, 4), 290.0, h.level(), h.grass, h.dew, h.cap())
 	_box(ci, Rect2(490, 8, 214, 38), 19, NAVY)
-	_text(ci, font, Lang.t("room_%s" % s.room), Vector2(597, 27), 22)
+	_text(ci, font, Lang.t("room_%s" % s.room), Vector2(604, 27), 22)
+	# Chạm tên phòng để mở bản đồ hang (biết mình đang ở đâu, đi đâu).
+	ico_kit(ci, "nav/map", Vector2(509, 27), 28.0)
+	hits.append({"rect": Rect2(490, 4, 214, 46), "id": "map"})
 	var items := Rect2(710, 8, 82, 38)
 	_pill(ci, items)
 	_pic(ci, "props/clover.png", Vector2(items.position.x + 20.0, items.get_center().y), 30.0)
