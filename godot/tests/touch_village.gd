@@ -213,7 +213,7 @@ func _process(delta: float) -> bool:
 				t = 0.0
 		15:
 			if t > 0.2:
-				_ok(v.jr.mission == 2 and v.room == "banyan" and v.mode == "", "chọn Chợ Lá trên bản đồ rồi bấm đến thì tới Gốc Đa (phòng %s)" % v.room)
+				_ok(v.jr.mission == 2 and v.room == "field" and v.mode == "", "chọn Chợ Lá trên bản đồ rồi bấm đến thì tới Cánh đồng (phòng %s)" % v.room)
 				_touch(8, _at("book"), true)
 				_touch(8, Vector2.ZERO, false)
 				step = 17

@@ -255,7 +255,15 @@ static func message(s: VillageSim) -> String:
 static func draw(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hits: Array, sound_on: bool = true) -> void:
 	var r := s.cur()
 	var bg := String(r.get("bg", s.room))
-	ci.draw_texture_rect(tex_duel("arena.webp") if bg == "banyan" else tex("bg/%s.webp" % bg), Rect2(0, 0, W, H), false, TINTS.get(s.room, Color.WHITE))
+	var back: Texture2D
+	match bg:
+		"banyan":
+			back = tex_duel("arena.webp")
+		"field":
+			back = ChaseView.tex("field.webp")
+		_:
+			back = tex("bg/%s.webp" % bg)
+	ci.draw_texture_rect(back, Rect2(0, 0, W, H), false, TINTS.get(s.room, Color.WHITE))
 	_decor(ci, s)
 	_spots(ci, font, s)
 	if s.room == "cellar":

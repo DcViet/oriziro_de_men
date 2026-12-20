@@ -24,6 +24,8 @@ const MARKET_Y := 519.0
 const MARKET_MIN := 60.0
 const MARKET_EXIT := 1236.0
 const MARKET_START := Vector2(134, MARKET_Y)
+## Chị Phấn đứng cuối chợ; Dế Mèn tới cách chị chừng này thì nhận việc.
+const ASK_AT := 1030.0
 const SLOPE_START := Vector2(320, 515)
 ## Dốc nghiêng: chiều dọc đi chậm hơn ngang chừng này (tốc độ gốc ở Stage.walk_speed).
 const SLOPE_SQUASH := 0.75
@@ -40,8 +42,10 @@ const SAFE_SPOTS: Array[Vector2] = [Vector2(175, 405), Vector2(245, 380), Vector
 ## Người nói của từng trang thoại.
 const SPEAKERS := ["boss", "hero", "ant", "spider", "hero", "boss", "lady", "bee"]
 
-## "market", "road", "trap", "rush", "talk", "live", "pause", "free", "cross", "won", "lost".
+## "market", "ask" (đang nhận việc từ chị Phấn), "road", "trap", "rush", "talk", "live", "pause", "free", "cross", "won", "lost".
 var mode := "market"
+## Đã nhận việc ở chợ: chưa nhận thì chị Phấn chặn đường, tới gần là kể chuyện rồi mới cho lên dốc.
+var asked := false
 var timer := 0.0
 var knots: Array[int] = [0, 1, 2]
 var page := 0
@@ -92,6 +96,7 @@ static func hp_of(lv: int) -> int:
 
 func open() -> void:
 	mode = "market"
+	asked = passed
 	timer = 0.0
 	knots = [0, 1, 2]
 	page = 0
@@ -195,6 +200,13 @@ func _untie(i: int) -> void:
 
 ## Nút bấm và chạm: use (bàn tay), knot0..knot2 (chạm vào nút tơ), next, call, dare, skip, pause,
 ## resume, retry, again, onward, leave, punch, s0..s2.
+## Nhận việc xong: mở lối ra khỏi chợ.
+func accept() -> void:
+	asked = true
+	if mode == "ask":
+		mode = "market"
+
+
 func press(k: String) -> void:
 	match k:
 		"use":
@@ -347,6 +359,11 @@ func _stroll(dt: float, dir: Vector2) -> void:
 			face_left = d.x < 0.0
 	match mode:
 		"market":
+			if not asked and pos.x >= ASK_AT:
+				mode = "ask"
+				walking = false
+				events.append("ask")
+				return
 			if pos.x >= MARKET_EXIT:
 				mode = "road"
 				pos = SLOPE_START

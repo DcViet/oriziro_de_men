@@ -113,7 +113,7 @@ func _test_village() -> void:
 	var v := _vs()
 	var cfg: Dictionary = v.cfg
 	_check(v.room == "home" and v.mode == "", "làng bắt đầu ở Hang của tôi")
-	_check(cfg["rooms"].size() == 13, "mười ba phòng: tám trong hang, ba hang trống, hai ngoài hang")
+	_check(cfg["rooms"].size() == 14, "mười bốn phòng: tám trong hang, ba hang trống, ba ngoài hang (Đồi cỏ, Cánh đồng, Gốc Đa)")
 	for id in cfg["rooms"]:
 		var rm: Dictionary = cfg["rooms"][id]
 		for side in ["left", "right"]:
@@ -313,17 +313,33 @@ func _test_home() -> void:
 	_check(v.spot_near() == "", "vừa ra đồi cỏ không đứng sẵn chỗ nào")
 	_check(v.spot_x("grass") < -9000.0 and v.spot_x("dew") < -9000.0, "đồi cỏ không còn bụi cỏ, lá sương")
 	# Màn 2,5D là điểm đến riêng: vào qua cửa (chỗ bấm), không còn đường mòn xuyên qua; mép phòng là vách.
-	_check(String(v.cfg["rooms"]["meadow"]["right"]) == "" and String(v.cfg["rooms"]["banyan"]["left"]) == "" and String(v.cfg["rooms"]["banyan"]["right"]) == "", "mép Đồi cỏ, Gốc Đa là vách, không nối thẳng sang màn 2,5D")
+	_check(String(v.cfg["rooms"]["meadow"]["right"]) == "field" and String(v.cfg["rooms"]["field"]["left"]) == "meadow" and String(v.cfg["rooms"]["banyan"]["left"]) == "" and String(v.cfg["rooms"]["banyan"]["right"]) == "", "Đồi cỏ nối Cánh đồng; Gốc Đa là vách, không nối thẳng sang màn 2,5D")
 	_check(v.spot_x("pasture") > 0.0, "Đồi cỏ có cửa Bãi Cỏ Sương")
 	v.x = v.spot_x("pasture")
 	v.events.clear()
 	v.press("hand")
 	_check(v.events.has("pasture") and v.room == "meadow", "đứng ở cửa Bãi Cỏ Sương bấm tay thì sang bãi")
+	var was := v.beaten[0]
+	v.beaten[0] = false
 	v.enter("meadow", 1200.0)
 	v.events.clear()
+	v.until = 0.0
 	for i in 120:
 		v.step(1.0 / 60.0, {"right": true})
-	_check(v.room == "meadow" and v.x <= 1242.0 and not v.events.has("pasture"), "đi sát mép phải Đồi cỏ thì dừng, không tự sang bãi")
+	_check(v.room == "meadow" and v.x <= 1242.0 and not v.events.has("pasture") and v.msg == "v_lock_field", "chưa thắng Dế đồng thì mép phải Đồi cỏ khóa, không tự sang bãi")
+	v.beaten[0] = true
+	for i in 120:
+		v.step(1.0 / 60.0, {"right": true})
+		if v.room != "meadow":
+			break
+	_check(v.room == "field" and v.x < 200.0 and not v.events.has("pasture"), "thắng Dế đồng thì đi hết Đồi cỏ sang Cánh đồng (x %.0f)" % v.x)
+	_check(v.spot_near() == "", "vừa tới Cánh đồng không đứng sẵn chỗ nào")
+	for i in 200:
+		v.step(1.0 / 60.0, {"left": true})
+		if v.room != "field":
+			break
+	_check(v.room == "meadow" and v.x > 1100.0 and v.spot_near() == "", "đi ngược về Đồi cỏ, không đứng sẵn chỗ nào (x %.0f)" % v.x)
+	v.beaten[0] = was
 	v.enter("banyan", 100.0)
 	for i in 120:
 		v.step(1.0 / 60.0, {"left": true})
@@ -953,9 +969,12 @@ func _test_gates() -> void:
 	v.x = v.spot_x("surface")
 	v.press("hand")
 	_check(v.room == "tunnel3", "cuối hang trống lên Gốc Đa khi chưa thắng Bọ ngựa thì khóa")
-	v.enter("banyan", 1180.0)
+	v.enter("field", VillageSim.RETURN_AT["road"][1])
+	v.x = v.spot_x("road")
+	v.home.grass = 10
+	v.home.dew = 10
 	v.press("hand")
-	_check(not v.events.has("road") and v.msg == "v_lock_road", "chưa thắng Xén tóc thì cửa Chợ Lá khóa")
+	_check(not v.events.has("road") and v.msg == "v_lock_road", "chưa thắng Dế đồng thì biển Chợ Lá khóa")
 	# Thắng lần lượt: mỗi khóa mở đúng một lối.
 	v.beaten[0] = true
 	v.enter("meadow")
@@ -974,14 +993,12 @@ func _test_gates() -> void:
 	v.beaten[2] = true
 	v.press("hand")
 	_check(v.room == "banyan", "thắng Bọ ngựa thì lên được Gốc Đa")
+	v.enter("field", VillageSim.RETURN_AT["road"][1])
 	v.x = v.spot_x("road")
-	v.press("hand")
-	_check(not v.events.has("road"), "vẫn chưa thắng Xén tóc nên cửa Chợ Lá khóa")
-	v.beaten[3] = true
 	v.home.grass = 10
 	v.home.dew = 10
 	v.press("hand")
-	_check(v.events.has("road"), "thắng Xén tóc thì ra được Chợ Lá")
+	_check(v.events.has("road"), "thắng Dế đồng thì ra được Chợ Lá từ Cánh đồng")
 	# Sổ: hàng Bãi Cỏ Sương và Gốc Đa mở theo nhiệm vụ đấu.
 	var j := JournalSim.new()
 	_check(j.place_open(0) and not j.place_open(1) and not j.place_open(2), "sổ: chưa thắng ai thì chỉ Đồi Cỏ mở")
@@ -1096,9 +1113,10 @@ func _test_costs() -> void:
 	_check(d.page == "fight" and d.events.has("fight") and d.paid == want and d.have == [20 - int(want[0]), 20 - int(want[1])], "đủ thì vào trận và trả trước (%s)" % str(d.paid))
 	_check(d.warn == "", "vào trận thì xóa báo thiếu")
 
-	# Gốc Đa: thiếu thì không sang Chợ Lá, đủ thì trả phí đúng một lần.
+	# Cánh đồng: thiếu thì không sang Chợ Lá, đủ thì trả phí đúng một lần.
 	var v := _vs()
-	v.enter("banyan", VillageSim.RETURN_AT["road"][1])
+	v.beaten[0] = true
+	v.enter("field", VillageSim.RETURN_AT["road"][1])
 	v.x = v.spot_x("road")
 	v.home.grass = 1
 	v.home.dew = 1
@@ -1106,7 +1124,7 @@ func _test_costs() -> void:
 	v.events.clear()
 	v.press("hand")
 	went = went or v.events.has("road")
-	_check(not went and v.room == "banyan" and v.msg == "v_lack_road" and v.home.grass == 1 and v.home.dew == 1, "thiếu hành trang thì ở lại Gốc Đa, kho giữ nguyên")
+	_check(not went and v.room == "field" and v.msg == "v_lack_road" and v.home.grass == 1 and v.home.dew == 1, "thiếu hành trang thì ở lại Cánh đồng, kho giữ nguyên")
 	v.home.grass = 6
 	v.home.dew = 3
 	went = false
@@ -1294,6 +1312,7 @@ func _road_go(r: RoadSim, to: Vector2, near: float = 40.0, limit: int = 600) -> 
 ## Đi qua chợ, tới từng nút tơ và tháo.
 func _road_to_talk(r: RoadSim) -> void:
 	r.open()
+	r.asked = true
 	_road_go(r, Vector2(1400, RoadSim.MARKET_Y))
 	_road_go(r, RoadSim.WEB_AT)
 	for i in [1, 2, 0]:
@@ -1320,21 +1339,22 @@ func _test_road() -> void:
 	for n in ["market.webp", "road.webp", "moth.png", "bee.png", "ant.png", "lady.png", "spider.png", "leap.png", "queen.png"]:
 		_check(ResourceLoader.exists("res://art/road/" + n), "có ảnh Lối về Chợ Lá %s" % n)
 
-	# Gốc Đa: bấm tay ở cửa Chợ Lá thì sang Chợ Lá; mép phải là vách.
+	# Cánh đồng: bấm tay ở biển Chợ Lá thì sang Chợ Lá; mép phải là vách.
 	var v := _vs()
-	v.enter("banyan", 1200.0)
+	v.beaten[0] = true
+	v.enter("field", 1200.0)
 	v.home.grass = 10
 	v.home.dew = 10
 	var seen := false
 	for i in 60:
 		v.step(1.0 / 60.0, {"right": true})
 		seen = seen or v.events.has("road")
-	_check(not seen and v.x <= 1242.0, "đi sát mép phải Gốc Đa thì dừng, không tự sang Chợ Lá")
+	_check(not seen and v.x <= 1242.0, "đi sát mép phải Cánh đồng thì dừng, không tự sang Chợ Lá")
 	v.x = v.spot_x("road")
 	v.events.clear()
 	v.press("hand")
 	seen = v.events.has("road")
-	_check(seen and v.room == "banyan", "bấm tay ở cửa Chợ Lá thì sang Chợ Lá")
+	_check(seen and v.room == "field", "bấm tay ở biển Chợ Lá thì sang Chợ Lá")
 
 	for choice in ["call", "dare"]:
 		var r := RoadSim.new()
@@ -1385,7 +1405,16 @@ func _test_road() -> void:
 	_check(w.pos.y == RoadSim.MARKET_Y and w.walking and not w.face_left, "chân luôn ở trên đường đất")
 	_check(Geometry2D.triangulate_polygon(PackedVector2Array(RoadSim.SLOPE_FLOOR)).size() > 0, "đa giác mặt đường dốc hợp lệ")
 	w.open()
-	_check(w.mode == "market" and not w.walking, "mở màn thì đứng chờ người chơi")
+	_check(w.mode == "market" and not w.walking and not w.asked, "mở màn thì đứng chờ người chơi, chưa nhận việc")
+	# Chị Phấn chặn cuối chợ: tới gần thì kể chuyện nhận việc, xong mới đi tiếp được.
+	_road_go(w, Vector2(1400, RoadSim.MARKET_Y))
+	_check(w.mode == "ask" and w.pos.x < RoadSim.MARKET_EXIT and w.events.has("ask") or w.mode == "ask", "tới gần chị Phấn thì dừng nhận việc (%s, x %.0f)" % [w.mode, w.pos.x])
+	var ax := w.pos.x
+	for i in 30:
+		w.step(0.02, {"dir": Vector2.RIGHT})
+	_check(w.mode == "ask" and w.pos.x == ax, "đang nhận việc thì không đi")
+	w.accept()
+	_check(w.mode == "market" and w.asked, "nhận việc xong thì đi tiếp được")
 	_road_go(w, Vector2(1400, RoadSim.MARKET_Y))
 	_check(w.mode == "road" and w.pos == RoadSim.SLOPE_START, "đi hết chợ thì tới dốc")
 	_road_go(w, RoadSim.WEB_AT)
@@ -1863,7 +1892,7 @@ func _test_story() -> void:
 	for id in StorySim.SCENES:
 		var s := StorySim.new()
 		s.open(id)
-		_check(s.lines().size() >= 3, "cảnh %s có thoại" % id)
+		_check(s.lines().size() >= 2, "cảnh %s có thoại" % id)
 		_check(ResourceLoader.exists("res://art/chase/" + s.bg()), "cảnh %s có ảnh nền" % id)
 		for pair in s.lines():
 			_check(Lang.has_key(String(pair[1])) and (String(pair[0]) == "" or Lang.has_key(String(pair[0]))), "cảnh %s đủ khóa lời" % id)

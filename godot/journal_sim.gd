@@ -15,7 +15,7 @@ const CHAPTERS := [
 	{"name": "jr_p4", "photo": "05_Chim_Cha", "lines": 2, "need": "siege", "sticker": "items/wings", "keep": "items/wings", "keep_key": "wings", "gear": true},
 ]
 ## Nơi trên bản đồ: chỉ ba nơi đầu đi tới được (cửa vào ở làng); hai nơi sau là chặng đường chỉ mở khi chơi tới.
-const TRAVEL := ["go-meadow", "go-pasture", "go-banyan"]
+const TRAVEL := ["go-meadow", "go-pasture", "go-field"]
 const PLACE_ICON := ["nav/home", "items/dew", "items/basket", "items/silk", "items/wings"]
 
 ## Nhiệm vụ: tiến độ lấy từ `src` (stat: bộ đếm, visited: đã đến, duel: số trận thắng, flag: cờ của save),

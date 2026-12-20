@@ -401,13 +401,19 @@ static func _throw(ci: CanvasItem, s: ChaseSim, hero: Vector2) -> void:
 # ---------------------------------------------------------------- cánh đồng về Gốc Đa
 
 static func _field(ci: CanvasItem, font: Font, s: ChaseSim) -> void:
-	var last := ChaseSim.FIELD_END - 1050.0
+	# Cuối đường Dế đồng đứng chờ báo tin: máy quay dừng sớm để Mèn đứng cách cậu một quãng.
+	var last := ChaseSim.FIELD_END - 860.0
 	var cam := clampf(s.x - 480.0, 0.0, last)
 	var a := tex("field.webp")
 	# Trời, đồi và ruộng bậc thang trượt chậm; đường đất theo chân; cỏ gần trượt nhanh.
 	ci.draw_texture_rect_region(a, Rect2(-cam * 0.1, -75.0, 1470.0, 555.0), Rect2(0, 0, a.get_width(), a.get_height() * 0.665))
 	_band(ci, "field.webp", 0.32, 0.79, 0.665, 0.74, 479.0, 54.0, 650.0, cam)
 	_band(ci, "field.webp", 0.0, 1.0, 0.74, 1.0, 532.0, 188.0, 1230.0, cam * NEAR)
+	var cricket := Vector2(ChaseSim.FIELD_END + 210.0 - cam, 510.0)
+	if cricket.x < W + 160.0:
+		DuelView._ellipse(ci, cricket.x, cricket.y, 62, 9, Color(0.31, 0.14, 0.04, 0.33))
+		var f := 1 if sin(s.t * 3.7) > 0.4 else 0
+		ci.draw_texture_rect_region(VillageView.tex_duel("anim0.webp"), Rect2(cricket.x - VillageView.RIVAL_D * 0.5, cricket.y - VillageView.RIVAL_D * 438.0 / 480.0, VillageView.RIVAL_D, VillageView.RIVAL_D), Rect2(480.0 * f, 0, 480, 480))
 	if s.moving:
 		_walker(ci, Vector2(s.x - cam, 510.0), 160.0, s.x, s.face)
 	else:

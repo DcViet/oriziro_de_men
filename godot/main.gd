@@ -64,6 +64,7 @@ var story: StorySim
 var _shits: Array = []
 ## Sau cảnh hội thoại thì làm gì (Callable), gọi giữa lúc màn tối.
 var _story_next := Callable()
+var _lead_pasture := false
 var _ehits: Array = []
 ## Cần điều khiển ở võ đài và ở Lối về Chợ Lá (-1..1).
 var _djoy := Vector2.ZERO
@@ -282,13 +283,19 @@ func _duel_events() -> void:
 				sfx.play("click")
 				_touches.clear()
 				village.mode = ""
-				screen = Scr.VILLAGE
+				if _lead_pasture:
+					_lead_pasture = false
+					_tell("pasture_lead", _lead_to_pasture)
+				else:
+					screen = Scr.VILLAGE
 	duel.events.clear()
 
 
 ## Hết trận: thắng thì cất thưởng vào kho hang rồi lưu; bảng kết quả luôn hiện kho hiện tại.
 func _duel_over(victory: bool) -> void:
 	sfx.play("win" if victory else "lost")
+	# Lần đầu thắng Dế đồng: Dế đồng dẫn Mèn ra biển Bãi Cỏ Sương (kể sau khi rời bảng kết quả).
+	_lead_pasture = victory and duel.sel == 0 and not bool(save.duel_won[0])
 	_touches.clear()
 	var hm := village.home
 	var grass0 := hm.grass
@@ -311,6 +318,16 @@ func _duel_over(victory: bool) -> void:
 			save.dew = hm.dew
 			save.save()
 	duel.stock = {"grass": hm.grass, "dew": hm.dew, "cap": hm.cap(), "got_grass": hm.grass - grass0, "got_dew": hm.dew - dew0, "gift": gift}
+
+
+## Sau lời Dế đồng: Mèn đứng ở Đồi cỏ, cách biển Bãi Cỏ Sương một quãng (đi tới rồi chọn vào).
+func _lead_to_pasture() -> void:
+	village.mode = ""
+	var back: Array = VillageSim.RETURN_AT["pasture"]
+	village.beaten.assign(save.duel_won)
+	village.enter(String(back[0]), float(back[1]))
+	village.dir = "left"
+	screen = Scr.VILLAGE
 
 
 ## Bãi Cỏ Sương: cần điều khiển (hoặc WASD, mũi tên) như các map 2.5D khác.
@@ -395,6 +412,14 @@ func _pasture_press(index: int, pos: Vector2) -> void:
 		_pasture_events()
 
 
+## Hết đoạn thoại nhận việc ở chợ: về lại chợ, lối lên dốc đã mở.
+func _accept_market() -> void:
+	road.accept()
+	_touches.clear()
+	_rhits.clear()
+	screen = Scr.ROAD
+
+
 func _update_road(delta: float) -> void:
 	_rheld = _fight_held()
 	if road.mode == "market":
@@ -438,27 +463,42 @@ func _road_events() -> void:
 				_touches.clear()
 			"won":
 				_road_won()
+			"ask":
+				# Tới chỗ chị Phấn: nhận nhiệm vụ rồi chị mở lối lên dốc.
+				sfx.play("click")
+				_touches.clear()
+				_tell("market_start", _accept_market)
 			"onward":
 				sfx.play("click")
 				_touches.clear()
 				_tell("market_end", _open_chase)
 			"leave":
-				_to_banyan()
+				_back_to_field()
 	road.events.clear()
 
 
-## Rời Chợ Lá hay đoạn đuổi bắt: về Gốc Đa, đứng cạnh cửa Chợ Lá.
-func _to_banyan() -> void:
-	_transition(_to_banyan_now)
+## Rời Chợ Lá hay đoạn đuổi bắt: về Cánh đồng, đứng cạnh biển Chợ Lá.
+func _back_to_field() -> void:
+	_transition(_back_to_field_now)
 
 
-func _to_banyan_now() -> void:
+func _back_to_field_now() -> void:
 	sfx.play("click")
 	_touches.clear()
 	var back: Array = VillageSim.RETURN_AT["road"]
 	village.enter(String(back[0]), float(back[1]))
 	village.dir = "left"
 	screen = Scr.VILLAGE
+
+
+## Rời trận thủ thành hay đoạn kết: về Gốc Đa, đứng cạnh hang nhỏ.
+func _back_to_banyan() -> void:
+	_transition(func() -> void:
+		sfx.play("click")
+		_touches.clear()
+		village.enter("banyan", 1045.0)
+		village.dir = "left"
+		screen = Scr.VILLAGE)
 
 
 func _open_chase() -> void:
@@ -519,7 +559,7 @@ func _chase_events() -> void:
 			"ending":
 				_open_ending()
 			"leave":
-				_to_banyan()
+				_back_to_field()
 	chase.events.clear()
 
 
@@ -572,7 +612,7 @@ func _siege_events() -> void:
 			"ending":
 				_tell("siege_won", _open_ending)
 			"leave":
-				_to_banyan()
+				_back_to_banyan()
 	siege.events.clear()
 
 
@@ -638,7 +678,7 @@ func _ending_events() -> void:
 			"title":
 				sfx.play("win")
 			"leave":
-				_to_banyan()
+				_back_to_banyan()
 	ending.events.clear()
 
 
@@ -816,7 +856,7 @@ func _update_village(delta: float) -> void:
 	_village_events()
 
 
-## Vào Lối về Chợ Lá (từ cửa ở Gốc Đa).
+## Vào Chợ Lá (từ biển ở Cánh đồng).
 func _open_road() -> void:
 	village.mode = ""
 	road.level = village.home.level()
@@ -859,10 +899,7 @@ func _village_events() -> void:
 				screen = Scr.DUEL
 			"road":
 				sfx.play("click")
-				if save.road_open:
-					_transition(_open_road)
-				else:
-					_tell("market_start", _open_road)
+				_transition(_open_road)
 	# Lưu tiến độ khi có thay đổi (túi đồ, rương, kho cỏ, sương, XP).
 	var hm := village.home
 	if hm.grass != save.grass or hm.dew != save.dew or hm.xp != save.xp or hm.pantry != save.pantry:

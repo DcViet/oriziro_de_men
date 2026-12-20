@@ -120,7 +120,7 @@ func _process(delta: float) -> bool:
 			main.save.persist = false
 			main.save.road_open = false
 			main.save.duel_won.assign([true, true, true, true])
-			v.enter("banyan", 1225.0)
+			v.enter("field", 1000.0)
 			v.x = v.spot_x("road")
 			v.home.grass = 10
 			v.home.dew = 10
@@ -143,8 +143,12 @@ func _process(delta: float) -> bool:
 			_ok(r.pos.x < mark.x and r.pos.y == RoadSim.MARKET_Y, "giữ mũi tên trái thì đi lùi (%s)" % str(r.pos))
 			_drag(0, _at("right", main._rhits))
 		5:
-			if not _until(r.mode == "road", 10.0, "đi qua chợ"):
+			# Tới chị Phấn thì kể chuyện nhận việc (cảnh thoại tự chạm cho qua), rồi giữ mũi tên phải đi tiếp.
+			if r.mode == "market" and r.asked and not _has_role("right"):
+				_touch(0, _at("right", main._rhits), true)
+			if not _until(r.mode == "road", 15.0, "đi qua chợ"):
 				return false
+			_ok(r.asked, "đã nhận việc ở chợ trước khi lên dốc")
 			_ok(not _has_role("right"), "hết chợ thì nhả mũi tên")
 			_grab()
 		6:
@@ -237,9 +241,9 @@ func _process(delta: float) -> bool:
 			_ok(v.home.xp == xp0 + 40, "thưởng 40 XP lần đầu (%d -> %d)" % [xp0, v.home.xp])
 			_tap("leave")
 		33:
-			if not _until(main.screen == main.Scr.VILLAGE, 3.0, "về Gốc Đa"):
+			if not _until(main.screen == main.Scr.VILLAGE, 3.0, "về Cánh đồng"):
 				return false
-			_ok(main.screen == main.Scr.VILLAGE and v.room == "banyan" and absf(v.x - v.spot_x("road")) > 120.0, "về lại Gốc Đa, cạnh cửa Chợ Lá")
+			_ok(main.screen == main.Scr.VILLAGE and v.room == "field" and absf(v.x - v.spot_x("road")) > 120.0, "về lại Cánh đồng, cạnh biển Chợ Lá")
 			print("Cảm ứng Chợ Lá: ", "OK" if fails == 0 else "%d SAI" % fails)
 			quit(1 if fails > 0 else 0)
 	step += 1

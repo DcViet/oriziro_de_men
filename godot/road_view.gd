@@ -27,9 +27,9 @@ static func tex(file: String) -> Texture2D:
 static func draw(ci: CanvasItem, font: Font, r: RoadSim, held: Dictionary, hits: Array, xform: Transform2D) -> void:
 	DuelView.begin(xform)
 	DuelView._set_local(ci, Transform2D.IDENTITY)
-	ci.draw_texture_rect(tex("market.webp" if r.mode == "market" else "road.webp"), Rect2(0, 0, W, H), false)
+	ci.draw_texture_rect(tex("market.webp" if r.mode == "market" or r.mode == "ask" else "road.webp"), Rect2(0, 0, W, H), false)
 	match r.mode:
-		"market":
+		"market", "ask":
 			_market(ci, font, r, held, hits)
 		"road", "trap", "rush":
 			_slope(ci, font, r, held, hits)
@@ -99,7 +99,8 @@ static func _walkers(ci: CanvasItem, r: RoadSim, spots: Array, size: float) -> v
 
 static func _market(ci: CanvasItem, font: Font, r: RoadSim, held: Dictionary, hits: Array) -> void:
 	_walkers(ci, r, [Vector2(311, 490), Vector2(565, 490), Vector2(915, 490), Vector2(1165, 490)], 121.0)
-	_exit_sign(ci, font, r, "road_exit_market", Vector2(1140, 610))
+	if r.asked:
+		_exit_sign(ci, font, r, "road_exit_market", Vector2(1140, 610))
 	_heading(ci, font, Lang.t("road_h1"))
 	DuelView._rect(ci, 640, 53, 440, 49, 21)
 	DuelView._text(ci, font, Lang.t("road_task"), 640, 53, 19)

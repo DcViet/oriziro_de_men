@@ -54,15 +54,19 @@ const EXTRA_ROOMS := {
 		"left": "", "right": "cellar", "bg": "plain", "spots": [{"id": "upgrade", "x": 700}]},
 	"banyan": {"name": "Gốc Đa", "floor": 500, "pin": [1150, 170], "item": "", "label": "", "x": 0,
 		"left": "", "right": "", "bg": "banyan",
-		"spots": [{"id": "duel3", "x": 640}, {"id": "den", "x": 910}, {"id": "road", "x": 1180}]},
+		"spots": [{"id": "duel3", "x": 640}, {"id": "den", "x": 910}]},
+	# Cánh đồng: nối Đồi cỏ với Chợ Lá. Biển Chợ Lá ở cuối đường; nền là tranh cánh đồng của đoạn đuổi bắt.
+	"field": {"name": "Cánh đồng", "floor": 510, "item": "", "label": "", "x": 0,
+		"left": "meadow", "right": "", "bg": "field", "spots": [{"id": "road", "x": 1100}]},
 }
 ## Đổi lối đi của bốn phòng gốc: đồi cỏ nằm ngoài hang, chỉ vào hang qua cửa hang.
 const LINKS := {
 	"music": {"left": "home"},
 	"workshop": {"right": "tea"},
 	# Đồi cỏ chật chỗ (năm chỗ bấm), nên giọt sương nhặt dời sang Quán trà.
-	"meadow": {"left": "", "right": "", "item": "", "label": "", "spots": [{"id": "cave", "x": 100}, {"id": "hole", "x": 370},
-		{"id": "duel0", "x": 640}, {"id": "pasture", "x": 1180}]},
+	# Đi hết mép phải Đồi cỏ là sang Cánh đồng (khóa tới khi thắng Dế đồng); biển Bãi Cỏ Sương dời vào giữa để chỗ vừa về từ Cánh đồng không chạm sẵn biển.
+	"meadow": {"left": "", "right": "field", "item": "", "label": "", "spots": [{"id": "cave", "x": 100}, {"id": "hole", "x": 370},
+		{"id": "duel0", "x": 640}, {"id": "pasture", "x": 910}]},
 	"cellar": {"left": "pantry", "right": ""},
 }
 ## Cửa hang: chỗ đứng sau khi đi qua.
@@ -71,9 +75,9 @@ const LINKS := {
 const DOORS := {"exit": ["meadow", 225.0], "cave": ["home", 340.0], "hole": ["tunnel1", 340.0], "out": ["meadow", 505.0],
 	"surface": ["banyan", 775.0], "den": ["tea", 350.0]}
 ## Về từ màn riêng thì đứng cạnh cửa đã vào (cách cửa 140, ngoài tầm với): Bãi Cỏ Sương về Đồi cỏ, Chợ Lá (và hang đuổi bắt) về Gốc Đa.
-const RETURN_AT := {"pasture": ["meadow", 1040.0], "road": ["banyan", 1045.0]}
+const RETURN_AT := {"pasture": ["meadow", 1050.0], "road": ["field", 960.0]}
 ## Chỗ đứng khi chọn phòng trên bản đồ (mặc định 350), với phòng mà 350 đang nằm trong tầm với một chỗ bấm.
-const ENTRY := {"meadow": 225.0, "banyan": 235.0}
+const ENTRY := {"meadow": 225.0, "banyan": 235.0, "field": 300.0}
 const ENTRY_DEFAULT := 350.0
 
 static var _cache: Dictionary = {}
@@ -159,9 +163,9 @@ func tell(key: String, args: Array = []) -> void:
 
 ## Khóa đường: mỗi đối thủ là một nhiệm vụ mở một lối. Thắng Dế đồng mở cửa Bãi Cỏ Sương, thắng Dế chũi mở đường tới Quán trà
 ## (và Phòng ngủ, Phòng đọc), thắng Bọ ngựa mở đường tới võ đài Gốc Đa, thắng Xén tóc mở đường ra Chợ Lá.
-const GATES := {"pasture": 0, "tea": 1, "banyan": 2, "road": 3}
+const GATES := {"pasture": 0, "field": 0, "tea": 1, "banyan": 2, "road": 0}
 ## Phòng nằm sau khóa nào.
-const ROOM_GATE := {"tea": "tea", "bedroom": "tea", "study": "tea", "banyan": "banyan"}
+const ROOM_GATE := {"tea": "tea", "bedroom": "tea", "study": "tea", "banyan": "banyan", "field": "field"}
 
 
 func gate_open(g: String) -> bool:
@@ -449,7 +453,7 @@ func _journal_act(id: String) -> void:
 			mode = r
 			last_tab = r
 			events.append("click")
-		"go-meadow", "go-banyan":
+		"go-meadow", "go-banyan", "go-field":
 			if room_locked(r.substr(3)) != "":
 				_locked(room_locked(r.substr(3)))
 				return

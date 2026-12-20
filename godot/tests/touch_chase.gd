@@ -206,7 +206,7 @@ func _process(delta: float) -> bool:
 		13:
 			if t < 0.6:
 				return false
-			_ok(main.screen == main.Scr.VILLAGE and v.room == "banyan", "về lại Gốc Đa")
+			_ok(main.screen == main.Scr.VILLAGE and v.room == "field", "về lại Cánh đồng")
 			print("Cảm ứng đuổi bắt: ", "OK" if fails == 0 else "%d SAI" % fails)
 			quit(1 if fails > 0 else 0)
 			return false
