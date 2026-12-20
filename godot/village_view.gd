@@ -109,18 +109,22 @@ static func res_bar(ci: CanvasItem, r: Rect2, frac: float, fill: String, label: 
 const HEAD_SHOT := Rect2(192, 42, 126, 126)
 
 
+## Cỡ chữ chung của thanh trên cùng ở làng (cấp, cỏ, sương, tên phòng, số vật phẩm).
+const TOP_TEXT := 20
+
+
 ## Thanh thông số gọn một hàng ở góc trên trái: ảnh đại diện Mèn, cấp, rồi cỏ và sương dạng biểu tượng kèm "số/sức chứa" (vàng khi đầy).
 static func stats_pill(ci: CanvasItem, font: Font, p: Vector2, level: int, grass: int, dew: int, cap: int) -> void:
-	var r := Rect2(p, Vector2(268, 40))
-	_pill(ci, r)
-	_portrait(ci, "slots/portrait_red", Vector2(p.x + 24.0, p.y + 22.0), 50.0, ChaseView.tex("idle.png"), HEAD_SHOT)
-	_text(ci, font, Lang.tf("h_level", [level]), Vector2(p.x + 76.0, p.y + 20.0), 17, Color("f3c969"))
-	var cols := [["grass", grass, 118.0], ["drop", dew, 195.0]]
+	# Ảnh Mèn to hơn thanh một chút, nhô ra khỏi đầu thanh; mọi chữ trên thanh trên cùng cùng cỡ TOP_TEXT.
+	_pill(ci, Rect2(p + Vector2(22, 0), Vector2(292, 38)))
+	_portrait(ci, "slots/portrait_red", Vector2(p.x + 36.0, p.y + 26.0), 72.0, ChaseView.tex("idle.png"), HEAD_SHOT)
+	_text(ci, font, Lang.tf("h_level", [level]), Vector2(p.x + 98.0, p.y + 19.0), TOP_TEXT, Color("f3c969"))
+	var cols := [["grass", grass, 152.0], ["drop", dew, 234.0]]
 	for col in cols:
 		var ix: float = p.x + float(col[2])
-		ico(ci, String(col[0]), Vector2(ix, p.y + 20.0), 30.0)
+		ico(ci, String(col[0]), Vector2(ix, p.y + 19.0), 30.0)
 		var val: int = col[1]
-		_text(ci, font, "%d/%d" % [val, cap], Vector2(ix + 38.0, p.y + 20.0), 19, Color("f3c969") if val >= cap else Color("fff1ca"))
+		_text(ci, font, "%d/%d" % [val, cap], Vector2(ix + 37.0, p.y + 19.0), TOP_TEXT, Color("f3c969") if val >= cap else Color("fff1ca"))
 
 
 ## Ảnh đại diện trong vòng tròn của khung chân dung (slots/portrait_*): tâm vòng ở 50% ngang, 41% dọc, bán kính 29% bề ngang.
@@ -429,17 +433,17 @@ static func _edges(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, 
 static func _hud(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hits: Array) -> void:
 	var h := s.home
 	# Thanh trên cùng một hàng mảnh để nhường chỗ cho cảnh: thanh thông số, tên phòng, số vật phẩm, ba nút tròn nhỏ ở góc phải.
-	stats_pill(ci, font, Vector2(6, 6), h.level(), h.grass, h.dew, h.cap())
+	stats_pill(ci, font, Vector2(4, 6), h.level(), h.grass, h.dew, h.cap())
 	var room_box := Rect2(520, 8, 190, 34)
 	_box(ci, room_box, 17, NAVY)
-	_text(ci, font, Lang.t("room_%s" % s.room), Vector2(room_box.get_center().x + 10.0, 26), 20)
+	_text(ci, font, Lang.t("room_%s" % s.room), Vector2(room_box.get_center().x + 10.0, 26), TOP_TEXT)
 	# Chạm tên phòng để mở bản đồ hang (biết mình đang ở đâu, đi đâu).
 	ico_kit(ci, "nav/map", Vector2(room_box.position.x + 22.0, 26), 24.0)
 	hits.append({"rect": room_box.grow(4), "id": "map"})
 	var items := Rect2(716, 8, 70, 34)
 	_pill(ci, items)
 	_pic(ci, "props/clover.png", Vector2(items.position.x + 18.0, items.get_center().y), 26.0)
-	_text(ci, font, "%d/%d" % [s.collected(), VillageSim.NEED], Vector2(items.get_center().x + 11.0, items.get_center().y), 17)
+	_text(ci, font, "%d/%d" % [s.collected(), VillageSim.NEED], Vector2(items.get_center().x + 11.0, items.get_center().y), TOP_TEXT)
 	_chip(ci, hits, held, "shop", Vector2(1098, 28), 50.0, "nav/coin", false)
 	_chip(ci, hits, held, "book", Vector2(1156, 28), 50.0, "nav/journal", true)
 	_button(ci, hits, held, "pause", Vector2(1226, 30), 58.0)
