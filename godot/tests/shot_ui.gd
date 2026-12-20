@@ -1,0 +1,56 @@
+extends SceneTree
+## Chụp mọi màn có khung giao diện (làng, sổ, thắng; võ đài; Chợ Lá; đuổi bắt; thủ thành; kết; Bãi Cỏ Sương) để kiểm khung của họa sĩ.
+##   godot --path godot --resolution 1280x720 -s tests/shot_ui.gd -- <thư-mục-xuất>
+
+var main: Node
+var out_dir := "."
+var shots: Array = []
+var at := -1
+var t := 0.0
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 0:
+		out_dir = args[0]
+	main = load("res://main.tscn").instantiate()
+	main.skip_title = true
+	main.save.persist = false
+	root.add_child(main)
+	shots = [
+		["x0", func(): pass],
+		["village", func(): main.village.enter("study"); main.village.msg = "v_start"; main.village.until = main.village.now + 1.0e9],
+		["village_win", func(): main.village.mode = "win"],
+		["diary_bag", func(): main.village.mode = ""; main.village.mode = "bag"; main.village.book_t = 5.0],
+		["diary_map", func(): main.village.mode = "map"],
+		["diary_badges", func(): main.village.mode = "badges"],
+		["duel_ready", func(): main.village.mode = ""; main.duel.open_arena(0); main.screen = main.Scr.DUEL],
+		["duel_pick", func(): main.duel.press("pick")],
+		["duel_pause", func(): main.duel.press("start"); main.duel.page = "pause"],
+		["duel_result", func(): main.duel.won_fight = true; main.duel.page = "result"],
+		["road_market", func(): main.road.open(); main.screen = main.Scr.ROAD],
+		["road_talk", func(): main.road.mode = "talk"; main.road.page = 6],
+		["road_pause", func(): main.road.mode = "pause"],
+		["chase_brief", func(): main.chase.open(); main.screen = main.Scr.CHASE],
+		["chase_pause", func(): main.chase.mode = "run"; main.chase.paused = true],
+		["siege_plan", func(): main.siege.open([1, 1, 1]); main.screen = main.Scr.SIEGE],
+		["siege_win", func(): main.siege.phase = "win"],
+		["siege_loss", func(): main.siege.phase = "loss"],
+		["ending", func(): main.ending.open(); main.screen = main.Scr.ENDING],
+		["pasture", func(): main._open_pasture()],
+	]
+
+
+func _process(delta: float) -> bool:
+	t += delta
+	if t < 0.3:
+		return false
+	t = 0.0
+	if at >= 0:
+		root.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out_dir, shots[at][0]])
+	at += 1
+	if at >= shots.size():
+		quit()
+		return true
+	(shots[at][1] as Callable).call()
+	return false

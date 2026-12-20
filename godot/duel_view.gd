@@ -58,6 +58,10 @@ static func _set_local(ci: CanvasItem, local: Transform2D) -> void:
 # ---------------------------------------------------------------- hình cơ bản
 
 static func _rect(ci: CanvasItem, x: float, y: float, w: float, h: float, r: int = 12, fill: Color = NAVY, line: Color = GOLD, lw: int = 2) -> void:
+	# Hộp có viền là khung giao diện: dùng khung của họa sĩ (Kit). Hộp không viền (thanh, vạch) vẫn vẽ phẳng.
+	if line.a > 0.0 and lw > 0 and fill.a > 0.0:
+		Kit.frame(ci, Rect2(x - w * 0.5, y - h * 0.5, w, h), fill, minf(1.0, line.a))
+		return
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = fill
 	sb.set_corner_radius_all(r)
@@ -87,6 +91,7 @@ static func _ellipse(ci: CanvasItem, x: float, y: float, rx: float, ry: float, f
 ## align: -1 canh trái, 0 giữa, 1 canh phải.
 static func _text(ci: CanvasItem, font: Font, s: String, x: float, y: float, size: int = 21, col: Color = IVORY, align: int = 0) -> void:
 	var f := _font(font)
+	col = Kit.ink(col)
 	var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var left := x - w * 0.5
 	if align < 0:
@@ -102,9 +107,8 @@ static func _img(ci: CanvasItem, name: String, x: float, y: float, d: float) -> 
 
 
 static func _btn(ci: CanvasItem, font: Font, hits: Array, id: String, label: String, x: float, y: float, w: float, hot: bool = false) -> void:
-	_rect(ci, x, y + 5.0, w, 56.0, 26, Color("382512"), Color("5d4127"))
-	_rect(ci, x, y, w, 56.0, 26, Color("bb471c") if hot else NAVY, GOLD, 3)
-	_text(ci, font, label, x, y, 22)
+	Kit.button(ci, Rect2(x - w * 0.5, y - 28.0, w, 56.0), hot)
+	_text(ci, font, label, x, y - 1.0, 22, Kit.label_color(hot))
 	hits.append({"id": id, "rect": Rect2(x - w * 0.5, y - 33.0, w, 68.0)})
 
 
@@ -454,7 +458,17 @@ static func _skill(ci: CanvasItem, id: int, ms: float) -> void:
 
 static func _panel(ci: CanvasItem, font: Font, d: DuelSim, hits: Array) -> void:
 	ci.draw_rect(Rect2(0, 0, W, H), Color("09162485"))
-	_rect(ci, 640, 360, 924, 517, 34, Color("0e2830f8"), GOLD, 3)
+	# Thắng: bảng thưởng vàng; thua: bảng đỏ; còn lại bảng xanh.
+	var mood := "inventory"
+	if d.page == "result":
+		mood = "reward" if d.won_fight else "defeat"
+	Kit.panel(ci, Rect2(640 - 462, 360 - 258.5, 924, 517), mood)
+	Kit.on_gold = mood == "reward"
+	_panel_body(ci, font, d, hits)
+	Kit.on_gold = false
+
+
+static func _panel_body(ci: CanvasItem, font: Font, d: DuelSim, hits: Array) -> void:
 	var title := "duel_how"
 	match d.page:
 		"pick":

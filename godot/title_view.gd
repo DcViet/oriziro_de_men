@@ -60,7 +60,7 @@ static func _row(ci: CanvasItem, hits: Array, held: bool, id: String, r: Rect2, 
 
 
 static func _paper(ci: CanvasItem, x: float) -> void:
-	DiaryView.paper(ci, x, PAGE_W)
+	DiaryView.paper(ci, x, PAGE_W, 0.0)
 
 
 ## Chữ có viền nâu, canh giữa theo c.

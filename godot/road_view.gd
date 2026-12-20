@@ -257,7 +257,14 @@ static func _hud(ci: CanvasItem, font: Font, r: RoadSim, held: Dictionary, hits:
 
 static func _panel(ci: CanvasItem, font: Font, r: RoadSim, hits: Array) -> void:
 	ci.draw_rect(Rect2(0, 0, W, H), Color("0a152769"))
-	DuelView._rect(ci, 640, 360, 824, 430, 29)
+	var mood := "reward" if r.mode == "won" else ("defeat" if r.mode == "lost" else "inventory")
+	Kit.panel(ci, Rect2(640 - 412, 360 - 215, 824, 430), mood)
+	Kit.on_gold = mood == "reward"
+	_panel_body(ci, font, r, hits)
+	Kit.on_gold = false
+
+
+static func _panel_body(ci: CanvasItem, font: Font, r: RoadSim, hits: Array) -> void:
 	var win := r.mode == "won"
 	var title := "road_win"
 	if r.mode == "pause":

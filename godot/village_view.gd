@@ -178,12 +178,8 @@ static func _pic(ci: CanvasItem, path: String, c: Vector2, w: float, a: float = 
 
 
 static func _box(ci: CanvasItem, r: Rect2, radius: int, fill: Color) -> void:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = fill
-	sb.border_color = GOLD
-	sb.set_border_width_all(3)
-	sb.set_corner_radius_all(radius)
-	ci.draw_style_box(sb, r)
+	# Mọi hộp có viền vàng của làng là khung của họa sĩ (Kit); `radius` không còn dùng.
+	Kit.frame(ci, r, fill)
 
 
 static func _text(ci: CanvasItem, font: Font, s: String, c: Vector2, size: int, col: Color = Color("fff1ca")) -> void:
@@ -474,13 +470,12 @@ static func _book(ci: CanvasItem, s: VillageSim, held: Dictionary, hits: Array, 
 		live = hits
 		hits.append({"rect": Rect2(0, 0, W - BOOK_W, H), "id": "close"})
 	DiaryView.paper(ci, x, BOOK_W)
-	ci.draw_line(Vector2(x + 34.0, 77.0), Vector2(W, 77.0), Color("8a5a24"), 3.0)
 	var tabs := [["map", "b_map"], ["bag", "v_bag"], ["badges", "h_badges"], ["settings", "t_settings"]]
 	for i in tabs.size():
 		var id: String = tabs[i][0]
 		var active: bool = s.mode == ("pause" if id == "settings" else id)
-		DiaryView.tab(ci, live, false, id, Rect2(x + 52.0 + i * 198.0, 16.0, 190.0, 56.0), Lang.t(tabs[i][1]), active, TAB_ICON[id])
-	DiaryView.close_x(ci, live, held.get("close", false), Vector2(x + BOOK_W - 52.0, 46.0))
+		DiaryView.tab(ci, live, false, id, Rect2(x + 74.0 + i * 192.0, 24.0, 184.0, 58.0), Lang.t(tabs[i][1]), active, TAB_ICON[id])
+	DiaryView.close_x(ci, live, held.get("close", false), Vector2(x + BOOK_W - 62.0, 56.0))
 	match s.mode:
 		"map":
 			_book_map(ci, s, live, x)
@@ -547,15 +542,8 @@ static func _book_bag(ci: CanvasItem, s: VillageSim, x: float) -> void:
 		j += 1
 		var have: bool = s.bag.has(room["item"])
 		var r := Rect2(u - 105.0, 130.0, 210.0, 270.0)
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color("fffaf0") if have else Color("efe0b6")
-		sb.border_color = Color("8a5a24")
-		sb.set_border_width_all(3)
-		sb.set_corner_radius_all(14)
-		sb.shadow_color = Color(0.2, 0.1, 0.02, 0.3)
-		sb.shadow_size = 6
-		sb.shadow_offset = Vector2(0, 4)
-		ci.draw_style_box(sb, r)
+		# Ô vật phẩm: tấm giấy của họa sĩ; chưa có thì tối đi.
+		Kit.nine(ci, "plates/paper", r, 0.5, Color.WHITE if have else Color(0.74, 0.7, 0.62))
 		var kit_item: String = BAG_KIT.get(room["item"], "")
 		if kit_item != "":
 			ico_kit(ci, kit_item, Vector2(u, 245.0), 150.0, Color(1, 1, 1, 1.0 if have else 0.25))
@@ -598,11 +586,11 @@ static func _modal(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, 
 		_book(ci, s, held, hits, sound_on)
 		return
 	ci.draw_rect(Rect2(0, 0, W, H), Color("141528ad"))
-	_box(ci, Rect2(270, 144, 740, 432), 32, Color("202335f5"))
-	_text(ci, font, Lang.t("v_win"), Vector2(640, 212), 42)
+	Kit.panel(ci, Rect2(270, 144, 740, 432), "reward")
+	_text(ci, font, Lang.t("v_win"), Vector2(640, 212), 42, Color("4a2a0c"))
 	_pic(ci, "props/lamp.png", Vector2(640, 332), 162.0)
 	var b := Rect2(488, 447, 304, 72)
-	_box(ci, b, 30, Color("8e3d24"))
-	_text(ci, font, Lang.t("v_again"), b.get_center(), 30)
+	Kit.button(ci, b, false)
+	_text(ci, font, Lang.t("v_again"), b.get_center() - Vector2(0, 2), 30, Kit.label_color(false))
 	hits.append({"rect": b, "id": "restart"})
 	_button(ci, hits, held, "close", Vector2(1218, 58), 110.0)

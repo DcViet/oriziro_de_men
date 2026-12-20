@@ -196,7 +196,13 @@ static func _overlay(ci: CanvasItem, font: Font, s: SiegeSim, hits: Array) -> vo
 	var help := s.phase == "help"
 	hits.clear()
 	ci.draw_rect(Rect2(0, 0, W, H), Color("061b28aa"))
-	DuelView._rect(ci, 640, 355, 884, 496, 30, PANEL, DuelView.GOLD, 3)
+	Kit.panel(ci, Rect2(640 - 442, 355 - 248, 884, 496), "reward" if win else ("defeat" if fail else "inventory"))
+	Kit.on_gold = win
+	_overlay_body(ci, font, s, hits, win, fail, help)
+	Kit.on_gold = false
+
+
+static func _overlay_body(ci: CanvasItem, font: Font, s: SiegeSim, hits: Array, win: bool, fail: bool, help: bool) -> void:
 	var title := "td_win" if win else ("td_loss" if fail else ("td_help_title" if help else "duel_pause"))
 	DuelView._text(ci, font, Lang.t(title), 640, 165, 39, DuelView.GOLD)
 	if win or fail:
