@@ -2,7 +2,7 @@ extends Node2D
 ## Điều phối game: chuyển giữa các màn (mở đầu, làng, đấu, Chợ Lá, đuổi bắt, thủ thành, kết). Luật chơi nằm trong các file *_sim.gd,
 ## hình trong *_view.gd. File này lo đầu vào (chạm, phím), chuyển cảnh và lưu tiến trình.
 
-enum Scr { VILLAGE, DUEL, ROAD, CHASE, SIEGE, ENDING, PASTURE, TITLE, STORY }
+enum Scr { VILLAGE, DUEL, ROAD, CHASE, SIEGE, ENDING, PASTURE, TITLE, STORY, LOAD }
 
 
 var font: Font = preload("res://ui/Exo2.ttf")
@@ -13,6 +13,12 @@ var screen := Scr.VILLAGE
 ## Màn mở đầu (ảnh nền + trang nhật ký trượt từ phải); kiểm thử đặt skip_title để vào thẳng làng.
 var title: TitleSim
 var skip_title := false
+## Màn tải lúc mở game (LoadView): danh sách tệp cần nạp, chỉ số đang nạp, tiến độ hiển thị, giờ chạy, và các ảnh đã nạp (giữ để không bị giải phóng).
+var _load_files: Array[String] = []
+var _load_i := 0
+var _load_p := 0.0
+var _load_t := 0.0
+var _loaded: Array = []
 var _thits: Array = []
 
 ## Chuyển cảnh vào, ra điểm đến riêng (màn 2,5D, Chợ Lá): tối dần, đổi màn, sáng dần. Pha 1 là đang tối dần (màn cũ đứng yên).
@@ -99,7 +105,34 @@ func _ready() -> void:
 	title.has_progress = save.xp > 0 or not save.village_bag.is_empty() or Badges.earned(save).has(true)
 	if not skip_title and screen == Scr.VILLAGE:
 		screen = Scr.TITLE
+		# Kiểm thử (--nosave) vào thẳng màn mở đầu; người chơi thấy màn tải trước.
+		if not OS.get_cmdline_user_args().has("--nosave"):
+			begin_load()
 	_layout()
+
+
+## Bắt đầu màn tải: nạp dần các ảnh dùng ngay, Dế Mèn chạy theo thanh tiến độ.
+func begin_load() -> void:
+	_load_files = LoadView.files()
+	_load_i = 0
+	_load_p = 0.0
+	_load_t = 0.0
+	_loaded.clear()
+	screen = Scr.LOAD
+
+
+func _update_load(delta: float) -> void:
+	_load_t += delta
+	var t0 := Time.get_ticks_usec()
+	while _load_i < _load_files.size() and float(Time.get_ticks_usec() - t0) < LoadView.BUDGET * 1.0e6:
+		var r := load(_load_files[_load_i])
+		if r != null:
+			_loaded.append(r)
+		_load_i += 1
+	var goal := 1.0 if _load_files.is_empty() else float(_load_i) / float(_load_files.size())
+	_load_p = minf(goal, _load_p + LoadView.MAX_SPEED * delta)
+	if _load_p >= 1.0 and _fade_phase == 0:
+		_transition(func(): screen = Scr.TITLE)
 
 
 func _notification(what: int) -> void:
@@ -139,6 +172,8 @@ func _process(delta: float) -> void:
 			queue_redraw()
 			return
 	match screen:
+		Scr.LOAD:
+			_update_load(minf(delta, 0.1))
 		Scr.TITLE:
 			title.step(minf(delta, 0.06))
 			_title_events()
@@ -1216,6 +1251,13 @@ func _on_button(id: String) -> void:
 
 func _draw() -> void:
 	match screen:
+		Scr.LOAD:
+			var lf := VillageView.fit(Vector2(W, H))
+			draw_rect(Rect2(0, 0, W, H), Color.BLACK)
+			draw_set_transform(lf[1], 0.0, Vector2(lf[0], lf[0]))
+			LoadView.draw(self, _load_p, _load_t)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			_draw_letterbox(lf)
 		Scr.TITLE:
 			var tf := VillageView.fit(Vector2(W, H))
 			draw_rect(Rect2(0, 0, W, H), Color.BLACK)

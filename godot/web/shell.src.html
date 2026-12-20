@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+<title>$GODOT_PROJECT_NAME</title>
+<style>
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+html, body { width: 100%; height: 100%; }
+body { color: white; background-color: #0b2410; overflow: hidden; touch-action: none; }
+#canvas { display: block; width: 100%; height: 100%; }
+#canvas:focus { outline: none; }
+#status { background-color: #0b2410; color: white; position: absolute; left: 0; right: 0; top: 0; bottom: 0; visibility: hidden; font-family: 'Trebuchet MS', Arial, sans-serif; }
+#status-splash { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; margin: 0; }
+.show-image--false { display: none; }
+/* Thanh tải: Dế Mèn chạy dọc thanh từ 0 đến 100% */
+#run { position: absolute; left: 50%; bottom: 7vh; width: min(56vw, 720px); height: 0; transform: translateX(-50%); }
+#run-track { position: absolute; left: 0; right: 0; top: 0; height: 16px; border-radius: 9px; background: rgba(20, 38, 12, .62); box-shadow: 0 0 0 3px rgba(255, 240, 199, .85), 0 3px 10px rgba(0, 0, 0, .4); overflow: hidden; }
+#run-fill { height: 100%; width: 0; border-radius: 9px; background: linear-gradient(#ffd45e, #f08a24); }
+#run-hero { position: absolute; top: -224px; left: 0; width: 256px; height: 256px; margin-left: -128px; background-image: url(__RUNNER__); background-size: 2048px 256px; background-repeat: no-repeat; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, .45)); }
+#run-pct { position: absolute; left: 0; right: 0; top: 30px; text-align: center; font-size: 22px; font-weight: bold; color: #fff0c7; text-shadow: 0 2px 0 #361e0d, 0 0 6px #361e0d; letter-spacing: 1px; }
+#status-notice { display: none; position: absolute; left: 10%; right: 10%; top: 40%; background: #242424; padding: 14px 18px; border-radius: 8px; text-align: center; line-height: 1.4; }
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas">Trình duyệt không hỗ trợ canvas.</canvas>
+<noscript>Trình duyệt cần bật JavaScript.</noscript>
+<div id="status">
+	<img id="status-splash" class="$GODOT_SPLASH_CLASSES" src="$GODOT_SPLASH" alt="">
+	<div id="run"><div id="run-track"><div id="run-fill"></div></div><div id="run-hero"></div><div id="run-pct">0%</div></div>
+	<div id="status-notice"></div>
+</div>
+<script src="$GODOT_URL"></script>
+<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const fill = document.getElementById('run-fill');
+	const hero = document.getElementById('run-hero');
+	const pct = document.getElementById('run-pct');
+	const track = document.getElementById('run-track');
+	const notice = document.getElementById('status-notice');
+	let target = 0, shown = 0, frame = 0, mode = 'indeterminate', last = performance.now();
+
+	function show(m) {
+		mode = m;
+		if (m === 'hidden') { statusOverlay.style.visibility = 'hidden'; return; }
+		statusOverlay.style.visibility = 'visible';
+		notice.style.display = m === 'notice' ? 'block' : 'none';
+		document.getElementById('run').style.display = m === 'notice' ? 'none' : 'block';
+	}
+
+	// Chạy dọc thanh: 8 ô hình, đổi ô theo thời gian; vị trí theo phần trăm đã tải (có làm mượt).
+	setInterval(function () { frame = (frame + 1) % 8; hero.style.backgroundPosition = (-256 * frame) + 'px 0'; }, 62);
+	function tick(now) {
+		const dt = Math.min(0.1, (now - last) / 1000); last = now;
+		shown += (target - shown) * Math.min(1, dt * 6);
+		if (target >= 1 && shown > 0.995) shown = 1;
+		const w = track.clientWidth;
+		fill.style.width = (shown * 100) + '%';
+		hero.style.left = (shown * w) + 'px';
+		pct.textContent = Math.round(shown * 100) + '%';
+		requestAnimationFrame(tick);
+	}
+	requestAnimationFrame(tick);
+
+	function onProgress(current, total) {
+		if (total > 0) target = Math.min(0.99, current / total);
+		else target = Math.min(0.97, 1 - Math.exp(-current / 25e6)); // chưa biết tổng dung lượng: ước lượng
+	}
+	function fail(err) {
+		show('notice');
+		notice.textContent = 'Không tải được trò chơi: ' + err;
+		console.error(err);
+	}
+
+	const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+	if (missing.length !== 0) {
+		show('notice');
+		notice.textContent = 'Trình duyệt này thiếu tính năng cần thiết:\n- ' + missing.join('\n- ');
+		notice.style.whiteSpace = 'pre-line';
+	} else {
+		show('progress');
+		engine.startGame({ onProgress: onProgress }).then(function () {
+			target = 1; shown = 1; fill.style.width = '100%'; pct.textContent = '100%';
+			show('hidden');
+		}, fail);
+	}
+})();
+</script>
+</body>
+</html>
