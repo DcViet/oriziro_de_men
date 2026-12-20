@@ -93,16 +93,17 @@ func _process(delta: float) -> bool:
 			main.save.siege_won = false
 			xp0 = v.home.xp
 			c.open()
-			c.mode = "chapter"
+			c.mode = "sunrise"
+			c.time = 0.0
 			main.screen = main.Scr.CHASE
 		1:
 			if t < 0.3:
 				return false
-			_tap("walk", main._chits)
+			# Về đích thì tối dần rồi tự ra cánh đồng, không có nút.
 		2:
-			if t < 0.3:
+			if not _until(c.mode == "field", delta, 5.0, "tối dần"):
 				return false
-			_ok(c.mode == "field", "đi ra cánh đồng (%s)" % c.mode)
+			_ok(c.mode == "field", "tối dần rồi ra cánh đồng (%s)" % c.mode)
 		3:
 			# Không chạm gì: Dế Mèn tự đi hết cánh đồng rồi tự chuyển cảnh.
 			if not _until(main.screen == main.Scr.SIEGE, delta, 20.0, "tự đi tới trận cuối (%d)" % int(c.x)):
