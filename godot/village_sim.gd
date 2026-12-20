@@ -167,8 +167,9 @@ func tell(key: String, args: Array = []) -> void:
 ## (và Phòng ngủ, Phòng đọc), thắng Bọ ngựa mở đường tới võ đài Gốc Đa, thắng Xén tóc mở đường ra Chợ Lá.
 const GATES := {"pasture": 0, "field": 0, "banyan": 2, "road": 0}
 ## Phòng nằm sau khóa nào.
-const ROOM_GATE := {"tunnel1": "pasture", "banyan": "banyan", "field": "field", "music": "soon", "workshop": "soon", "cellar": "soon", "pantry": "soon", "bedroom": "soon", "study": "soon"}
-## Các phòng khóa chờ bản cập nhật sau (khóa "soon"): lối vào ẩn ở Cánh đồng, nhảy ba lần thì hiện ra. `later_open` chỉ để kiểm thử.
+const ROOM_GATE := {"tunnel1": "pasture", "banyan": "banyan", "field": "field"}
+## Các phòng chưa làm (chưa đặt tên, để bản cập nhật sau) nằm sau khóa "soon": lối vào ẩn ở Cánh đồng, nhảy ba lần thì hiện ra.
+## Những phòng đã làm thì đi được. `later_open` chỉ để kiểm thử.
 var later_open := false
 ## Lần nhảy gần nhất (ms) và số lần nhảy liên tiếp ở Cánh đồng.
 var _jump_at := -99999.0
