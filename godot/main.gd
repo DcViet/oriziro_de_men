@@ -892,7 +892,7 @@ func _village_events() -> void:
 				sfx.play("land")
 			"dew":
 				sfx.play("dew")
-			"level":
+			"level", "secret":
 				sfx.play("win")
 			"full":
 				sfx.play("hit")

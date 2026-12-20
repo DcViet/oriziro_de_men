@@ -103,7 +103,7 @@ func _process(delta: float) -> bool:
 				v.action = ""
 				# Bãi Cỏ Sương là điểm đến riêng: đứng ở cửa, chạm nút bàn tay thì chuyển cảnh sang bãi.
 				v.enter("meadow")
-				v.x = v.spot_x("pasture")
+				v.x = v.spot_x("hole")
 				step = 6
 				t = 0.0
 		6:
@@ -137,7 +137,7 @@ func _process(delta: float) -> bool:
 		8:
 			if t > 1.2:
 				_touch(5, Vector2.ZERO, false)
-				_ok(main.screen == main.Scr.VILLAGE and v.room == "meadow" and absf(v.x - v.spot_x("pasture")) < 200.0 and absf(v.x - v.spot_x("pasture")) > 120.0, "ra góc dưới trái thì về Đồi cỏ, cạnh cửa Bãi Cỏ Sương (màn %s, phòng %s, x %.0f)" % [str(main.screen), v.room, v.x])
+				_ok(main.screen == main.Scr.VILLAGE and v.room == "meadow" and absf(v.x - v.spot_x("hole")) < 200.0 and absf(v.x - v.spot_x("hole")) > 120.0, "ra góc dưới trái thì về Đồi cỏ, cạnh cửa Bãi Cỏ Sương (màn %s, phòng %s, x %.0f)" % [str(main.screen), v.room, v.x])
 				# Sổ Nhật ký: nút Nhật ký mở sổ, chạm tab đổi trang, chọn phòng trên bản đồ, chạm ngoài sổ thì gập.
 				v.enter("meadow")
 				step = 9

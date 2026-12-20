@@ -37,19 +37,13 @@ const EXTRA_ROOMS := {
 	"home": {"name": "Hang của tôi", "floor": 494, "pin": [135, 250], "item": "", "label": "", "x": 0,
 		"left": "", "right": "music", "bg": "plain",
 		"spots": [{"id": "exit", "x": 150}]},
-	"tea": {"name": "Quán trà", "floor": 494, "pin": [728, 292], "item": "dew", "label": "Giọt sương", "x": 760,
-		"left": "workshop", "right": "bedroom", "bg": "plain", "spots": [{"id": "surface", "x": 500}, {"id": "duel2", "x": 1020}]},
-	"bedroom": {"name": "Phòng ngủ", "floor": 494, "pin": [1127, 405], "item": "", "label": "", "x": 0,
+	"tea": {"name": "Quán trà", "floor": 494, "pin": [728, 292], "item": "", "label": "", "x": 0,
+		"left": "workshop", "right": "bedroom", "bg": "plain",
+			"spots": [{"id": "leave_tea", "x": 200}, {"id": "duel1", "x": 520}, {"id": "surface", "x": 760}, {"id": "duel2", "x": 1000}]},
+	"bedroom": {"name": "Phòng ngủ", "floor": 494, "pin": [1127, 405], "item": "dew", "label": "Giọt sương", "x": 640,
 		"left": "tea", "right": "study", "bg": "plain"},
 	"study": {"name": "Phòng đọc", "floor": 494, "pin": [1048, 554], "item": "", "label": "", "x": 0,
 		"left": "bedroom", "right": "", "bg": "plain", "spots": [{"id": "read", "x": 640}, {"id": "surface", "x": 1080}]},
-	# Hang trống của lối giả: ba đoạn dài, không có gì, đi hoài mới tới lối lên Gốc Đa. Không có chấm trên bản đồ.
-	"tunnel1": {"name": "Hang trống", "floor": 494, "item": "", "label": "", "x": 0,
-		"left": "", "right": "tunnel2", "bg": "plain", "spots": [{"id": "out", "x": 150}]},
-	"tunnel2": {"name": "Hang trống", "floor": 494, "item": "", "label": "", "x": 0,
-		"left": "tunnel1", "right": "tunnel3", "bg": "plain", "spots": [{"id": "duel1", "x": 640}]},
-	"tunnel3": {"name": "Hang trống", "floor": 494, "item": "", "label": "", "x": 0,
-		"left": "tunnel2", "right": "", "bg": "plain", "spots": [{"id": "surface", "x": 1100}]},
 	"pantry": {"name": "Kho thức ăn", "floor": 494, "pin": [317, 584], "item": "", "label": "", "x": 0,
 		"left": "", "right": "cellar", "bg": "plain", "spots": [{"id": "upgrade", "x": 700}]},
 	"banyan": {"name": "Gốc Đa", "floor": 500, "pin": [1150, 170], "item": "", "label": "", "x": 0,
@@ -58,6 +52,7 @@ const EXTRA_ROOMS := {
 	# Cánh đồng: nối Đồi cỏ với Chợ Lá. Biển Chợ Lá ở cuối đường; nền là tranh cánh đồng của đoạn đuổi bắt.
 	"field": {"name": "Cánh đồng", "floor": 510, "item": "", "label": "", "x": 0,
 		"left": "meadow", "right": "", "right_go": "road", "bg": "field", "spots": []},
+	# (Cánh đồng còn một chỗ ẩn "secret": nhảy ba lần thì lối xuống các phòng khóa hiện ra, xem spots().)
 }
 ## Đổi lối đi của bốn phòng gốc: đồi cỏ nằm ngoài hang, chỉ vào hang qua cửa hang.
 const LINKS := {
@@ -65,14 +60,14 @@ const LINKS := {
 	"workshop": {"right": "tea"},
 	# Đồi cỏ chật chỗ (năm chỗ bấm), nên giọt sương nhặt dời sang Quán trà.
 	# Đi hết mép phải Đồi cỏ là sang Cánh đồng (khóa tới khi thắng Dế đồng); biển Bãi Cỏ Sương dời vào giữa để chỗ vừa về từ Cánh đồng không chạm sẵn biển.
-	"meadow": {"left": "", "right": "field", "item": "", "label": "", "spots": [{"id": "cave", "x": 100}, {"id": "hole", "x": 370},
-		{"id": "duel0", "x": 640}, {"id": "pasture", "x": 910}]},
+	"meadow": {"left": "", "right": "field", "item": "", "label": "", "spots": [{"id": "cave", "x": 100}, {"id": "tea", "x": 370},
+		{"id": "duel0", "x": 640}, {"id": "hole", "x": 910}]},
 	"cellar": {"left": "pantry", "right": ""},
 }
 ## Cửa hang: chỗ đứng sau khi đi qua.
 ## cave là cửa thật (cây gốc, vào Hang của tôi); hole là lối giả ở Đồi cỏ (vào hang trống), out ra lại Đồi cỏ.
 ## surface (cuối Phòng đọc, Quán trà, cuối hang trống) lên Gốc Đa; den là hang nhỏ ở Gốc Đa, dẫn xuống Phòng trà.
-const DOORS := {"exit": ["meadow", 225.0], "cave": ["home", 340.0], "hole": ["tunnel1", 340.0], "out": ["meadow", 505.0],
+const DOORS := {"exit": ["meadow", 225.0], "cave": ["home", 340.0], "tea": ["tea", 350.0], "leave_tea": ["meadow", 510.0],
 	"surface": ["banyan", 775.0], "den": ["tea", 350.0]}
 ## Về từ màn riêng thì đứng cạnh cửa đã vào (cách cửa 140, ngoài tầm với): Bãi Cỏ Sương về Đồi cỏ, Chợ Lá (và hang đuổi bắt) về Gốc Đa.
 const RETURN_AT := {"pasture": ["meadow", 1050.0], "road": ["field", 1130.0]}
@@ -163,13 +158,36 @@ func tell(key: String, args: Array = []) -> void:
 
 ## Khóa đường: mỗi đối thủ là một nhiệm vụ mở một lối. Thắng Dế đồng mở cửa Bãi Cỏ Sương, thắng Dế chũi mở đường tới Quán trà
 ## (và Phòng ngủ, Phòng đọc), thắng Bọ ngựa mở đường tới võ đài Gốc Đa, thắng Xén tóc mở đường ra Chợ Lá.
-const GATES := {"pasture": 0, "field": 0, "tea": 1, "banyan": 2, "road": 0}
+const GATES := {"pasture": 0, "field": 0, "banyan": 2, "road": 0}
 ## Phòng nằm sau khóa nào.
-const ROOM_GATE := {"tea": "tea", "bedroom": "tea", "study": "tea", "banyan": "banyan", "field": "field"}
+const ROOM_GATE := {"banyan": "banyan", "field": "field", "music": "soon", "workshop": "soon", "cellar": "soon", "pantry": "soon", "bedroom": "soon", "study": "soon"}
+## Các phòng khóa chờ bản cập nhật sau (khóa "soon"): lối vào ẩn ở Cánh đồng, nhảy ba lần thì hiện ra. `later_open` chỉ để kiểm thử.
+var later_open := false
+## Lần nhảy gần nhất (ms) và số lần nhảy liên tiếp ở Cánh đồng.
+var _jump_at := -99999.0
+var _jumps := 0
 
 
 func gate_open(g: String) -> bool:
+	if g == "soon":
+		return later_open
 	return not GATES.has(g) or beaten[int(GATES[g])]
+
+
+## Lối ẩn ở Cánh đồng đã hiện ra (nhảy ba lần).
+func secret_found() -> bool:
+	return jr.visited("secret")
+
+
+func _count_jump() -> void:
+	if room != "field" or secret_found():
+		return
+	_jumps = (_jumps + 1) if now - _jump_at <= 2500.0 else 1
+	_jump_at = now
+	if _jumps >= 3:
+		jr.visit("secret")
+		tell("v_secret")
+		events.append("secret")
 
 
 ## Khóa đang chặn phòng `room` ("" là đi được).
@@ -194,10 +212,13 @@ func enter(id: String, px: float = 350.0) -> void:
 	climb = 0
 	action = ""
 	until = 0.0
+	_jumps = 0
 
 
 ## Chỗ tương tác của phòng: [{id, x}].
 func spots() -> Array:
+	if room == "field" and secret_found():
+		return [{"id": "secret", "x": 640}]
 	return cur().get("spots", [])
 
 
@@ -237,7 +258,12 @@ func _use_spot(spot: String) -> void:
 	elif spot.begins_with("duel"):
 		rival = int(spot.substr(4))
 		events.append("duel")
-	elif spot == "pasture":
+	elif spot == "secret":
+		# Lối xuống các phòng còn khóa, chờ bản cập nhật sau.
+		_locked("soon")
+		return
+	elif spot == "pasture" or spot == "hole":
+		# Lối bí mật từ Đồi cỏ tới Bãi Cỏ Sương, mở khi thắng Dế đồng.
 		if not gate_open("pasture"):
 			_locked("pasture")
 			return
@@ -411,6 +437,8 @@ func press(k: String) -> void:
 	elif k in ["up", "kick", "punch", "down"]:
 		action = {"up": "jump", "down": "sit"}.get(k, k)
 		age = 0.0
+		if k == "up":
+			_count_jump()
 		if k == "kick" or k == "punch":
 			events.append("swing")
 
