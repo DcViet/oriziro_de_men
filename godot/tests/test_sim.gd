@@ -19,6 +19,7 @@ func _init() -> void:
 	_test_costs()
 	_test_pantry()
 	_test_gift()
+	_test_story()
 	_test_gates()
 	_test_spots()
 	_test_clips()
@@ -1837,3 +1838,26 @@ func _vs() -> VillageSim:
 	var v := VillageSim.new()
 	v.beaten.assign([true, true, true, true])
 	return v
+
+
+func _test_story() -> void:
+	print("hội thoại chen giữa các màn")
+	for id in StorySim.SCENES:
+		var s := StorySim.new()
+		s.open(id)
+		_check(s.lines().size() >= 3, "cảnh %s có thoại" % id)
+		_check(ResourceLoader.exists("res://art/chase/" + s.bg()), "cảnh %s có ảnh nền" % id)
+		for pair in s.lines():
+			_check(Lang.has_key(String(pair[1])) and (String(pair[0]) == "" or Lang.has_key(String(pair[0]))), "cảnh %s đủ khóa lời" % id)
+		# Mới vào dòng thì chạm chưa ăn; sau TAP_WAIT mới sang dòng sau; hết dòng cuối thì "done".
+		s.press("next")
+		_check(s.line == 0, "chạm quá sớm thì chưa sang dòng")
+		var n := s.lines().size()
+		for i in n:
+			s.step(StorySim.TAP_WAIT + 0.05)
+			s.press("next")
+		_check(s.events.has("done"), "cảnh %s hết thoại thì báo done" % id)
+		var k := StorySim.new()
+		k.open(id)
+		k.press("skip")
+		_check(k.events.has("done"), "bỏ qua cảnh %s" % id)

@@ -2,7 +2,7 @@ extends Node2D
 ## Điều phối game: chuyển giữa các màn (mở đầu, làng, đấu, Chợ Lá, đuổi bắt, thủ thành, kết). Luật chơi nằm trong các file *_sim.gd,
 ## hình trong *_view.gd. File này lo đầu vào (chạm, phím), chuyển cảnh và lưu tiến trình.
 
-enum Scr { VILLAGE, DUEL, ROAD, CHASE, SIEGE, ENDING, PASTURE, TITLE }
+enum Scr { VILLAGE, DUEL, ROAD, CHASE, SIEGE, ENDING, PASTURE, TITLE, STORY }
 
 
 var font: Font = preload("res://ui/Exo2.ttf")
@@ -19,6 +19,8 @@ var _thits: Array = []
 const FADE_TIME := 0.22
 var _fade_phase := 0
 var _fade_a := 0.0
+## Thời gian tối dần hoặc sáng dần của lần chuyển này (chuyển vào hội thoại thì chậm hơn cho kịch tính).
+var _fade_time := 0.22
 var _fade_cb := Callable()
 
 var W := 960.0
@@ -50,6 +52,10 @@ var siege: SiegeSim
 var _ghits: Array = []
 ## Đoạn kết và cảnh bí mật sau trận cuối.
 var ending: EndingSim
+var story: StorySim
+var _shits: Array = []
+## Sau cảnh hội thoại thì làm gì (Callable), gọi giữa lúc màn tối.
+var _story_next := Callable()
 var _ehits: Array = []
 ## Cần điều khiển ở võ đài và ở Lối về Chợ Lá (-1..1).
 var _djoy := Vector2.ZERO
@@ -77,6 +83,7 @@ func _ready() -> void:
 	chase = ChaseSim.new()
 	siege = SiegeSim.new()
 	ending = EndingSim.new()
+	story = StorySim.new()
 	village.road_open = save.road_open
 	village.home.grass = save.grass
 	village.home.dew = save.dew
@@ -151,6 +158,9 @@ func _process(delta: float) -> void:
 		Scr.ENDING:
 			ending.advance(minf(delta, 0.06))
 			_ending_events()
+		Scr.STORY:
+			story.step(minf(delta, 0.06))
+			_story_events()
 	queue_redraw()
 
 
@@ -268,9 +278,10 @@ func _update_pasture(delta: float) -> void:
 
 
 ## Đổi màn có chuyển cảnh: tối dần, gọi `cb` (đổi màn), rồi sáng dần. Đang chuyển thì bỏ qua lệnh mới.
-func _transition(cb: Callable) -> void:
+func _transition(cb: Callable, slow: bool = false) -> void:
 	if _fade_phase != 0:
 		return
+	_fade_time = 0.55 if slow else FADE_TIME
 	_fade_cb = cb
 	_fade_phase = 1
 	_fade_a = 0.0
@@ -279,12 +290,12 @@ func _transition(cb: Callable) -> void:
 
 func _fade_step(delta: float) -> void:
 	if _fade_phase == 1:
-		_fade_a = minf(1.0, _fade_a + delta / FADE_TIME)
+		_fade_a = minf(1.0, _fade_a + delta / _fade_time)
 		if _fade_a >= 1.0:
 			_fade_cb.call()
 			_fade_phase = 2
 	else:
-		_fade_a = maxf(0.0, _fade_a - delta / FADE_TIME)
+		_fade_a = maxf(0.0, _fade_a - delta / _fade_time)
 		if _fade_a <= 0.0:
 			_fade_phase = 0
 
@@ -387,10 +398,7 @@ func _road_events() -> void:
 			"onward":
 				sfx.play("click")
 				_touches.clear()
-				_chits.clear()
-				chase.open()
-				village.jr.visit("chase")
-				screen = Scr.CHASE
+				_tell("market_end", _open_chase)
 			"leave":
 				_to_banyan()
 	road.events.clear()
@@ -408,6 +416,15 @@ func _to_banyan_now() -> void:
 	village.enter(String(back[0]), float(back[1]))
 	village.dir = "left"
 	screen = Scr.VILLAGE
+
+
+func _open_chase() -> void:
+	sfx.play("click")
+	_touches.clear()
+	_chits.clear()
+	chase.open()
+	village.jr.visit("chase")
+	screen = Scr.CHASE
 
 
 func _update_chase(delta: float) -> void:
@@ -455,7 +472,7 @@ func _chase_events() -> void:
 				sfx.play("dew")
 				_touches.clear()
 			"siege":
-				_open_siege()
+				_tell("siege_call", _open_siege)
 			"ending":
 				_open_ending()
 			"leave":
@@ -510,10 +527,52 @@ func _siege_events() -> void:
 			"lost":
 				sfx.play("lost")
 			"ending":
-				_open_ending()
+				_tell("siege_won", _open_ending)
 			"leave":
 				_to_banyan()
 	siege.events.clear()
+
+
+## Chen một đoạn hội thoại giữa hai màn: tối dần, hiện cảnh "id", hết thoại lại tối dần rồi gọi "next" (đổi màn).
+## Màn tới nhận lúc đang tối nên không thấy cú nhảy.
+func _tell(id: String, next: Callable) -> void:
+	_transition(func() -> void:
+		_touches.clear()
+		_story_next = next
+		story.open(id)
+		_shits.clear()
+		screen = Scr.STORY, true)
+
+
+func _story_events() -> void:
+	for e in story.events:
+		match e:
+			"click":
+				sfx.play("click")
+			"done":
+				var nx := _story_next
+				_story_next = Callable()
+				story.events.clear()
+				_transition(func() -> void:
+					_touches.clear()
+					if nx.is_valid():
+						nx.call(), true)
+				return
+	story.events.clear()
+
+
+func _story_press(pos: Vector2) -> void:
+	if _fade_phase != 0:
+		return
+	var f := VillageView.fit(Vector2(W, H))
+	var p := (pos - (f[1] as Vector2)) / float(f[0])
+	var id := "next"
+	for i in range(_shits.size() - 1, -1, -1):
+		if (_shits[i]["rect"] as Rect2).has_point(p):
+			id = _shits[i]["id"]
+			break
+	story.press(id)
+	_story_events()
 
 
 func _open_ending() -> void:
@@ -761,7 +820,10 @@ func _village_events() -> void:
 				screen = Scr.DUEL
 			"road":
 				sfx.play("click")
-				_transition(_open_road)
+				if save.road_open:
+					_transition(_open_road)
+				else:
+					_tell("market_start", _open_road)
 	# Lưu tiến độ khi có thay đổi (túi đồ, rương, kho cỏ, sương, XP).
 	var hm := village.home
 	if hm.grass != save.grass or hm.dew != save.dew or hm.xp != save.xp or hm.pantry != save.pantry:
@@ -1013,6 +1075,14 @@ func _on_key(code: Key) -> void:
 			_siege_key(code)
 		Scr.ENDING:
 			_ending_key(code)
+		Scr.STORY:
+			if _fade_phase != 0:
+				return
+			if code == KEY_ENTER or code == KEY_SPACE or code == KEY_KP_ENTER:
+				story.press("next")
+			elif code == KEY_ESCAPE:
+				story.press("skip")
+			_story_events()
 		Scr.TITLE:
 			match code:
 				KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
@@ -1120,6 +1190,8 @@ func _on_press(index: int, pos: Vector2) -> void:
 			_siege_press(pos)
 		Scr.ENDING:
 			_ending_press(pos)
+		Scr.STORY:
+			_story_press(pos)
 
 
 func _on_button(id: String) -> void:
@@ -1202,6 +1274,14 @@ func _draw() -> void:
 			SiegeView.draw(self, font, siege, _ghits, Transform2D(0.0, Vector2(sf[0], sf[0]), 0.0, sf[1]))
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			_draw_letterbox(sf)
+		Scr.STORY:
+			var yf := VillageView.fit(Vector2(W, H))
+			draw_rect(Rect2(0, 0, W, H), Color.BLACK)
+			draw_set_transform(yf[1], 0.0, Vector2(yf[0], yf[0]))
+			_shits.clear()
+			StoryView.draw(self, font, story, _shits, Transform2D(0.0, Vector2(yf[0], yf[0]), 0.0, yf[1]))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			_draw_letterbox(yf)
 		Scr.ENDING:
 			var ef := VillageView.fit(Vector2(W, H))
 			draw_rect(Rect2(0, 0, W, H), Color.BLACK)

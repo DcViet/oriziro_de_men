@@ -96,6 +96,14 @@ func _until(ready: bool, limit: float, what: String) -> bool:
 
 func _process(delta: float) -> bool:
 	t += delta
+	# Cảnh hội thoại chen giữa các màn: chạm cho qua hết, rồi bước kiểm thử tiếp tục như cũ.
+	if main.screen == main.Scr.STORY or main._fade_phase != 0:
+		if main.screen == main.Scr.STORY and main._fade_phase == 0 and main.story.t > 0.4:
+			main.story.press("next")
+			main._story_events()
+		t = 0.0
+		_waited = 0.0
+		return false
 	var wait := 0.25
 	# Lúc đang lái thì chỉnh cần liên tục cho khỏi đi quá.
 	if step in [5, 6, 7, 8, 9, 26, 29, 30, 31]:
@@ -111,6 +119,7 @@ func _process(delta: float) -> bool:
 		0:
 			main.save.persist = false
 			main.save.road_open = false
+			main.save.duel_won.assign([true, true, true, true])
 			v.enter("banyan", 1225.0)
 			v.x = v.spot_x("road")
 			v.home.grass = 10

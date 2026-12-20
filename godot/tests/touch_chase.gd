@@ -110,6 +110,14 @@ func _play_climb() -> void:
 
 func _process(delta: float) -> bool:
 	t += delta
+	# Cảnh hội thoại chen giữa các màn: chạm cho qua hết, rồi bước kiểm thử tiếp tục như cũ.
+	if main.screen == main.Scr.STORY or main._fade_phase != 0:
+		if main.screen == main.Scr.STORY and main._fade_phase == 0 and main.story.t > 0.4:
+			main.story.press("next")
+			main._story_events()
+		t = 0.0
+		_waited = 0.0
+		return false
 	f = VillageView.fit(Vector2(main.W, main.H))
 	var c: ChaseSim = main.chase
 	var v: VillageSim = main.village
