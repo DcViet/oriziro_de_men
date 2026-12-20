@@ -398,11 +398,7 @@ func _journal_act(id: String) -> void:
 		"cavemap":
 			mode = "cavemap"
 			book_t = 0.0
-			var pin := JournalSim.MAP_SIZE * 0.5
-			var rm := cur()
-			if rm.has("pin"):
-				pin = Vector2(float(rm["pin"][0]), float(rm["pin"][1]))
-			jr.map_open(pin)
+			jr.map_open(JournalSim.MAP_SIZE * 0.5)
 			events.append("click")
 
 

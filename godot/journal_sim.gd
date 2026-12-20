@@ -69,7 +69,7 @@ var shop_note := ""
 const MAP_SIZE := Vector2(1280.0, 720.0)
 const ZOOM_MIN := 1.0
 const ZOOM_MAX := 4.0
-var map_zoom := 2.0
+var map_zoom := 1.0
 var map_pan := Vector2(640.0, 360.0)
 ## Khóa chữ của dòng nhắc (như "Mở chặng để đọc trang này"), rỗng là không có.
 var notice := ""
@@ -83,8 +83,8 @@ func _init() -> void:
 
 # ---------------------------------------------------------------- bản đồ hang phóng to
 
-## Mở xem bản đồ hang phóng to, đặt giữa chỗ Mèn đang đứng (pin theo tọa độ ảnh làng, rỗng thì giữa ảnh).
-func map_open(pin: Vector2, zoom: float = 2.0) -> void:
+## Mở xem bản đồ hang toàn màn hình, mặc định vừa khung (1×); phóng sẵn thì đặt giữa `pin` (tọa độ ảnh làng).
+func map_open(pin: Vector2, zoom: float = 1.0) -> void:
 	map_zoom = clampf(zoom, ZOOM_MIN, ZOOM_MAX)
 	map_pan = pin
 	map_clamp()

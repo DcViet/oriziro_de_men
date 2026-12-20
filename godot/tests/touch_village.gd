@@ -311,6 +311,15 @@ func _process(delta: float) -> bool:
 		31:
 			if v.book_ready():
 				_ok(v.mode == "cavemap", "chạm bản đồ nhỏ thì mở bản đồ hang phóng to (%s)" % v.mode)
+				_ok(v.jr.map_zoom == 1.0, "mở ra mặc định 1× (vừa khung)")
+				for n in 2:
+					_touch(9, _at("mz+"), true)
+					_touch(9, Vector2.ZERO, false)
+				step = 38
+				t = 0.0
+		38:
+			if t > 0.1:
+				_ok(absf(v.jr.map_zoom - 2.25) < 0.01, "nút + hai lần thì ×2,25 (%.2f)" % v.jr.map_zoom)
 				_pan0 = v.jr.map_pan
 				_zoom0 = v.jr.map_zoom
 				_touch(9, _c(), true)
