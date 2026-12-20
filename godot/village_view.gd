@@ -446,144 +446,18 @@ static func ico_kit(ci: CanvasItem, path: String, c: Vector2, size: float, col: 
 	ci.draw_texture_rect(t, Rect2(c - sz * 0.5, sz), false, col)
 
 
-## Icon nhỏ của từng tab trong sổ Nhật ký.
-const TAB_ICON := {"map": "nav/map", "bag": "nav/bag", "badges": "nav/medal", "settings": "nav/settings"}
-
-
-## Chấm Bãi Cỏ Sương trên bản đồ (giữa Đồi cỏ ở (672, 138) và Gốc Đa ở (1150, 170)).
-const PASTURE_PIN := Vector2(910.0, 158.0)
-## Bề ngang sổ Nhật ký khi mở xong; sổ trượt vào từ mép phải.
-const BOOK_W := 1000.0
-## Bản đồ trong sổ vẽ ở 880 x 495 (cùng tỉ lệ 16:9 với ảnh làng).
-const MAP_SIZE := Vector2(880.0, 495.0)
-
-
-## Sổ Nhật ký của Dế Mèn: bốn tab (Bản đồ, Túi đồ, Huy hiệu, Cài đặt) trên một trang giấy trượt từ phải.
-## Hình giấy, tab là hình tạm vẽ bằng code (xem DiaryView) đến khi họa sĩ giao bộ giao diện nhật ký.
-static func _book(ci: CanvasItem, s: VillageSim, held: Dictionary, hits: Array, sound_on: bool) -> void:
-	var e := s.book_eased()
-	ci.draw_rect(Rect2(0, 0, W, H), Color(0.08, 0.09, 0.16, 0.66 * e))
-	var x := W - BOOK_W * e
-	# Chỉ nhận chạm khi sổ đã trượt xong; chạm vào phần làng còn thấy thì gập sổ lại.
-	var live: Array = []
-	if s.book_ready():
-		live = hits
-		hits.append({"rect": Rect2(0, 0, W - BOOK_W, H), "id": "close"})
-	DiaryView.paper(ci, x, BOOK_W)
-	var tabs := [["map", "b_map"], ["bag", "v_bag"], ["badges", "h_badges"], ["settings", "t_settings"]]
-	for i in tabs.size():
-		var id: String = tabs[i][0]
-		var active: bool = s.mode == ("pause" if id == "settings" else id)
-		DiaryView.tab(ci, live, false, id, Rect2(x + 74.0 + i * 192.0, 24.0, 184.0, 58.0), Lang.t(tabs[i][1]), active, TAB_ICON[id])
-	DiaryView.close_x(ci, live, held.get("close", false), Vector2(x + BOOK_W - 62.0, 56.0))
-	match s.mode:
-		"map":
-			_book_map(ci, s, live, x)
-		"bag":
-			_book_bag(ci, s, x)
-		"badges":
-			_book_badges(ci, s, x)
-		"pause":
-			_book_settings(ci, live, held, x, sound_on)
-
-
-## Chấm địa điểm trên bản đồ: nhãn giấy, cam nếu đang ở đó, xanh nếu đã xong.
-static func _book_pin(ci: CanvasItem, hits: Array, c: Vector2, label: String, here: bool, done: bool, id: String) -> void:
-	var w := maxf(118.0, DiaryView.hand.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 23).x + 38.0 + (22.0 if done else 0.0))
-	var r := Rect2(c.x - w * 0.5, c.y - 19.0, w, 38.0)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = DiaryView.ORANGE if here else (Color("cfe3a8") if done else Color("f7e9c6"))
-	sb.border_color = Color("6e2a0e") if here else Color("8a5a24")
-	sb.set_border_width_all(3)
-	sb.set_corner_radius_all(19)
-	sb.shadow_color = Color(0.2, 0.1, 0.02, 0.4)
-	sb.shadow_size = 4
-	sb.shadow_offset = Vector2(0, 2)
-	ci.draw_style_box(sb, r)
-	var tx := c.x + (10.0 if done else 0.0)
-	DiaryView.ink(ci, label, Vector2(tx, c.y), 23, Color("fff1ca") if here else DiaryView.INK)
-	if done:
-		var t := Vector2(r.position.x + 20.0, c.y)
-		ci.draw_polyline(PackedVector2Array([t + Vector2(-6, 0), t + Vector2(-2, 5), t + Vector2(7, -6)]), Color("3f7a22") if not here else Color("fff1ca"), 3.5, true)
-	hits.append({"rect": r.grow_individual(4, 5, 4, 5), "id": id})
-
-
-static func _book_map(ci: CanvasItem, s: VillageSim, hits: Array, x: float) -> void:
-	var img := Rect2(Vector2(x + 64.0, 100.0), MAP_SIZE)
-	ci.draw_rect(Rect2(img.position - Vector2(7, 7), img.size + Vector2(20, 22)), Color(0.2, 0.1, 0.02, 0.28))
-	ci.draw_rect(img.grow(10.0), Color("fffaf0"))
-	ci.draw_texture_rect(tex("bg/village.webp"), img, false)
-	# hai miếng băng dính ở góc trên
-	ci.draw_colored_polygon(PackedVector2Array([img.position + Vector2(-34, 6), img.position + Vector2(40, -20), img.position + Vector2(56, -2), img.position + Vector2(-18, 24)]), Color(0.55, 0.78, 0.62, 0.7))
-	var tr := Vector2(img.end.x, img.position.y)
-	ci.draw_colored_polygon(PackedVector2Array([tr + Vector2(-56, -2), tr + Vector2(-40, -20), tr + Vector2(34, 6), tr + Vector2(18, 24)]), Color(0.95, 0.76, 0.55, 0.72))
-	var k := MAP_SIZE.x / W
-	for id in s.rooms():
-		var room: Dictionary = s.rooms()[id]
-		if not room.has("pin"):
-			continue
-		var pin: Array = room["pin"]
-		var c := img.position + Vector2(float(pin[0]), float(pin[1])) * k
-		var done: bool = s.bag.has(room["item"]) or (id == "cellar" and s.won)
-		_book_pin(ci, hits, c, Lang.t("room_%s" % id), id == s.room, done, "go-" + id)
-	# Bãi Cỏ Sương: màn riêng trên đường mòn giữa Đồi cỏ và Gốc Đa, nên chấm nằm giữa hai chấm đó.
-	_book_pin(ci, hits, img.position + PASTURE_PIN * k, Lang.t("h_pasture"), false, false, "go-pasture")
-	DiaryView.ink_left(ci, Lang.t("v_pick"), Vector2(x + 64.0, 652.0), 30)
-
-
-static func _book_bag(ci: CanvasItem, s: VillageSim, x: float) -> void:
-	var mid := x + 64.0 + (BOOK_W - 100.0) * 0.5
-	var j := 0
-	for id in s.rooms():
-		var room: Dictionary = s.rooms()[id]
-		if room["item"] == "chest" or room["item"] == "":
-			continue
-		var u := mid + (j - 1) * 250.0
-		j += 1
-		var have: bool = s.bag.has(room["item"])
-		var r := Rect2(u - 105.0, 130.0, 210.0, 270.0)
-		# Ô vật phẩm: tấm giấy của họa sĩ; chưa có thì tối đi.
-		Kit.nine(ci, "plates/paper", r, 0.5, Color.WHITE if have else Color(0.74, 0.7, 0.62))
-		var kit_item: String = BAG_KIT.get(room["item"], "")
-		if kit_item != "":
-			ico_kit(ci, kit_item, Vector2(u, 245.0), 150.0, Color(1, 1, 1, 1.0 if have else 0.25))
-		else:
-			_pic(ci, "props/%s.png" % room["item"], Vector2(u, 245.0), 150.0, 1.0 if have else 0.25)
-		DiaryView.ink(ci, Lang.t("item_%s" % room["item"]), Vector2(u, 360.0), 32, DiaryView.INK if have else Color("4a2f1799"))
-		if have:
-			var t := Vector2(r.end.x - 28.0, r.position.y + 28.0)
-			ci.draw_polyline(PackedVector2Array([t + Vector2(-9, 0), t + Vector2(-3, 7), t + Vector2(10, -8)]), Color("3f7a22"), 4.5, true)
-	var done := s.collected() >= VillageSim.NEED
-	DiaryView.ink(ci, Lang.tf("v_items", [s.collected(), VillageSim.NEED]), Vector2(mid, 470.0), 40, DiaryView.ORANGE, DiaryView.head)
-	DiaryView.ink(ci, Lang.t("v_bag_done" if done else "v_bag_todo"), Vector2(mid, 540.0), 32)
-
-
-static func _book_badges(ci: CanvasItem, s: VillageSim, x: float) -> void:
-	var n := Badges.count()
-	var step := minf(96.0, 480.0 / float(n))
-	for i in n:
-		var cy := 144.0 + step * 0.5 + i * step
-		var have: bool = i < s.badges.size() and s.badges[i]
-		ico(ci, "medal", Vector2(x + 112.0, cy), 70.0, Color("d29a6a") if have else Color(0.34, 0.32, 0.3, 0.6))
-		DiaryView.ink_left(ci, Lang.t(Badges.NAMES[i]), Vector2(x + 180.0, cy), 34, DiaryView.INK if have else Color("4a2f1799"))
-		if have:
-			var t := Vector2(x + BOOK_W - 150.0, cy)
-			ci.draw_polyline(PackedVector2Array([t + Vector2(-14, 0), t + Vector2(-4, 12), t + Vector2(16, -12)]), Color("3f7a22"), 6.0, true)
-	DiaryView.ink(ci, Lang.t("h_badge_hint"), Vector2(x + 64.0 + (BOOK_W - 100.0) * 0.5, 664.0), 28, Color("6e4a22"))
-
-
-static func _book_settings(ci: CanvasItem, hits: Array, held: Dictionary, x: float, sound_on: bool) -> void:
-	var cx := x + 64.0 + (BOOK_W - 100.0) * 0.5 - 220.0
-	DiaryView.row(ci, hits, held.get("sound", false), "sound", Rect2(cx, 150.0, 440.0, 84.0), Lang.t("v_sound_on" if sound_on else "v_sound_off"), false)
-	DiaryView.row(ci, hits, held.get("lang", false), "lang", Rect2(cx, 256.0, 440.0, 84.0), Lang.NAMES[Lang.current], false)
-	DiaryView.row(ci, hits, held.get("home", false), "home", Rect2(cx, 362.0, 440.0, 84.0), Lang.t("h_home"), false)
-	DiaryView.row(ci, hits, held.get("check", false), "check", Rect2(cx, 520.0, 440.0, 88.0), Lang.t("resume"), true)
+## Sổ Nhật ký (kit V8) và bảng Tạm dừng vẽ ở JournalView.
+static func _book(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hits: Array) -> void:
+	JournalView.draw(ci, font, s, held, hits)
 
 
 ## Bảng mở rương (kết thúc phần nhặt đồ ở làng).
 static func _modal(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hits: Array, sound_on: bool) -> void:
 	if s.book_open():
-		_book(ci, s, held, hits, sound_on)
+		_book(ci, font, s, held, hits)
+		return
+	if s.mode == "pause":
+		JournalView.draw_pause(ci, font, held, hits, sound_on)
 		return
 	ci.draw_rect(Rect2(0, 0, W, H), Color("141528ad"))
 	Kit.panel(ci, Rect2(270, 144, 740, 432), "reward")

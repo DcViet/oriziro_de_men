@@ -1,6 +1,6 @@
 extends SceneTree
 ## Chụp mọi màn có khung giao diện (làng, sổ, thắng; võ đài; Chợ Lá; đuổi bắt; thủ thành; kết; Bãi Cỏ Sương) để kiểm khung của họa sĩ.
-##   godot --path godot --resolution 1280x720 -s tests/shot_ui.gd -- <thư-mục-xuất>
+##   godot --path godot --resolution 1280x720 -s tests/shot_ui.gd -- <thư-mục-xuất> --nosave   (--nosave: không ghi đè file lưu thật)
 
 var main: Node
 var out_dir := "."
@@ -15,15 +15,21 @@ func _initialize() -> void:
 		out_dir = args[0]
 	main = load("res://main.tscn").instantiate()
 	main.skip_title = true
-	main.save.persist = false
 	root.add_child(main)
+	main.save.persist = false
 	shots = [
 		["x0", func(): pass],
 		["village", func(): main.village.enter("study"); main.village.msg = "v_start"; main.village.until = main.village.now + 1.0e9],
 		["village_win", func(): main.village.mode = "win"],
-		["diary_bag", func(): main.village.mode = ""; main.village.mode = "bag"; main.village.book_t = 5.0],
+		["diary_journal", func(): main.village.mode = "journal"; main.village.book_t = 5.0; main.village.jr.save.visited.assign(["pasture"]); main.village.jr.chapter = 1],
+		["diary_journal0", func(): main.village.jr.chapter = 0],
 		["diary_map", func(): main.village.mode = "map"],
-		["diary_badges", func(): main.village.mode = "badges"],
+		["diary_quest", func(): main.village.mode = "quest"; main.village.jr.save.stats = {"pasture_grass": 3, "pasture_dew": 1}],
+		["diary_reward", func(): main.village.jr.mission = 0; main.village.jr.claim(0)],
+		["diary_bag", func(): main.village.jr.reward = -1; main.village.mode = "bag"],
+		["diary_gear", func(): main.village.jr.gear = true; main.village.jr.detail = "hat"],
+		["diary_badges", func(): main.village.mode = "badges"; main.save.duel_won[0] = true; main.save.duel_won[2] = true],
+		["village_pause", func(): main.village.mode = "pause"],
 		["duel_ready", func(): main.village.mode = ""; main.duel.open_arena(0); main.screen = main.Scr.DUEL],
 		["duel_pick", func(): main.duel.press("pick")],
 		["duel_pause", func(): main.duel.press("start"); main.duel.page = "pause"],

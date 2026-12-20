@@ -85,6 +85,7 @@ func _ready() -> void:
 		village.bag[k] = true
 	village.won = save.village_won
 	pasture.home = village.home
+	village.jr.save = save
 	title = TitleSim.new()
 	title.has_progress = save.xp > 0 or not save.village_bag.is_empty() or Badges.earned(save).has(true)
 	if not skip_title and screen == Scr.VILLAGE:
@@ -284,6 +285,7 @@ func _open_pasture() -> void:
 	_djoy = Vector2.ZERO
 	_phits.clear()
 	pasture.open()
+	village.jr.visit("pasture")
 	screen = Scr.PASTURE
 
 
@@ -294,8 +296,10 @@ func _pasture_events() -> void:
 				sfx.play("click")
 			"grass":
 				sfx.play("land")
+				village.jr.stat_add("pasture_grass")
 			"dew":
 				sfx.play("dew")
+				village.jr.stat_add("pasture_dew")
 			"level", "done":
 				sfx.play("win")
 			"full":
@@ -373,6 +377,7 @@ func _road_events() -> void:
 				_touches.clear()
 				_chits.clear()
 				chase.open()
+				village.jr.visit("chase")
 				screen = Scr.CHASE
 			"leave":
 				_to_banyan()
@@ -467,6 +472,7 @@ func _open_siege() -> void:
 	_touches.clear()
 	var road_seed := int(save.road_open)
 	siege.open([road_seed, road_seed, int(chase.arrived() or save.chase_done)])
+	village.jr.visit("siege")
 	_ghits.clear()
 	screen = Scr.SIEGE
 
@@ -703,6 +709,7 @@ func _open_road() -> void:
 	road.level = village.home.level()
 	road.passed = save.road_open
 	road.open()
+	village.jr.visit("road")
 	_touches.clear()
 	_rhits.clear()
 	screen = Scr.ROAD
@@ -941,6 +948,10 @@ func _on_key(code: Key) -> void:
 					k = "bag"
 				KEY_H:
 					k = "badges"
+				KEY_Q:
+					k = "quest"
+				KEY_N:
+					k = "journal"
 				KEY_J, KEY_X:
 					k = "punch"
 				KEY_K, KEY_Z:
@@ -1055,6 +1066,7 @@ func _draw() -> void:
 			draw_rect(Rect2(0, 0, W, H), Color.BLACK)
 			draw_set_transform(f[1], 0.0, Vector2(f[0], f[0]))
 			_vhits.clear()
+			JournalView.screen = Transform2D(0.0, Vector2(f[0], f[0]), 0.0, f[1])
 			VillageView.draw(self, font, village, _vheld, _vhits, save.sound)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		Scr.DUEL:

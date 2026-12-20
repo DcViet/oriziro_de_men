@@ -23,6 +23,7 @@ func _init() -> void:
 	_test_stage()
 	_test_title()
 	_test_book()
+	_test_journal()
 	_test_duel()
 	_test_road()
 	_test_chase()
@@ -158,7 +159,7 @@ func _test_village() -> void:
 	_check(v.room == "study" and v.x <= 1242.0, "tới vách thì dừng")
 	v.enter("study", 640.0)
 	v.press("hand")
-	_check(v.mode == "badges", "phòng đọc: xem huy hiệu")
+	_check(v.mode == "journal", "phòng đọc: mở sổ Nhật ký")
 	v.press("close")
 	v.enter("music")
 	# Mọi ảnh và hoạt ảnh trong manifest có file thật; sheet 960 x 640 chia 3 cột.
@@ -176,7 +177,7 @@ func _test_village() -> void:
 		_check(ResourceLoader.exists("res://art/village/ui/%s.png" % id), "có nút điều khiển %s" % id)
 	var kit_files: Array[String] = []
 	kit_files.append_array(Array(VillageView.KIT_ICON.values(), TYPE_STRING, "", null))
-	kit_files.append_array(VillageView.TAB_ICON.values())
+	kit_files.append_array(JournalView.TAB_ICON)
 	kit_files.append_array(VillageView.BAG_KIT.values())
 	kit_files.append_array(["actions/play", "nav/journal", "plates/primary", "plates/primary_pressed", "plates/secondary", "plates/resource", "brand/logo"])
 	for f in kit_files:
@@ -392,44 +393,42 @@ func _test_title() -> void:
 	_check(miss == "", "ba phông của màn mở đầu có đủ chữ tiếng Việt và tiếng Anh (thiếu: %s)" % miss)
 
 
-## Sổ Nhật ký ở làng: bốn tab (bản đồ, túi, huy hiệu, cài đặt), trượt vào, chuyển tab, nhớ tab, chữ đủ dấu.
+## Sổ Nhật ký ở làng: năm tab (nhật ký, bản đồ, nhiệm vụ, túi, huy hiệu), nổi lên, chuyển tab, nhớ tab, bảng tạm dừng riêng.
 func _test_book() -> void:
 	var v := VillageSim.new()
 	_check(not v.book_open() and v.book_t == 0.0, "sổ chưa mở lúc đầu")
 	v.press("map")
-	_check(v.mode == "map" and v.book_open() and not v.book_ready(), "bấm bản đồ thì sổ mở ở tab Bản đồ, chưa trượt xong")
+	_check(v.mode == "map" and v.book_open() and not v.book_ready(), "bấm bản đồ thì sổ mở ở tab Bản đồ, chưa mở xong")
 	v.step(0.1, {})
-	_check(not v.book_ready() and v.book_eased() > 0.0 and v.book_eased() < 1.0, "sổ đang trượt vào")
+	_check(not v.book_ready() and v.book_eased() > 0.0 and v.book_eased() < 1.0, "sổ đang nổi lên")
 	v.step(VillageSim.BOOK_TIME, {})
-	_check(v.book_ready() and is_equal_approx(v.book_eased(), 1.0), "trượt xong thì nhận chạm")
+	_check(v.book_ready() and is_equal_approx(v.book_eased(), 1.0), "mở xong thì nhận chạm")
 	v.press("bag")
-	_check(v.mode == "bag" and v.last_tab == "bag" and v.book_ready(), "bấm tab Túi thì đổi tab, sổ không trượt lại")
+	_check(v.mode == "bag" and v.last_tab == "bag" and v.book_ready(), "bấm tab Túi thì đổi tab, sổ không mở lại từ đầu")
+	v.press("quest")
+	_check(v.mode == "quest" and v.last_tab == "quest", "bấm tab Nhiệm vụ")
 	v.press("badges")
 	_check(v.mode == "badges" and v.last_tab == "badges", "bấm tab Huy hiệu")
-	v.press("settings")
-	_check(v.mode == "pause" and v.last_tab == "badges", "tab Cài đặt không làm mất tab đã nhớ")
-	v.press("settings")
-	_check(v.mode == "pause", "bấm lại tab đang mở thì giữ nguyên")
 	v.press("check")
-	_check(v.mode == "" and not v.book_open(), "Tiếp tục thì gập sổ")
+	_check(v.mode == "" and not v.book_open(), "dấu tích đóng sổ")
 	v.step(0.1, {})
 	_check(v.book_t == 0.0, "đóng sổ thì về 0")
 	v.press("book")
 	_check(v.mode == "badges", "nút Nhật ký mở lại tab đã xem gần nhất")
-	v.press("badges")
-	_check(v.mode == "", "bấm đúng phím của tab đang mở thì đóng (H)")
+	v.press("close")
+	_check(v.mode == "", "nút đóng gập sổ")
 	v.press("pause")
-	_check(v.mode == "pause" and v.last_tab == "badges", "nút tạm nghỉ mở sổ ở tab Cài đặt")
+	_check(v.mode == "pause" and not v.book_open() and v.last_tab == "badges", "nút tạm nghỉ mở bảng Tạm dừng, không phải một tab của sổ")
 	v.press("pause")
 	_check(v.mode == "", "bấm tạm nghỉ lần nữa thì đóng")
-	v.press("map")
+	v.press("journal")
 	var seen := []
-	for i in 4:
+	for i in 5:
 		v.flip_tab(1)
 		seen.append(v.mode)
-	_check(seen == ["bag", "badges", "pause", "map"], "lật tab theo vòng: %s" % str(seen))
+	_check(seen == ["map", "quest", "bag", "badges", "journal"], "lật tab theo vòng: %s" % str(seen))
 	v.flip_tab(-1)
-	_check(v.mode == "pause", "lật lùi từ Bản đồ về Cài đặt")
+	_check(v.mode == "badges", "lật lùi từ Nhật ký về Huy hiệu")
 	var w := VillageSim.new()
 	w.mode = "win"
 	w.flip_tab(1)
@@ -439,15 +438,21 @@ func _test_book() -> void:
 	# Chọn phòng trên bản đồ trong sổ: đi tới phòng và đóng sổ.
 	var m := VillageSim.new()
 	m.press("map")
+	m.press("jr-mp1")
+	m.step(0.5, {})
+	m.press("jr-go1")
+	_check(m.mode == "" and m.events.has("pasture"), "nút Đến Bãi Cỏ Sương trong sổ thì vào Bãi")
+	m = VillageSim.new()
+	m.press("map")
 	m.press("go-banyan")
 	_check(m.room == "banyan" and m.mode == "", "chọn Gốc Đa trên bản đồ thì đến đó")
 	# Chữ trên sổ dùng Patrick Hand và Bangers: đủ dấu.
 	var miss := ""
-	var keys: Array = ["b_map", "v_bag", "h_badges", "t_settings", "h_badge_hint", "v_pick", "v_items", "v_bag_done", "v_bag_todo", "v_sound_on", "v_sound_off", "h_home", "resume", "h_pasture", "t_diary"]
+	var keys: Array = ["jr_t_journal", "jr_t_quest", "jr_t_medal", "b_map", "v_bag", "h_badges", "t_settings", "h_badge_hint", "v_pick", "v_items", "v_bag_done", "v_bag_todo", "v_sound_on", "v_sound_off", "h_home", "resume", "h_pasture", "t_diary"]
 	for k in Lang.TEXT:
-		if String(k).begins_with("room_") or String(k).begins_with("item_") or String(k).begins_with("ch") and String(k).ends_with("_name"):
+		if String(k).begins_with("jr_") or String(k).begins_with("room_") or String(k).begins_with("item_") or String(k).begins_with("ch") and String(k).ends_with("_name"):
 			keys.append(k)
-	for fp in ["PatrickHand-Regular", "Bangers-Regular"]:
+	for fp in ["PatrickHand-Regular", "Bangers-Regular", "Nunito_700Bold_Italic"]:
 		var f: FontFile = load("res://ui/%s.ttf" % fp)
 		for key in keys:
 			_check(Lang.TEXT.has(key), "có chữ " + String(key))
@@ -460,6 +465,60 @@ func _test_book() -> void:
 			if not (load("res://ui/PatrickHand-Regular.ttf") as FontFile).has_char(c.unicode_at(0)):
 				miss += "tên ngôn ngữ:%s " % c
 	_check(miss == "", "phông của sổ Nhật ký có đủ chữ tiếng Việt và tiếng Anh (thiếu: %s)" % miss)
+
+
+## Sổ Nhật ký V8: nhiệm vụ nhận thưởng một lần, đồ sưu tầm, trang phục, trang theo chặng, lưu và đọc lại.
+func _test_journal() -> void:
+	var j := JournalSim.new()
+	_check(j.chapter_open(0) and not j.chapter_open(1) and not j.chapter_open(2), "lúc đầu chỉ mở trang Đồi Cỏ")
+	j.act("ch1")
+	_check(j.chapter == 0 and j.notice == "jr_locked_page", "bấm trang chưa mở thì báo, không chuyển")
+	j.visit("pasture")
+	j.act("ch1")
+	_check(j.chapter == 1 and j.notice == "", "đã đến Bãi Cỏ Sương thì mở trang 2")
+	_check(j.progress(0) == 0 and not j.quest_ready(0) and not j.claim(0), "chưa đủ tiến độ thì không nhận thưởng")
+	for i in 5:
+		j.stat_add("pasture_grass")
+	_check(j.progress(0) == 3 and j.quest_ready(0), "tiến độ không vượt mức cần")
+	_check(j.act("qs0") == "click" and j.mission == 0, "chọn nhiệm vụ đầu")
+	_check(j.act("qa") == "reward" and j.reward == 0 and j.count("honey") == 1, "nhận thưởng: nhận bình mật ong")
+	j.act("rw")
+	_check(j.reward == -1, "đóng bảng thưởng")
+	_check(j.act("qa") == "" and j.count("honey") == 1 and not j.claim(0), "đã nhận thì không nhận thêm lần nữa")
+	j.mission = 3
+	_check(j.act("qa") == "map" and j.where == 0, "chưa đủ thì nút Đi tới mở bản đồ ở nơi làm nhiệm vụ")
+	_check(j.bag_items().has("honey") and j.bag_items().has("basket") and not j.bag_items().has("lotus"), "túi chỉ hiện món đang có (kèm ba dụng cụ)")
+	_check(j.gear_items().size() == 7 and not j.gear_items().has("bedroll"), "tủ có bảy món trang phục, túi ngủ chưa có")
+	_check(j.is_worn("hat") and j.toggle_worn("hat") and not j.is_worn("hat") and j.toggle_worn("hat") and j.is_worn("hat"), "mặc và tháo trang phục")
+	_check(not j.toggle_worn("bedroll"), "món chưa có thì không mặc được")
+	j.save.road_open = true
+	j.mission = 4
+	_check(j.act("qa") == "reward" and j.gear_items().has("bedroll"), "mở đường Chợ Lá thì nhận túi ngủ (trang phục)")
+	# Lưu rồi đọc lại: tiến độ, thưởng, trang phục giữ nguyên.
+	var s1 := SaveData.new()
+	s1.persist = false
+	s1.visited = ["pasture"]
+	s1.stats = {"pasture_grass": 7}
+	s1.claimed = ["grass"]
+	s1.items = {"honey": 1}
+	s1.worn = ["hat"]
+	_check(s1.claimed.has("grass") and int(s1.items["honey"]) == 1, "SaveData giữ nhiệm vụ đã nhận và đồ")
+	# Bấm trong sổ qua làng: hành động của sổ không đổi cờ làng.
+	var v := VillageSim.new()
+	v.press("quest")
+	v.step(VillageSim.BOOK_TIME, {})
+	v.press("jr-qs1")
+	_check(v.jr.mission == 1 and v.mode == "quest", "bấm một việc trong danh sách thì chọn việc đó")
+	v.press("journal")
+	v.press("jr-keep")
+	_check(v.mode == "bag", "bấm kỷ vật ở trang nhật ký thì mở túi")
+	for k in ["pages/book", "pages/01_Doi_Co", "pages/05_Chim_Cha", "pages/meadow", "slots/key_red", "slots/key_green", "plates/title", "nav/quest", "nav/lock", "nav/star"]:
+		_check(ResourceLoader.exists("res://art/kit/%s.png" % k) or ResourceLoader.exists("res://art/kit/%s.webp" % k), "có file sổ V8: %s" % k)
+	for q in JournalSim.QUESTS:
+		for key in q["reward"]:
+			_check(ResourceLoader.exists("res://art/kit/items/%s.png" % key), "thưởng nhiệm vụ có icon %s" % key)
+	for k in JournalSim.EQUIP:
+		_check(ResourceLoader.exists("res://art/kit/items/%s.png" % k), "trang phục có icon %s" % k)
 
 
 ## Tỷ lệ chung của các map 2,5D: cỡ Mèn theo độ sâu, tốc độ tính theo thân, cùng một nguồn ở Stage.

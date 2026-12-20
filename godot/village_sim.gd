@@ -83,15 +83,17 @@ var anim: Dictionary
 var room := ""
 var x := 354.0
 var dir := "right"
-## "" (đang đi), "map", "bag", "badges", "pause", "win". Bốn mục đầu là bốn tab của cuốn sổ Nhật ký
-## ("pause" là tab Cài đặt); "win" là bảng mở rương.
+## "" (đang đi), "journal", "map", "quest", "bag", "badges", "pause", "win". Năm mục đầu là năm tab của cuốn sổ Nhật ký (kit V8);
+## "pause" là bảng Tạm dừng (âm thanh, ngôn ngữ, về hang); "win" là bảng mở rương.
 var mode := ""
-## Sổ Nhật ký trượt vào từ phải: 0 (đóng) đến 1 (mở xong). Chạy cả khi làng đang tạm dừng.
+## Sổ Nhật ký nổi lên: 0 (đóng) đến 1 (mở xong). Chạy cả khi làng đang tạm dừng.
 var book_t := 0.0
 const BOOK_TIME := 0.28
-const BOOK_MODES := ["map", "bag", "badges", "pause"]
+const BOOK_MODES := ["journal", "map", "quest", "bag", "badges"]
 ## Tab đã xem gần nhất (không tính Cài đặt); nút Nhật ký trên màn hình mở lại đúng tab này.
-var last_tab := "map"
+var last_tab := "journal"
+## Dữ liệu và thao tác của sổ (trang nhật ký, nhiệm vụ, túi đồ, trang phục); main gán `jr.save` là file lưu thật.
+var jr := JournalSim.new()
 var bag := {}
 var won := false
 ## Kho cỏ, sương và XP ở hang; số sao từng chương (để vẽ huy hiệu).
@@ -136,6 +138,7 @@ func _init() -> void:
 	for id in LINKS:
 		(cfg["rooms"][id] as Dictionary).merge((LINKS[id] as Dictionary).duplicate(true), true)
 	cfg["start"] = "home"
+	jr.home = home
 	tell("v_start")
 	enter(String(cfg.get("start", "music")))
 
@@ -211,8 +214,8 @@ func _use_spot(spot: String) -> void:
 		else:
 			tell("v_lack_road", [HomeSim.ROAD_COST[0], HomeSim.ROAD_COST[1]])
 	elif spot == "read":
-		mode = "badges"
-		last_tab = "badges"
+		mode = "journal"
+		last_tab = "journal"
 		book_t = 0.0
 		events.append("click")
 	_pull_home()
@@ -292,26 +295,28 @@ func press(k: String) -> void:
 			won = false
 			bag.clear()
 			enter(String(cfg["start"]))
-		elif k in BOOK_MODES and mode in BOOK_MODES and k != mode and k != "pause":
+		elif k.begins_with("jr-") and mode in BOOK_MODES:
+			_journal_act(k.substr(3))
+		elif k in BOOK_MODES and mode in BOOK_MODES and k != mode:
 			# Chuyển tab trong sổ Nhật ký.
 			mode = k
 			last_tab = k
+			jr.notice = ""
 			events.append("click")
-		elif k == "settings" and mode in BOOK_MODES:
-			if mode != "pause":
-				mode = "pause"
-				events.append("click")
 		elif k in ["close", "check", "pause", mode]:
+			if jr.reward >= 0:
+				jr.reward = -1
 			mode = ""
 		return
 	if climb != 0:
 		return
 	if k == "book":
 		k = last_tab
-	if k in ["map", "pause", "bag", "badges"]:
+	if k in BOOK_MODES or k == "pause":
 		mode = k
 		if k != "pause":
 			last_tab = k
+		jr.notice = ""
 		book_t = 0.0
 		events.append("click")
 		return
@@ -330,7 +335,7 @@ func is_modal() -> bool:
 	return mode != ""
 
 
-## Sổ Nhật ký đang mở (một trong bốn tab).
+## Sổ Nhật ký đang mở (một trong năm tab).
 func book_open() -> bool:
 	return mode in BOOK_MODES
 
@@ -346,9 +351,30 @@ func flip_tab(d: int) -> void:
 	if i < 0:
 		return
 	mode = BOOK_MODES[posmod(i + d, BOOK_MODES.size())]
-	if mode != "pause":
-		last_tab = mode
+	last_tab = mode
+	jr.notice = ""
 	events.append("click")
+
+
+## Thao tác trong sổ (id đã bỏ tiền tố "jr-"): JournalSim đổi dữ liệu, trả về việc làng phải làm.
+func _journal_act(id: String) -> void:
+	var r := jr.act(id)
+	match r:
+		"click":
+			events.append("click")
+		"reward":
+			events.append("win")
+		"bag", "map":
+			mode = r
+			last_tab = r
+			events.append("click")
+		"go-meadow", "go-banyan":
+			mode = ""
+			enter(r.substr(3), float(ENTRY.get(r.substr(3), ENTRY_DEFAULT)))
+			events.append("room")
+		"go-pasture":
+			mode = ""
+			events.append("pasture")
 
 
 ## Sổ đã trượt xong, nhận chạm được.

@@ -21,6 +21,14 @@ var road_open := false
 var chase_done := false
 ## Đã thắng trận thủ thành Gốc Đa (huy chương Vệ binh Gốc Đa).
 var siege_won := false
+## Sổ Nhật ký: nơi đã đến (pasture, road, slope, chase), bộ đếm (nhặt cỏ, hứng sương), nhiệm vụ đã nhận thưởng,
+## vật phẩm sưu tầm (khóa: số lượng), trang phục đã có và đang mặc.
+var visited: Array[String] = []
+var stats: Dictionary = {}
+var claimed: Array[String] = []
+var items: Dictionary = {}
+var owned: Array[String] = ["hat", "goggles", "boots", "scarf", "vest", "sash", "wings"]
+var worn: Array[String] = ["hat", "goggles", "boots", "scarf", "vest", "sash", "wings"]
 ## Tắt khi kiểm thử để không ghi đè dữ liệu thật.
 var persist := true
 
@@ -50,10 +58,36 @@ func load_file() -> void:
 	road_open = bool(d.get("road_open", false))
 	chase_done = bool(d.get("chase_done", false))
 	siege_won = bool(d.get("siege_won", false))
+	_strings(d.get("visited", []), visited)
+	_strings(d.get("claimed", []), claimed)
+	var st: Variant = d.get("stats", {})
+	stats.clear()
+	if typeof(st) == TYPE_DICTIONARY:
+		for k in (st as Dictionary):
+			stats[String(k)] = maxi(0, int((st as Dictionary)[k]))
+	var it: Variant = d.get("items", {})
+	items.clear()
+	if typeof(it) == TYPE_DICTIONARY:
+		for k in (it as Dictionary):
+			items[String(k)] = maxi(0, int((it as Dictionary)[k]))
+	if d.has("owned"):
+		_strings(d["owned"], owned)
+	if d.has("worn"):
+		_strings(d["worn"], worn)
 	var dw: Variant = d.get("duel_won", [])
 	if typeof(dw) == TYPE_ARRAY:
 		for i in mini((dw as Array).size(), 4):
 			duel_won[i] = bool((dw as Array)[i])
+
+
+## Đọc mảng chuỗi (bỏ phần tử sai kiểu, bỏ trùng) vào `out`.
+func _strings(v: Variant, out: Array[String]) -> void:
+	out.clear()
+	if typeof(v) != TYPE_ARRAY:
+		return
+	for k in (v as Array):
+		if typeof(k) == TYPE_STRING and not out.has(String(k)):
+			out.append(String(k))
 
 
 func save() -> void:
@@ -74,4 +108,10 @@ func save() -> void:
 		"road_open": road_open,
 		"chase_done": chase_done,
 		"siege_won": siege_won,
+		"visited": visited,
+		"stats": stats,
+		"claimed": claimed,
+		"items": items,
+		"owned": owned,
+		"worn": worn,
 	}))

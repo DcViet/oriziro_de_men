@@ -1,0 +1,411 @@
+class_name JournalView
+## Vẽ cuốn sổ Nhật ký của họa sĩ (kit V8): năm tab (Nhật ký, Bản đồ, Nhiệm vụ, Túi đồ, Huy hiệu), bảng thưởng và bảng tạm dừng.
+## Bố cục lấy nguyên từ menu.js của kit trên khung 1600 x 900, vẽ thu về khung game 1280 x 720 (K = 0,8): mọi tọa độ trong file này
+## là tọa độ của họa sĩ ("art"), chỉ khi tạo vùng chạm mới đổi sang hệ game. Dữ liệu và thao tác nằm ở JournalSim.
+
+const K := 0.8
+const BROWN := Color("573418")
+const GREEN := Color("25482a")
+const RUST := Color("a03719")
+const CREAM := Color("fff3ce")
+const INK := Color("5a351e")
+const TAB_X := 126.0
+const TAB_STEP := 266.0
+const TABS := ["journal", "map", "quest", "bag", "medal"]
+const TAB_MODE := ["journal", "map", "quest", "bag", "badges"]
+const TAB_ICON := ["nav/journal", "nav/map", "nav/quest", "nav/bag", "nav/medal"]
+## Ảnh nhỏ cắt từ ảnh chặng: góc trái, góc trên (phần trăm ảnh) và cạnh (phần trăm chiều cao).
+const CROP := [[0.09, 0.12, 0.72], [0.21, 0.18, 0.34], [0.12, 0.12, 0.72], [0.56, 0.03, 0.62], [0.30, 0.08, 0.62]]
+const POINTS := [Vector2(234, 518), Vector2(362, 389), Vector2(531, 456), Vector2(593, 325), Vector2(666, 371)]
+
+static var note_font: Font = preload("res://ui/Nunito_700Bold_Italic.ttf")
+static var page_font: Font = preload("res://ui/Caveat_700Bold.ttf")
+static var _tex := {}
+static var _tab_on: Texture2D
+## Phép biến đổi của màn (co vào giữa cửa sổ), do VillageView.draw đặt.
+static var screen := Transform2D.IDENTITY
+## Dịch cả cuốn sổ theo chiều dọc (điểm art) lúc trượt vào.
+static var _lift := 0.0
+static var _hits: Array
+static var _live := false
+
+
+# ---------------------------------------------------------------- hình cơ bản (tọa độ art)
+
+static func img(path: String) -> Texture2D:
+	if not _tex.has(path):
+		var f := "res://art/kit/%s" % path
+		_tex[path] = load(f + ".png" if ResourceLoader.exists(f + ".png") else f + ".webp") as Texture2D
+	return _tex[path]
+
+
+static func _base(ci: CanvasItem) -> void:
+	ci.draw_set_transform_matrix(screen * Transform2D(0.0, Vector2(K, K), 0.0, Vector2(0.0, _lift * K)))
+
+
+static func _turn(ci: CanvasItem, x: float, y: float, a: float) -> void:
+	ci.draw_set_transform_matrix(screen * Transform2D(a, Vector2(K, K), 0.0, Vector2(x * K, (y + _lift) * K)))
+
+
+static func pic(ci: CanvasItem, path: String, x: float, y: float, w: float, h: float = -1.0, mod: Color = Color.WHITE) -> void:
+	ci.draw_texture_rect(img(path), Rect2(x, y, w, w if h < 0.0 else h), false, mod)
+
+
+static func rect(ci: CanvasItem, x: float, y: float, w: float, h: float, col: Color) -> void:
+	ci.draw_rect(Rect2(x, y, w, h), col)
+
+
+## Chữ co nhỏ cho vừa bề rộng `maxw`; align: -1 trái, 0 giữa, 1 phải; (x, y) là giữa dòng theo chiều dọc.
+static func txt(ci: CanvasItem, font: Font, s: String, x: float, y: float, size: int, col: Color, align: int = -1, maxw: float = 1500.0) -> void:
+	var sz := float(size)
+	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, int(sz)).x
+	if w > maxw:
+		sz = sz * maxw / w
+		w = maxw
+	var isz := maxi(8, int(sz))
+	var left := x - w * 0.5 if align == 0 else (x - w if align > 0 else x)
+	var base := y + (font.get_ascent(isz) - font.get_descent(isz)) * 0.5
+	ci.draw_string(font, Vector2(left, base), s, HORIZONTAL_ALIGNMENT_LEFT, -1, isz, col)
+
+
+static func note(ci: CanvasItem, s: String, x: float, y: float, size: int, col: Color = INK, maxw: float = 560.0) -> void:
+	txt(ci, note_font, s, x, y, size, col, 0, maxw)
+
+
+## Nhãn nhiều dòng canh giữa quanh (x, y), mỗi dòng cao `lh`.
+static func note_wrap(ci: CanvasItem, s: String, x: float, y: float, size: int, maxw: float, lh: float) -> void:
+	var words := s.split(" ")
+	var lines: Array[String] = []
+	var cur := ""
+	for w in words:
+		var t := w if cur == "" else cur + " " + w
+		if cur != "" and note_font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > maxw:
+			lines.append(cur)
+			cur = w
+		else:
+			cur = t
+	lines.append(cur)
+	var y0 := y - lh * 0.5 * float(lines.size() - 1)
+	for i in lines.size():
+		note(ci, lines[i], x, y0 + lh * i, size, INK, maxw)
+
+
+static func paper(ci: CanvasItem, x: float, y: float, w: float, h: float, col: Color = Color("fff3d1")) -> void:
+	for k in 4:
+		ci.draw_rect(Rect2(x - 2.0 + k, y + 6.0 - k, w + 4.0 - k * 2.0, h), Color(0.39, 0.21, 0.05, 0.1))
+	ci.draw_rect(Rect2(x, y, w, h), col)
+
+
+static func corner(ci: CanvasItem, x: float, y: float, a: float) -> void:
+	var m := Transform2D(a, Vector2.ONE, 0.0, Vector2(x, y))
+	ci.draw_colored_polygon(PackedVector2Array([m * Vector2(0, 0), m * Vector2(47, 0), m * Vector2(0, 47)]), Color("80451d"))
+	ci.draw_colored_polygon(PackedVector2Array([m * Vector2(0, 0), m * Vector2(38, 0), m * Vector2(0, 38)]), Color("d5983b"))
+
+
+## Nét đứt theo đường cong Bézier bậc ba.
+static func dashed(ci: CanvasItem, p0: Vector2, p1: Vector2, p2: Vector2, p3: Vector2, col: Color, w: float, on: float, off: float) -> void:
+	var pts := PackedVector2Array()
+	for i in 41:
+		var t := float(i) / 40.0
+		var u := 1.0 - t
+		pts.append(u * u * u * p0 + 3.0 * u * u * t * p1 + 3.0 * u * t * t * p2 + t * t * t * p3)
+	var run := 0.0
+	var draw_now := true
+	for i in range(1, pts.size()):
+		var seg := pts[i - 1].distance_to(pts[i])
+		if draw_now:
+			ci.draw_line(pts[i - 1], pts[i], col, w, true)
+		run += seg
+		if run >= (on if draw_now else off):
+			run = 0.0
+			draw_now = not draw_now
+
+
+## Thêm vùng chạm (tọa độ art) vào danh sách khi sổ nhận chạm.
+static func hit(id: String, x: float, y: float, w: float, h: float) -> void:
+	if _live:
+		_hits.append({"rect": Rect2(x * K, (y + _lift) * K, w * K, h * K), "id": id})
+
+
+## Nút chữ: xanh rêu, hoặc vàng khi `active`.
+static func btn(ci: CanvasItem, font: Font, label: String, x: float, y: float, w: float, id: String, active: bool = false, h: float = 85.0) -> void:
+	Kit.button(ci, Rect2(x, y, w, h), active)
+	txt(ci, DuelView._font(font), label, x + w * 0.5, y + h * 0.46, 30, Kit.label_color(active), 0, w * 0.78)
+	hit(id, x, y, w, h)
+
+
+static func line(ci: CanvasItem, x: float, y: float, w: float) -> void:
+	rect(ci, x, y, w, 2.0, Color("9e692b50"))
+
+
+static func head(ci: CanvasItem, font: Font, t: String) -> void:
+	txt(ci, DuelView._font(font), t, 879, 199, 43, GREEN, -1, 535)
+	line(ci, 880, 238, 546)
+
+
+static func row(ci: CanvasItem, font: Font, i: int, icon: String, t: String, info: String, lock: bool, active: bool, id: String, pitch: float = 94.0) -> void:
+	var y := 254.0 + i * pitch
+	if active:
+		pic(ci, "plates/secondary", 873, y, 564, 87)
+	else:
+		line(ci, 897, y + 87.0, 521)
+	var f := DuelView._font(font)
+	pic(ci, icon, 903, y + 8.0, 70, 70)
+	txt(ci, f, t, 987, y + 44.0, 29, CREAM if active else BROWN, -1, 300)
+	if lock:
+		pic(ci, "nav/lock", 1340, y + 17.0, 51, 51)
+	else:
+		txt(ci, f, info, 1420, y + 44.0, 24, Color("ffdf83") if active else RUST, 1, 130)
+	hit(id, 877, y, 550, 88)
+
+
+## Tấm tab xanh của kit, phần xanh đổi sang đỏ cho tab đang mở (giữ viền vàng), làm một lần.
+static func tab_on() -> Texture2D:
+	if _tab_on == null:
+		var im := img("plates/title").get_image()
+		im.convert(Image.FORMAT_RGBA8)
+		for y in im.get_height():
+			for x in im.get_width():
+				var c := im.get_pixel(x, y)
+				var t := clampf((c.g - c.r) * 255.0 / 8.0, 0.0, 1.0)
+				if t > 0.0:
+					c.r = c.r + (c.g * 2.87 - c.r) * t
+					c.g = c.g * (1.0 - 0.35 * t)
+					c.b = c.b + (c.g * 0.34 - c.b) * t
+					im.set_pixel(x, y, c)
+		_tab_on = ImageTexture.create_from_image(im)
+	return _tab_on
+
+
+# ---------------------------------------------------------------- cuốn sổ
+
+## Vẽ cuốn sổ đang mở ở tab của `s.mode`. Vùng chạm (hệ game) vào `hits` khi sổ đã mở xong.
+static func draw(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hits: Array) -> void:
+	var jr := s.jr
+	var e := s.book_eased()
+	_hits = hits
+	_live = s.book_ready() and jr.reward < 0
+	_lift = (1.0 - e) * 120.0
+	ci.draw_set_transform_matrix(screen)
+	ci.draw_rect(Rect2(0, 0, 1280, 720), Color(0.035, 0.1, 0.07, 0.67 * e))
+	_base(ci)
+	pic(ci, "pages/book", 45, 74, 1510, 826)
+	var f := DuelView._font(font)
+	var cur := TAB_MODE.find(s.mode)
+	for i in TABS.size():
+		var x := TAB_X + i * TAB_STEP
+		var on := i == cur
+		ci.draw_texture_rect(tab_on() if on else img("plates/title"), Rect2(x, 39, 264, 92), false)
+		pic(ci, TAB_ICON[i], x + 24, 57, 53, 53)
+		txt(ci, f, Lang.t("jr_t_" + String(TABS[i])), x + 81, 85, 27, CREAM, -1, 152)
+		if on:
+			pic(ci, "actions/confirm", x + 211, 24, 47, 47)
+		hit(TAB_MODE[i], x, 39, 264, 94)
+	VillageView.kit_button(ci, "close", Vector2(1514.5, 96.5), 100.0 * (0.91 if held.get("close", false) else 1.0))
+	hit("close", 1470, 52, 89, 89)
+	match s.mode:
+		"journal":
+			_journal(ci, font, jr)
+		"map":
+			_map(ci, font, jr)
+		"quest":
+			_quest(ci, font, jr)
+		"bag":
+			_bag(ci, font, jr)
+		"badges":
+			_medal(ci, font, jr, s.badges)
+	if jr.notice != "":
+		note(ci, Lang.t(jr.notice), 1140, 747, 22, RUST, 520)
+	if jr.reward >= 0:
+		_reward(ci, font, jr, hits, s.book_ready())
+	ci.draw_set_transform_matrix(screen)
+
+
+static func _journal(ci: CanvasItem, font: Font, jr: JournalSim) -> void:
+	var i := jr.chapter
+	var c: Dictionary = JournalSim.CHAPTERS[i]
+	var f := DuelView._font(font)
+	txt(ci, f, Lang.t(String(c["name"])), 430, 197, 45, GREEN, 0, 530)
+	var photo := img("pages/" + String(c["photo"]))
+	_turn(ci, 439, 416, -0.048)
+	paper(ci, -261, -162, 522, 326)
+	ci.draw_texture_rect(photo, Rect2(-250, -151, 500, 280), false)
+	corner(ci, -263, -164, 0.0)
+	corner(ci, 263, 166, PI)
+	note(ci, Lang.t("jr_cap%d" % i), 0, 146, 24, INK, 410)
+	_turn(ci, 196, 550, -0.19)
+	pic(ci, String(c["sticker"]), -58, -58, 116)
+	_base(ci)
+	for n in int(c["lines"]):
+		note(ci, Lang.t("jr_s%d_%d" % [i, n]), 449, 627 + n * 36, 30, INK, 533)
+	_turn(ci, 1033, 316, -0.068)
+	paper(ci, -142, -132, 284, 264)
+	var cr: Array = CROP[i]
+	var r: float = photo.get_height() * float(cr[2])
+	ci.draw_texture_rect_region(photo, Rect2(-130, -120, 260, 210), Rect2(photo.get_width() * float(cr[0]), photo.get_height() * float(cr[1]), r, r * 0.87))
+	note(ci, Lang.t("jr_snap%d" % i), 0, 110, 26, INK, 244)
+	corner(ci, -143, -133, 0.0)
+	corner(ci, 143, 133, PI)
+	_base(ci)
+	dashed(ci, Vector2(900, 480), Vector2(1080, 431), Vector2(1145, 548), Vector2(1212, 402), Color("ab7744"), 3.0, 7.0, 9.0)
+	_turn(ci, 1042, 530, 0.026)
+	pic(ci, "plates/title", -167, -45, 334, 90)
+	txt(ci, f, Lang.t("jr_keep_t"), 0, -2, 28, CREAM, 0, 263)
+	_turn(ci, 1038, 639, 0.028)
+	pic(ci, "slots/slot_paper", -133, -60, 120, 120)
+	pic(ci, String(c["keep"]), -126, -54, 105, 105)
+	note_wrap(ci, Lang.t("jr_keep%d" % i), 73, 0, 27, 140, 30)
+	_base(ci)
+	hit("jr-keep", 890, 568, 303, 150)
+	# Dải ảnh chọn chặng: ba ô một lúc, cuộn theo chặng đang xem.
+	var first := clampi(i - 1, 0, JournalSim.CHAPTERS.size() - 3)
+	_turn(ci, 1323, 423, 0.045)
+	paper(ci, -108, -245, 216, 490, Color("9a5e32"))
+	for n in 3:
+		var id := first + n
+		var y := -230.0 + 159.0 * n
+		var open := jr.chapter_open(id)
+		rect(ci, -98, y - 5, 196, 150, Color("a82f15") if id == i else Color("f6e4ba"))
+		ci.draw_texture_rect(img("pages/" + String(JournalSim.CHAPTERS[id]["photo"])), Rect2(-92, y, 184, 105), false, Color.WHITE if open else Color(0.35, 0.35, 0.35))
+		if not open:
+			pic(ci, "nav/lock", -22, y + 22, 60, 60)
+		note(ci, Lang.t(String(JournalSim.CHAPTERS[id]["name"])), 0, y + 124, 23, Color("fff5db") if id == i else INK, 177)
+	corner(ci, -109, -246, 0.0)
+	corner(ci, 109, 246, PI)
+	_base(ci)
+	for n in 3:
+		hit("jr-ch%d" % (first + n), 1204, 176 + n * 159, 234, 159)
+	txt(ci, page_font, "0%d / 0%d" % [i + 1, JournalSim.CHAPTERS.size()], 1309, 705, 34, RUST, 0)
+
+
+static func _map(ci: CanvasItem, font: Font, jr: JournalSim) -> void:
+	var i := jr.where
+	var f := DuelView._font(font)
+	txt(ci, f, Lang.t("jr_map_head"), 449, 185, 22, RUST, 0)
+	txt(ci, f, Lang.t("jr_p%d" % i), 449, 233, 42, GREEN, 0, 530)
+	ci.draw_texture_rect(img("pages/meadow"), Rect2(180, 272, 539, 305), false)
+	for n in range(1, POINTS.size()):
+		ci.draw_line(POINTS[n - 1], POINTS[n], Color("643418"), 5.0, true)
+	for n in POINTS.size():
+		var p: Vector2 = POINTS[n]
+		pic(ci, "slots/key_red" if n == i else "slots/key_green", p.x - 35, p.y - 35, 70)
+		pic(ci, "nav/lock" if not jr.place_open(n) else JournalSim.PLACE_ICON[n], p.x - 27, p.y - 27, 54)
+		hit("jr-mp%d" % n, p.x - 35, p.y - 35, 70, 70)
+	var open := jr.place_open(i)
+	btn(ci, font, (Lang.t("jr_to_banyan") if i == 2 else Lang.tf("jr_to", [Lang.t("jr_p%d" % i)])) if open else Lang.t("jr_not_yet"), 231, 616, 438, "jr-go%d" % i if open else "jr-mp%d" % i, open)
+	if i == 2:
+		note(ci, Lang.t("jr_map_note"), 449, 725, 22, RUST, 460)
+	head(ci, font, Lang.t("jr_choose"))
+	for n in 5:
+		row(ci, font, n, JournalSim.PLACE_ICON[n], Lang.t("jr_p%d" % n), Lang.t("jr_here") if n == jr.where else Lang.t("jr_goin"), not jr.place_open(n), n == i, "jr-mp%d" % n)
+
+
+static func _quest(ci: CanvasItem, font: Font, jr: JournalSim) -> void:
+	var i := jr.mission
+	var q: Dictionary = JournalSim.QUESTS[i]
+	var id := String(q["id"])
+	var f := DuelView._font(font)
+	var claimed := jr.quest_claimed(i)
+	var ready := jr.quest_ready(i)
+	txt(ci, f, Lang.t("jr_book_q"), 445, 198, 25, RUST, 0)
+	pic(ci, String(q["icon"]), 345, 222, 200)
+	txt(ci, f, Lang.t("jr_q_%s_t" % id), 445, 463, 35, GREEN, 0, 520)
+	txt(ci, f, Lang.t("jr_q_%s_d" % id), 445, 509, 25, BROWN, 0, 520)
+	var rw: Dictionary = q["reward"]
+	var rkey := String(rw.keys()[0])
+	txt(ci, f, Lang.t("jr_reward") + ":", 258, 580, 26, GREEN, -1, 160)
+	pic(ci, _icon_of(rkey), 428, 546, 68)
+	txt(ci, f, Lang.tf("jr_reward_line", [int(rw[rkey]), Lang.t("jr_n_" + rkey)]), 506, 580, 26, BROWN, -1, 200)
+	btn(ci, font, Lang.t("jr_claimed" if claimed else ("jr_claim" if ready else "jr_goto")), 284, 625, 320, "jr-qa", not claimed)
+	head(ci, font, Lang.t("jr_tasks"))
+	for n in JournalSim.QUESTS.size():
+		var qq: Dictionary = JournalSim.QUESTS[n]
+		var info := Lang.t("jr_done") if jr.quest_claimed(n) else "%d/%d" % [jr.progress(n), int(qq["need"])]
+		row(ci, font, n, String(qq["icon"]), Lang.t("jr_q_%s_t" % String(qq["id"])), info, false, n == i, "jr-qs%d" % n)
+
+
+static func _bag(ci: CanvasItem, font: Font, jr: JournalSim) -> void:
+	var f := DuelView._font(font)
+	btn(ci, font, Lang.t("jr_items"), 172, 170, 260, "jr-items", not jr.gear)
+	btn(ci, font, Lang.t("jr_gear"), 444, 170, 260, "jr-gear", jr.gear)
+	var keys := jr.gear_items() if jr.gear else jr.bag_items()
+	if not keys.has(jr.detail) and not keys.is_empty():
+		jr.detail = keys[0]
+	for n in keys.size():
+		var k := keys[n]
+		var x := 165.0 + (n % 4) * 137.0
+		var y := 293.0 + (n / 4) * 154.0
+		pic(ci, "slots/slot_focus" if k == jr.detail else "slots/slot_paper", x, y, 129)
+		pic(ci, _icon_of(k), x + 16, y + 12, 97)
+		if not jr.gear and not JournalSim.TOOLS.has(k):
+			txt(ci, f, "×%d" % jr.count(k), x + 110, y + 104, 23, BROWN, 1)
+		elif jr.is_worn(k):
+			pic(ci, "actions/confirm", x + 79, y + 78, 48)
+		hit("jr-bi" + k, x, y, 129, 129)
+	txt(ci, f, Lang.t("jr_gear_hint" if jr.gear else "jr_pick_hint"), 440, 638, 24, BROWN, 0, 505)
+	head(ci, font, Lang.t("jr_n_" + jr.detail))
+	pic(ci, _icon_of(jr.detail), 1050, 254, 188)
+	if jr.gear:
+		txt(ci, f, Lang.t("jr_on" if jr.is_worn(jr.detail) else "jr_can"), 1148, 486, 30, BROWN, 0, 520)
+		btn(ci, font, Lang.t("jr_unwear" if jr.is_worn(jr.detail) else "jr_wear"), 976, 540, 350, "jr-bw", true)
+		note(ci, Lang.t("jr_gear_note"), 1150, 700, 20, INK, 520)
+	else:
+		note_wrap(ci, Lang.t("jr_d_" + jr.detail), 1148, 500, 26, 470, 34)
+
+
+static func _medal(ci: CanvasItem, font: Font, jr: JournalSim, badges: Array) -> void:
+	var i := jr.medal
+	var f := DuelView._font(font)
+	var got := i < badges.size() and bool(badges[i])
+	txt(ci, f, Lang.t("jr_medal_head"), 445, 198, 25, RUST, 0)
+	pic(ci, "nav/medal" if got else "nav/lock", 308, 238, 276, 276, Color.WHITE if got else Color(1, 1, 1, 0.55))
+	txt(ci, f, Lang.t(Badges.NAMES[i]), 445, 555, 35, GREEN, 0, 520)
+	for n in 3:
+		pic(ci, "nav/star", 331 + n * 78, 592, 69, 69, Color.WHITE if got else Color(1, 1, 1, 0.22))
+	head(ci, font, Lang.t("jr_medal_list"))
+	for n in Badges.count():
+		var has := n < badges.size() and bool(badges[n])
+		row(ci, font, n, "nav/medal" if has else "nav/lock", Lang.t(Badges.NAMES[n]), Lang.t("jr_got" if has else "jr_not_got"), false, n == i, "jr-md%d" % n, 78.0)
+
+
+## Bảng thưởng vừa nhận: chỉ nút Tiếp tục nhận chạm.
+static func _reward(ci: CanvasItem, font: Font, jr: JournalSim, hits: Array, ready: bool) -> void:
+	var q: Dictionary = JournalSim.QUESTS[jr.reward]
+	var f := DuelView._font(font)
+	rect(ci, 0, 0, 1600, 900, Color("0d2019aa"))
+	Kit.panel(ci, Rect2(392, 154, 816, 592), "reward")
+	txt(ci, f, Lang.t("jr_reward_title"), 800, 300, 36, Color("4a2a0c"), 0, 640)
+	var rw: Dictionary = q["reward"]
+	var key := String(rw.keys()[0])
+	pic(ci, _icon_of(key), 708, 323, 184)
+	txt(ci, f, Lang.tf("jr_reward_line", [int(rw[key]), Lang.t("jr_n_" + key)]), 800, 535, 32, Color("4a2a0c"), 0, 600)
+	Kit.button(ci, Rect2(610, 591, 380, 85), true)
+	txt(ci, f, Lang.t("jr_continue"), 800, 633, 30, Kit.label_color(true), 0, 300)
+	if ready:
+		hits.append({"rect": Rect2(610 * K, 591 * K + _lift * K, 380 * K, 85 * K), "id": "jr-rw"})
+
+
+static func _icon_of(k: String) -> String:
+	return "items/" + k
+
+
+# ---------------------------------------------------------------- bảng tạm dừng
+
+## Bảng tạm dừng (nút Tạm dừng ở làng): âm thanh, ngôn ngữ, về hang, tiếp tục.
+static func draw_pause(ci: CanvasItem, font: Font, held: Dictionary, hits: Array, sound_on: bool) -> void:
+	_hits = hits
+	_live = true
+	_lift = 0.0
+	ci.draw_set_transform_matrix(screen)
+	ci.draw_rect(Rect2(0, 0, 1280, 720), Color("0d2019aa"))
+	_base(ci)
+	Kit.panel(ci, Rect2(392, 154, 816, 592), "inventory")
+	var f := DuelView._font(font)
+	txt(ci, f, Lang.t("duel_pause"), 800, 232, 46, CREAM, 0, 600)
+	var rows := [["sound", Lang.t("v_sound_on" if sound_on else "v_sound_off"), false], ["lang", Lang.NAMES[Lang.current], false],
+		["home", Lang.t("h_home"), false], ["check", Lang.t("resume"), true]]
+	for n in rows.size():
+		var y := 290.0 + n * 100.0
+		var down: bool = held.get(String(rows[n][0]), false)
+		btn(ci, font, String(rows[n][1]), 575.0 + (8.0 if down else 0.0), y + (3.0 if down else 0.0), 450.0 - (16.0 if down else 0.0), String(rows[n][0]), bool(rows[n][2]), 85.0 - (6.0 if down else 0.0))
+	ci.draw_set_transform_matrix(screen)
