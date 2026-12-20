@@ -1460,17 +1460,35 @@ func _test_chase() -> void:
 
 	var s := ChaseSim.new()
 	s.open()
-	_check(s.mode == "brief", "mở màn ở bảng hướng dẫn")
+	_check(s.mode == "free" and s.prelude(), "mở màn là Dế Mèn dạo tự do, không có bảng chọn")
 	s.press("jump")
-	_check(s.ground, "ở bảng hướng dẫn thì chưa nhảy")
+	_check(s.ground and s.mode == "free", "dạo tự do thì chưa nhảy")
+	# Đi phải một lúc: chỉ dịch ngang trong khung, quãng chạy d vẫn 0.
+	for i in 30:
+		s.step(1.0 / 60.0, {"right": true})
+	_check(s.x > ChaseSim.FREE_START + 100.0 and s.d == 0.0 and s.moving, "dạo tự do bằng mũi tên (x %.0f)" % s.x)
+	# Tự chuyển: dạo -> nhấp nháy -> Lão bay tới -> chạy, không cần bấm gì.
+	var phases: Array[String] = []
+	var warned := false
+	for i in 60 * 12:
+		s.step(1.0 / 60.0, {})
+		warned = warned or s.events.has("bird_warn")
+		if phases.is_empty() or phases[-1] != s.mode:
+			phases.append(s.mode)
+		if s.mode == "run":
+			break
+	_check(phases == ["free", "alert", "swoop", "run"] and warned, "dạo, nhấp nháy, Lão tới rồi chạy (%s)" % str(phases))
+	_check(absf(s.x - ChaseSim.HERO_X) < 0.5 and s.d < 1.0, "vào cuộc chạy đúng chỗ (x %.0f)" % s.x)
+	s.open()
 	s.press("run")
 	var seen := _chase_run(s)
 	_check(s.miss == 0 and s.mode == "sunrise" and seen.has("won"), "né hết 16 vật cản thì tới đích (%s, vấp %d, %d)" % [s.mode, s.miss, int(s.d)])
 	for i in 110:
 		s.step(1.0 / 60.0, {})
-	_check(s.mode == "chapter", "rồi sang chương II")
-	s.press("again")
-	_check(s.mode == "brief" and s.d == 0.0 and s.miss == 0, "chơi lại từ đầu")
+	_check(s.mode == "field" and s.playing(), "tối dần rồi tự sang cánh đồng, không cần bấm")
+	s.open()
+	_check(s.mode == "free" and s.d == 0.0 and s.miss == 0, "chơi lại từ đầu")
+	s.press("run")
 
 	# Đứng yên: vấp 3 lần, bị gắp xuống hang.
 	s.press("run")
@@ -1651,11 +1669,14 @@ func _test_cave() -> void:
 func _test_field() -> void:
 	var c := ChaseSim.new()
 	c.open()
-	c.press("walk")
-	_check(c.mode == "brief", "chưa qua màn chương thì chưa đi cánh đồng")
-	c.mode = "chapter"
-	c.press("walk")
-	_check(c.mode == "field" and c.x == ChaseSim.FIELD_START and c.playing(), "từ màn chương đi ra cánh đồng")
+	_check(c.mode == "free", "mở màn chưa phải cánh đồng")
+	# Về đích: tối dần ngắn rồi tự sang cánh đồng.
+	c.mode = "sunrise"
+	c.time = 0.0
+	for i in 80:
+		c.step(1.0 / 60.0, {})
+	_check(c.mode == "field" and c.playing(), "tối dần xong tự ra cánh đồng")
+	c.x = ChaseSim.FIELD_START
 	c.press("jump")
 	_check(c.ground, "trên cánh đồng chỉ đi, không nhảy")
 	c.press("siege")
@@ -1679,10 +1700,6 @@ func _test_field() -> void:
 		secs += 1.0 / 60.0
 	_check(c.arrived() and arrivals == 1, "đi tới cuối đường, báo tới nơi một lần (%d)" % arrivals)
 	_check(sieges == 1 and siege_at - arrived_at >= ChaseSim.FIELD_LEAVE - 0.05, "tối dần xong thì tự vào trận, đúng một lần (%d)" % sieges)
-	c.open()
-	c.events.clear()
-	c.press("siege")
-	_check(c.events.has("siege"), "màn mở đầu có lối đi tắt vào trận cuối")
 
 
 ## Cách xây của kit (test.js): trồng thêm cây, mỗi đợt nâng cấp, tung bão khi đang đánh. Trả về
@@ -1772,11 +1789,12 @@ func _test_ending() -> void:
 
 	var c := ChaseSim.new()
 	c.open()
+	c.press("pause")
 	c.press("ending")
 	_check(not c.events.has("ending"), "chưa giữ được Gốc Đa thì chưa xem lại được đoạn kết")
 	c.replay = true
 	c.press("ending")
-	_check(c.events.has("ending"), "giữ được rồi thì xem lại được từ màn hướng dẫn")
+	_check(c.events.has("ending"), "giữ được rồi thì xem lại được từ bảng tạm dừng")
 
 
 func _test_siege() -> void:

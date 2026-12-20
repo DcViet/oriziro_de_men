@@ -746,10 +746,6 @@ func _chase_key(code: Key) -> void:
 			k = "jump"
 		elif code == KEY_ESCAPE or code == KEY_P:
 			k = "pause"
-	elif chase.mode == "brief" and confirm:
-		k = "run"
-	elif chase.mode == "chapter" and confirm:
-		k = "walk"
 	elif code == KEY_ESCAPE:
 		k = "leave"
 	if k != "":

@@ -303,17 +303,16 @@ static func _buttons(ci: CanvasItem, font: Font, cd: Array, charge: int, energy:
 		var y := float(b[1])
 		var r := float(b[2])
 		var id := String(b[3])
-		# Nút của bộ UI màu nước: đấm, đỡ, nộ là nút ghép sẵn (btn_punch, btn_guard, btn_bolt); hai chiêu Q, E là ô màu với biểu tượng ở 63%.
-		var dd := r * 2.0 / 0.92
-		var bc := Vector2(x, y)
-		match id:
-			"punch", "guard":
-				ci.draw_texture_rect(VillageView.kit("buttons/btn_%s%s" % [id, "_pressed" if bool(held.get(id, false)) else ""]), Rect2(bc - Vector2(dd, dd) * 0.5, Vector2(dd, dd)), false)
-			"s2":
-				ci.draw_texture_rect(VillageView.kit("buttons/btn_bolt"), Rect2(bc - Vector2(dd, dd) * 0.5, Vector2(dd, dd)), false)
-			_:
-				ci.draw_texture_rect(VillageView.kit("slots/key_teal" if id == "s0" else "slots/key_violet"), Rect2(bc - Vector2(dd, dd) * 0.5, Vector2(dd, dd)), false)
-				_img(ci, ICONS[id], x, y, dd * 0.63)
+		# Nút kiểu khối: đĩa xanh đen viền vàng, biểu tượng chiêu và đấm lớn bằng đĩa, đỡ là cái khiên vẽ nét.
+		_ellipse(ci, x, y, r, r, Color("142528"), GOLD, 3.0)
+		if id != "guard":
+			_img(ci, ICONS[id], x, y, r * (2.25 if id == "punch" else 2.13))
+		else:
+			var shield := PackedVector2Array()
+			for p in [Vector2(0, -23), Vector2(20, -15), Vector2(17, 8), Vector2(0, 25), Vector2(-17, 8), Vector2(-20, -15), Vector2(0, -23)]:
+				shield.append(Vector2(x, y) + p)
+			ci.draw_polyline(shield, IVORY, 4.0, true)
+			_petal(ci, x, y, -1.25, 14.0, MINT)
 		if id == "guard":
 			_bar(ci, x - 29.0, y + 51.0, 58, 6, energy / 100.0, MINT)
 		var locked: bool = (i == 2 and charge < 100) or (i < 3 and float(cd[i]) > 0.0)

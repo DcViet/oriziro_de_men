@@ -65,6 +65,9 @@ func _until(ready: bool, delta: float, limit: float, what: String) -> bool:
 	return ready
 
 
+var _walk_x0 := -1.0
+
+
 func _duck(on: bool) -> void:
 	if on == _ducking:
 		return
@@ -141,12 +144,18 @@ func _process(delta: float) -> bool:
 		2:
 			if t < 0.3:
 				return false
-			_ok(main.screen == main.Scr.CHASE and c.mode == "brief", "từ chợ sang đoạn đuổi bắt (%s)" % c.mode)
-			_tap("run", main._chits)
-		3:
-			if t < 0.1:
+			_ok(main.screen == main.Scr.CHASE and c.mode == "free", "từ chợ sang đoạn đuổi bắt, dạo tự do (%s)" % c.mode)
+			# Không có bảng bắt đầu: giữ mũi tên phải một lúc, Dế Mèn đi theo.
+			if _walk_x0 < 0.0:
+				_walk_x0 = c.x
+				_touch(0, _at("right", main._chits), true)
+			if not _until(c.x > _walk_x0 + 80.0, delta, 3.0, "đi phải bằng cảm ứng"):
 				return false
-			_ok(c.mode == "run", "bắt đầu chạy (%s)" % c.mode)
+			_touch(0, Vector2.ZERO, false)
+		3:
+			if not _until(c.mode == "run", delta, 12.0, "nhấp nháy, Lão Chả tới rồi tự chạy"):
+				return false
+			_ok(c.d < 60.0, "vào chạy không cần bấm gì (%s)" % c.mode)
 			_tap("pause", main._chits)
 		4:
 			if t < 0.3:
@@ -156,7 +165,7 @@ func _process(delta: float) -> bool:
 		5:
 			if c.mode == "run":
 				_play_run()
-			if not _until(c.mode == "chapter", delta, 60.0, "chạy tới chương II"):
+			if not _until(c.mode == "field", delta, 60.0, "chạy tới đích, tối dần sang cánh đồng"):
 				return false
 			_duck(false)
 			_ok(c.miss == 0, "né hết vật cản bằng chạm (vấp %d)" % c.miss)
@@ -164,11 +173,10 @@ func _process(delta: float) -> bool:
 		6:
 			if t < 0.3:
 				return false
-			_tap("again", main._chits)
+			main._open_chase()
 		7:
-			if t < 0.3:
+			if not _until(c.mode == "run", delta, 12.0, "mở lại, tự chạy"):
 				return false
-			_tap("run", main._chits)
 		8:
 			if not _until(c.mode == "climb", delta, 30.0, "vấp 3 lần xuống hang"):
 				return false
@@ -184,14 +192,18 @@ func _process(delta: float) -> bool:
 					return false
 		10:
 			_touch(0, Vector2.ZERO, false)
-			if not _until(c.mode == "chapter", delta, 5.0, "ra khỏi hang"):
+			if not _until(c.mode == "field", delta, 5.0, "ra khỏi hang, tự sang cánh đồng"):
 				return false
 		11:
 			if t < 0.3:
 				return false
 			_ok(c.level == 12 and not c.first_win and v.home.xp == xp0 + 40, "lần sau không thưởng thêm (%d)" % v.home.xp)
-			_tap("leave", main._chits)
+			_tap("pause", main._chits)
 		12:
+			if t < 0.3:
+				return false
+			_tap("leave", main._chits)
+		13:
 			if t < 0.6:
 				return false
 			_ok(main.screen == main.Scr.VILLAGE and v.room == "banyan", "về lại Gốc Đa")

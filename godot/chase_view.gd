@@ -11,6 +11,8 @@ const W := 1280.0
 const H := 720.0
 const DIM := Color("10282ff5")
 const GROUND_Y := 514.0
+## Cánh đồng sáng dần từ đen trong bấy nhiêu giây.
+const FIELD_FADE_IN := 0.9
 ## Tốc độ dải xa và dải cỏ gần so với mặt đường (parallax.js của kit).
 const FAR := 0.105
 const NEAR := 1.15
@@ -60,10 +62,17 @@ static func draw(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hits
 			_capture(ci, s, xform)
 		"fall", "climb", "thrown":
 			_cave(ci, font, s, held, hits)
-		"sunrise", "chapter":
-			_chapter(ci, font, s, hits)
+		"sunrise":
+			# Về đích: cảnh vừa xong tối dần sang cánh đồng.
+			if s.from_cave:
+				_cave(ci, font, s, {}, [])
+			else:
+				_road(ci, font, s, {}, [])
+			ci.draw_rect(Rect2(0, 0, W, H), Color(0.02, 0.015, 0.01, minf(1.0, s.time / ChaseSim.SUNRISE_TIME)))
 		"field":
 			_field(ci, font, s)
+		"free", "alert", "swoop":
+			_prelude(ci, font, s, held, hits)
 		_:
 			_road(ci, font, s, held, hits)
 	if not s.playing():
@@ -75,6 +84,8 @@ static func draw(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hits
 		DuelView._text(ci, font, Lang.t("duel_pause"), 640, 248, 34, DuelView.GOLD)
 		DuelView._btn(ci, font, hits, "resume", Lang.t("duel_resume"), 640, 335, 260, true)
 		DuelView._btn(ci, font, hits, "leave", Lang.t("road_back"), 640, 425, 260)
+		if s.replay:
+			DuelView._btn(ci, font, hits, "ending", Lang.t("end_replay"), 640, 515, 260)
 
 
 # ---------------------------------------------------------------- đường Gốc Đa
@@ -121,21 +132,16 @@ static func _obstacles(ci: CanvasItem, s: ChaseSim, d: float, right: float, bob:
 
 
 static func _road(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hits: Array) -> void:
-	var brief := s.mode == "brief"
 	_scroll(ci, s, s.d)
-	if not brief:
-		_obstacles(ci, s, s.d, 1360.0, true)
+	_obstacles(ci, s, s.d, 1360.0, true)
 	DuelView._ellipse(ci, ChaseSim.HERO_X, GROUND_Y, 45, 9, Color("4e210d55"))
 	# Lão Chả bay phía sau, mỗi lần vấp lại sát hơn.
 	var tip := 309.0 + mini(2, s.miss) * 37.0 + sin(s.t * 4.0) * 8.0
 	_bird(ci, s, tip, 336.0 + sin(s.t * 5.0) * 19.0, 284.0)
-	_hero_run(ci, s, Vector2(ChaseSim.HERO_X, GROUND_Y - s.y), brief)
+	_hero_run(ci, s, Vector2(ChaseSim.HERO_X, GROUND_Y - s.y))
 	if s.flash > 0.0:
 		ci.draw_rect(Rect2(0, 0, W, H), Color(0.92, 0.26, 0.04, s.flash * 0.38))
 		_cap(ci, font, Lang.t("chase_trip"), 406, 249, 170)
-	if brief:
-		_brief(ci, font, s.replay, hits)
-		return
 	DuelView._rect(ci, 243, 57, 412, 78, 24)
 	DuelView._text(ci, font, Lang.t("chase_road"), 64, 40, 22, DuelView.IVORY, -1)
 	DuelView._text(ci, font, "%d%%" % roundi(minf(1.0, s.d / ChaseSim.FINISH) * 100.0), 421, 40, 21, DuelView.GOLD, 1)
@@ -153,19 +159,34 @@ static func _road(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hit
 		_cap(ci, font, Lang.t("chase_hint_duck" if ChaseSim.is_high(i) else "chase_hint_jump"), 640, 632, 207)
 
 
-static func _brief(ci: CanvasItem, font: Font, replay: bool, hits: Array) -> void:
-	DuelView._rect(ci, 640, 113, 800, 173, 29, DIM, DuelView.GOLD)
-	DuelView._text(ci, font, Lang.t("chase_title"), 640, 68, 37, DuelView.GOLD)
-	DuelView._text(ci, font, Lang.t("chase_rule1"), 640, 119, 24)
-	DuelView._text(ci, font, Lang.t("chase_rule2"), 640, 158, 19)
-	_sprite(ci, "burr.png", 750, 515, 120.0)
-	Clip.draw_pos(ci, tex("buzz.png"), "buzz", Clip.pos_time("buzz", Time.get_ticks_msec() / 1000.0, BUZZ_SPEED), Vector2(1055, 402), WASP_SCALE)
-	DuelView._btn(ci, font, hits, "leave", Lang.t("road_back"), 258, 628, 220)
-	DuelView._btn(ci, font, hits, "run", Lang.t("chase_run"), 640, 628, 259, true)
-	DuelView._btn(ci, font, hits, "watch", Lang.t("chase_watch"), 1018, 628, 245)
-	DuelView._btn(ci, font, hits, "siege", Lang.t("td_button"), 470 if replay else 640, 248, 340)
-	if replay:
-		DuelView._btn(ci, font, hits, "ending", Lang.t("end_replay"), 830, 248, 300)
+## Đoạn mở đầu: Dế Mèn dạo tự do, màn hình nhấp nháy báo Lão Chả sắp về, Lão bay tới rồi cuộc chạy bắt đầu.
+static func _prelude(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hits: Array) -> void:
+	# Nền trượt nhẹ theo chỗ Dế Mèn đứng; lúc Lão tới Mèn về HERO_X thì nền về đúng chỗ bắt đầu chạy.
+	_scroll(ci, s, (s.x - ChaseSim.HERO_X) * 0.5)
+	var at := Vector2(s.x, GROUND_Y)
+	DuelView._ellipse(ci, at.x, GROUND_Y, 45, 9, Color("4e210d55"))
+	if s.moving:
+		_walker(ci, at, 160.0, s.odo, s.face)
+	else:
+		_idle(ci, at, IDLE_SCALE, s.t, s.face)
+	match s.mode:
+		"alert":
+			# Nhấp nháy tối và đỏ, mạnh dần, như Lão Chả đang về.
+			var k := clampf(s.time / ChaseSim.ALERT_TIME, 0.0, 1.0)
+			var on := fposmod(s.time * 8.0, 1.0) < 0.5
+			if on:
+				ci.draw_rect(Rect2(0, 0, W, H), Color(0.02, 0.02, 0.06, 0.25 + 0.4 * k))
+			else:
+				ci.draw_rect(Rect2(0, 0, W, H), Color(0.6, 0.06, 0.04, 0.08 + 0.16 * k))
+			_cap(ci, font, Lang.t("chase_bird_warn"), 640, 150, 340)
+		"swoop":
+			var e := _ease(s.time / ChaseSim.SWOOP_TIME)
+			_bird(ci, s, lerpf(-110.0, 309.0, e), lerpf(70.0, 336.0, e) + sin(s.t * 5.0) * 10.0, 284.0)
+			ci.draw_rect(Rect2(0, 0, W, H), Color(0.02, 0.02, 0.06, 0.3 * (1.0 - e)))
+	if s.mode == "free":
+		_cap(ci, font, Lang.t("chase_free"), 640, 150, 520)
+	_cap(ci, font, Lang.t("chase_road"), 208, 55, 342)
+	_walk_buttons(ci, held, hits)
 
 
 # ---------------------------------------------------------------- cảnh gắp
@@ -377,30 +398,6 @@ static func _throw(ci: CanvasItem, s: ChaseSim, hero: Vector2) -> void:
 	_grip(ci, at, 270.0, 0.3 * sin(PI * clampf(time / ChaseSim.THROW_GRAB, 0.0, 1.0)), opening, s.t, grabbed, 0.72)
 
 
-# ---------------------------------------------------------------- chương II
-
-static func _chapter(ci: CanvasItem, font: Font, s: ChaseSim, hits: Array) -> void:
-	ci.draw_texture_rect(tex("field.webp"), Rect2(0, 0, W, H), false)
-	var walking := s.mode == "sunrise"
-	var at := 160.0 + (minf(s.time * 193.0, 310.0) if walking else 310.0)
-	if walking:
-		_walker(ci, Vector2(at, 505), 160.0, at)
-	else:
-		_idle(ci, Vector2(at, 505), IDLE_SCALE, s.t)
-	if walking:
-		return
-	DuelView._rect(ci, 640, 156, 668, 181, 30, DIM, DuelView.GOLD)
-	DuelView._text(ci, font, Lang.t("chase_ch2"), 640, 111, 22, DuelView.GOLD)
-	DuelView._text(ci, font, Lang.t("chase_valley"), 640, 163, 41)
-	DuelView._text(ci, font, Lang.t("chase_out_cave" if s.miss >= ChaseSim.MISSES else "chase_out_road"), 640, 211, 21, DuelView.MINT)
-	if s.first_win:
-		_cap(ci, font, Lang.t("road_xp"), 640, 280, 380)
-	_cap(ci, font, Lang.t("chase_spore"), 640, 554, 300)
-	DuelView._btn(ci, font, hits, "leave", Lang.t("road_back"), 320, 623, 220)
-	DuelView._btn(ci, font, hits, "again", Lang.t("road_again"), 570, 623, 220)
-	DuelView._btn(ci, font, hits, "walk", Lang.t("chase_walk"), 890, 623, 330, true)
-
-
 # ---------------------------------------------------------------- cánh đồng về Gốc Đa
 
 static func _field(ci: CanvasItem, font: Font, s: ChaseSim) -> void:
@@ -422,6 +419,11 @@ static func _field(ci: CanvasItem, font: Font, s: ChaseSim) -> void:
 	var line := "field_1" if done < 0.4 else ("field_2" if done < 0.72 else "field_3")
 	DuelView._rect(ci, 640, 160, 640, 60, 26, DIM, DuelView.GOLD)
 	DuelView._text(ci, font, Lang.t(line), 640, 160, 22)
+	# Vừa tới từ cảnh trước: sáng dần từ đen; lần đầu vượt qua thì báo XP.
+	if s.time < FIELD_FADE_IN:
+		ci.draw_rect(Rect2(0, 0, W, H), Color(0.02, 0.015, 0.01, 1.0 - s.time / FIELD_FADE_IN))
+	if s.first_win and s.time > 0.6 and s.time < 4.5:
+		_cap(ci, font, Lang.t("road_xp"), 640, 250, 380)
 	# Tới cuối đường thì tối dần, chuyển sang trận thủ thành.
 	if s.field_done > 0.0:
 		ci.draw_rect(Rect2(0, 0, W, H), Color(0, 0, 0, minf(1.0, s.field_done / ChaseSim.FIELD_LEAVE)))
@@ -445,10 +447,8 @@ static func _bird(ci: CanvasItem, s: ChaseSim, tip: float, y: float, w: float) -
 ## Dế Mèn trên đường chạy: chờ ở màn giới thiệu thì đứng nghỉ (idle); nhảy dùng ảnh cũ; giữ cúi thì hạ người
 ## (dip, 85 ms) rồi chạy cúi (low, đổi ô theo quãng đường); thả cúi thì đứng lên (dip, 115 ms) rồi chạy thẳng.
 ## Ong đã ở sát khi vừa bấm cúi thì vào thẳng thế thấp, khỏi chờ hạ người.
-static func _hero_run(ci: CanvasItem, s: ChaseSim, at: Vector2, brief: bool) -> void:
-	if brief:
-		_idle(ci, at, IDLE_SCALE, s.t)
-	elif not s.ground:
+static func _hero_run(ci: CanvasItem, s: ChaseSim, at: Vector2) -> void:
+	if not s.ground:
 		var frame := 1 if s.v > 400.0 else (2 if s.v > 0.0 else (3 if s.v > -460.0 else 4))
 		_runner(ci, at, 163.0, "jump", frame)
 	elif s.duck:

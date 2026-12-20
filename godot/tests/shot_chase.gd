@@ -7,7 +7,7 @@ const STILL := 0.25
 
 var main: Node
 var out_dir := "."
-var names := ["market", "won", "brief", "run", "duck", "trip", "far", "dive", "grab", "lift", "away", "fade", "fall", "climb", "warn", "home", "crumble", "thrown", "pause", "chapter"]
+var names := ["market", "won", "free", "alert", "swoop", "run", "duck", "trip", "far", "dive", "grab", "lift", "away", "fade", "fall", "climb", "warn", "home", "crumble", "thrown", "pause", "sunrise", "field"]
 var at := -1
 var t := 0.0
 
@@ -39,9 +39,14 @@ func _set_up(n: String) -> void:
 		"won":
 			r.mode = "won"
 			r.pos = Vector2(1180, 110)
-		"brief":
+		"free":
 			c.open()
 			main.screen = main.Scr.CHASE
+			_run(1.5, {"right": true})
+		"alert":
+			_run(ChaseSim.FREE_TIME - 1.5 + 0.55)
+		"swoop":
+			_run(ChaseSim.ALERT_TIME - 0.55 + 0.7)
 		"run":
 			c.press("run")
 			c.d = 640.0
@@ -120,12 +125,15 @@ func _set_up(n: String) -> void:
 			c.mode = "climb"
 			c.ground = true
 			c.press("pause")
-		"chapter":
+		"sunrise":
 			c.press("resume")
 			c.mode = "sunrise"
+			c.from_cave = false
 			c.time = 0.0
+			_run(0.7)
+		"field":
 			c.first_win = true
-			_run(1.8)
+			_run(1.0)
 
 
 func _process(delta: float) -> bool:

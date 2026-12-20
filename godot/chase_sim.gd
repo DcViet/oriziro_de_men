@@ -49,7 +49,16 @@ const BIRD_WARN := 1.3
 ## Cảnh bị ném: tới THROW_GRAB thì mỏ kẹp khăn, tới THROW_TIME thì nhả trên mốc lưu.
 const THROW_GRAB := 0.45
 const THROW_TIME := 1.35
-const SUNRISE_TIME := 1.6
+## Dế Mèn dạo tự do trên đường FREE_TIME giây, rồi màn hình nhấp nháy ALERT_TIME giây (Lão Chả sắp về), rồi Lão bay tới SWOOP_TIME giây và cuộc chạy bắt đầu.
+const FREE_TIME := 6.0
+const ALERT_TIME := 1.8
+const SWOOP_TIME := 1.3
+const FREE_SPEED := 230.0
+const FREE_MIN := 130.0
+const FREE_MAX := 980.0
+const FREE_START := 330.0
+## Về đích (chạy xong hay leo hết hang) thì màn tối dần SUNRISE_TIME giây rồi sang cánh đồng.
+const SUNRISE_TIME := 1.2
 ## Cánh đồng: chỗ Dế Mèn bắt đầu, chỗ tới cửa Gốc Đa (hệ thế giới) và tốc độ đi.
 const FIELD_START := 200.0
 const FIELD_END := 2800.0
@@ -58,8 +67,10 @@ const FIELD_SPEED := 200.0
 const FIELD_LEAVE := 1.2
 const TICK := 1.0 / 120.0
 
-## "brief", "run", "snatch", "fall", "climb", "thrown", "sunrise", "chapter", "field".
-var mode := "brief"
+## "free", "alert", "swoop", "run", "snatch", "fall", "climb", "thrown", "sunrise" (tối dần sau khi về đích), "field".
+var mode := "free"
+## Về đích từ trong hang (để màn tối dần vẽ đúng cảnh).
+var from_cave := false
 var paused := false
 ## Giây kể từ lúc vào chế độ hiện tại, và đồng hồ chung cho hoạt ảnh.
 var time := 0.0
@@ -106,16 +117,17 @@ var events: Array[String] = []
 
 func open() -> void:
 	_reset()
-	mode = "brief"
+	mode = "free"
 
 
 func _reset() -> void:
 	paused = false
 	time = 0.0
-	x = HERO_X
+	x = FREE_START
 	y = 0.0
 	v = 0.0
 	d = 0.0
+	from_cave = false
 	miss = 0
 	flash = 0.0
 	level = 0
@@ -184,20 +196,26 @@ func arrived() -> bool:
 
 
 func playing() -> bool:
-	return mode == "run" or mode == "climb" or mode == "field"
+	return mode == "free" or mode == "run" or mode == "climb" or mode == "field"
 
 
-## Nút và phím: run, watch (ở màn mở đầu), jump, pause, resume, again, walk (ở màn chương), siege
-## (tới Gốc Đa, hoặc đi tắt từ màn mở đầu), leave.
+## Còn ở đoạn mở đầu (dạo, nhấp nháy, Lão bay tới), chưa chạy.
+func prelude() -> bool:
+	return mode == "free" or mode == "alert" or mode == "swoop"
+
+
+## Nút và phím: jump, pause, resume, leave (trong bảng tạm dừng), ending (xem lại đoạn kết, cũng ở bảng tạm dừng).
+## run và watch là lối tắt cho kiểm thử: bỏ qua đoạn mở đầu, vào thẳng cuộc chạy hay cảnh gắp.
 func press(k: String) -> void:
 	match k:
 		"run":
-			if mode == "brief":
+			if prelude():
 				_reset()
 				_change("run")
+				x = HERO_X
 				events.append("click")
 		"watch":
-			if mode == "brief":
+			if prelude():
 				_reset()
 				practice = true
 				miss = MISSES
@@ -218,24 +236,8 @@ func press(k: String) -> void:
 			if paused:
 				paused = false
 				events.append("click")
-		"again":
-			if mode == "chapter":
-				open()
-				events.append("click")
-		"walk":
-			if mode == "chapter":
-				x = FIELD_START
-				field_done = 0.0
-				face = 1
-				moving = false
-				ground = true
-				_change("field")
-				events.append("click")
-		"siege":
-			if mode == "brief":
-				events.append("siege")
 		"ending":
-			if mode == "brief" and replay:
+			if paused and replay:
 				events.append("ending")
 		"leave":
 			events.append("leave")
@@ -271,6 +273,29 @@ func _tick(dt: float, held: Dictionary) -> void:
 	t += dt
 	time += dt
 	match mode:
+		"free":
+			_walk_free(dt, held)
+			if time >= FREE_TIME:
+				_change("alert")
+				events.append("bird_warn")
+		"alert":
+			_walk_free(dt, held)
+			if time >= ALERT_TIME:
+				_change("swoop")
+				events.append("bird_home")
+		"swoop":
+			# Dế Mèn lùi về chỗ chạy trong lúc Lão Chả bay tới.
+			var x0 := x
+			x = move_toward(x, HERO_X, 420.0 * dt)
+			moving = absf(x - x0) > 0.01
+			face = 1 if HERO_X >= x0 else -1
+			odo += absf(x - x0)
+			if time >= SWOOP_TIME:
+				x = HERO_X
+				moving = false
+				face = 1
+				_change("run")
+				events.append("click")
 		"run":
 			_run(dt, held)
 		"snatch":
@@ -298,7 +323,23 @@ func _tick(dt: float, held: Dictionary) -> void:
 			_field(dt)
 		"sunrise":
 			if time > SUNRISE_TIME:
-				_change("chapter")
+				x = FIELD_START
+				field_done = 0.0
+				face = 1
+				moving = false
+				ground = true
+				_change("field")
+
+
+## Dạo tự do trên màn hình trước khi Lão Chả tới.
+func _walk_free(dt: float, held: Dictionary) -> void:
+	var dir := int(bool(held.get("right", false))) - int(bool(held.get("left", false)))
+	moving = dir != 0
+	if moving:
+		face = dir
+	var x0 := x
+	x = clampf(x + dir * dt * FREE_SPEED, FREE_MIN, FREE_MAX)
+	odo += absf(x - x0)
 
 
 func _run(dt: float, held: Dictionary) -> void:
@@ -473,6 +514,7 @@ func _field(dt: float) -> void:
 
 
 func _finish() -> void:
+	from_cave = mode == "climb"
 	_change("sunrise")
 	duck = false
 	events.append("won")
