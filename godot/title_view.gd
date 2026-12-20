@@ -25,22 +25,26 @@ const PAN := 300.0
 
 static var _cover: Texture2D
 
-## Bố cục theo phần trăm khung thiết kế (CLAUDE.md của bộ giao diện 01): logo, nút chính, hai nút phụ.
-const LOGO_AT := Vector2(0.027, 0.09)
-const LOGO_W := 0.355
-const PRIMARY_AT := Vector2(0.02, 0.44)
-const PRIMARY_W := 0.37
-const SECOND_Y := 0.71
-const SECOND_W := 0.14
-const SECOND_X := [0.046, 0.196]
+## Bố cục theo bộ giao diện màn mở đầu của họa sĩ (art/title, khung 1280 x 720): logo, nút chính và hai nút phụ. Ảnh nút đã có chữ và biểu tượng.
+const LOGO_RECT := Rect2(29, 59, 477, 209)
+const PRIMARY_RECT := Rect2(39, 318, 416, 129)
+const SECOND_RECTS := [Rect2(49, 466, 182, 64), Rect2(247, 466, 182, 64)]
 const CREAM := Color("fff0c7")
 const SHADOW := Color("361e0d")
 
 
+## Ảnh trong art/title (tranh nền, logo, nút).
+static func tex(name: String) -> Texture2D:
+	if not _tex.has(name):
+		_tex[name] = load("res://art/title/" + name)
+	return _tex[name]
+
+
+static var _tex := {}
+
+
 static func tex_cover() -> Texture2D:
-	if _cover == null:
-		_cover = load("res://art/kit/brand/scene.webp") as Texture2D
-	return _cover
+	return tex("scene.webp")
 
 
 static func _ease_x(s: TitleSim) -> float:
@@ -71,42 +75,38 @@ static func _label(ci: CanvasItem, f: Font, text: String, c: Vector2, size: int,
 	ci.draw_string(f, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(CREAM, a))
 
 
-## Logo, nút chính (tấm khăn đỏ), hai nút phụ (xanh rêu): vị trí theo phần trăm khung 1280 x 720.
+## Logo, nút chính (Tiếp tục) và hai nút phụ (Nhật ký, Cài đặt): ảnh của họa sĩ, vị trí theo khung 1280 x 720.
+## Họa sĩ mới giao nút "Tiếp tục"; khi chưa có tiến trình thì vẫn dùng tấm khăn cũ với chữ "Bắt đầu" cho đến khi có nút "Bắt đầu".
 static func _menu(ci: CanvasItem, hits: Array, held: Dictionary, s: TitleSim, a: float) -> void:
 	var live := s.page == "menu" and s.ready()
-	var logo := VillageView.kit("brand/logo")
-	var lw := LOGO_W * W
-	ci.draw_texture_rect(logo, Rect2(LOGO_AT * Vector2(W, H), Vector2(lw, lw * float(logo.get_height()) / float(logo.get_width()))), false, Color(1, 1, 1, a))
-	# Nút chính: Tiếp tục (đã có tiến trình) hoặc Bắt đầu. Khi nhấn đổi sang tấm khăn nhấn xuống.
+	var white := Color(1, 1, 1, a)
+	ci.draw_texture_rect(tex("logo.png"), LOGO_RECT, false, white)
 	var on: bool = held.get("play", false)
-	var pt := VillageView.kit("plates/primary_pressed" if on else "plates/primary")
-	var pw := PRIMARY_W * W
-	var pr := Rect2(PRIMARY_AT * Vector2(W, H), Vector2(pw, pw * float(pt.get_height()) / float(pt.get_width())))
-	ci.draw_texture_rect(pt, pr, false, Color(1, 1, 1, a))
-	var text := Lang.t("t_continue" if s.has_progress else "t_start").to_upper()
-	var size := 54
-	var tw := head.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-	var isz := 56.0
-	var group := isz + 12.0 + tw
-	var cx := pr.position.x + pr.size.x * 0.42
-	var cy := pr.position.y + pr.size.y * 0.42
-	VillageView.ico_kit(ci, "actions/play", Vector2(cx - group * 0.5 + isz * 0.5, cy), isz, Color(1, 1, 1, a))
-	_label(ci, head, text, Vector2(cx - group * 0.5 + isz + 12.0 + tw * 0.5, cy), size, a)
+	var pr := PRIMARY_RECT
+	if s.has_progress:
+		ci.draw_texture_rect(tex("continue_pressed.png" if on else "continue.png"), pr, false, white)
+	else:
+		var pt := VillageView.kit("plates/primary_pressed" if on else "plates/primary")
+		ci.draw_texture_rect(pt, pr, false, white)
+		var text := Lang.t("t_start").to_upper()
+		var size := 54
+		var tw := head.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var isz := 56.0
+		var group := isz + 12.0 + tw
+		var cx := pr.position.x + pr.size.x * 0.42
+		var cy := pr.position.y + pr.size.y * 0.42
+		VillageView.ico_kit(ci, "actions/play", Vector2(cx - group * 0.5 + isz * 0.5, cy), isz, white)
+		_label(ci, head, text, Vector2(cx - group * 0.5 + isz + 12.0 + tw * 0.5, cy), size, a)
 	if live:
-		hits.append({"rect": pr.grow_individual(0, -pr.size.y * 0.12, -pr.size.x * 0.05, -pr.size.y * 0.1), "id": "play"})
-	# Nút phụ: Nhật ký, Cài đặt.
-	var seconds := [["diary", "nav/journal", "t_diary"], ["settings", "nav/settings", "t_settings"]]
+		hits.append({"rect": pr, "id": "play"})
+	var names := ["journal", "settings"]
+	var ids := ["diary", "settings"]
 	for i in 2:
-		var st := VillageView.kit("plates/secondary")
-		var sw := SECOND_W * W
-		var r := Rect2(Vector2(float(SECOND_X[i]) * W, SECOND_Y * H), Vector2(sw, sw * float(st.get_height()) / float(st.get_width())))
-		if held.get(seconds[i][0], false):
-			r.position.y += 3.0
-		ci.draw_texture_rect(st, r, false, Color(1, 1, 1, a))
-		VillageView.ico_kit(ci, seconds[i][1], Vector2(r.position.x + r.size.x * 0.2, r.get_center().y), r.size.y * 0.78, Color(1, 1, 1, a))
-		_label(ci, head, Lang.t(seconds[i][2]), Vector2(r.position.x + r.size.x * 0.6, r.get_center().y), 29, a)
+		var r: Rect2 = SECOND_RECTS[i]
+		var down: bool = held.get(ids[i], false)
+		ci.draw_texture_rect(tex(names[i] + ("_pressed.png" if down else ".png")), r, false, white)
 		if live:
-			hits.append({"rect": r, "id": seconds[i][0]})
+			hits.append({"rect": r, "id": ids[i]})
 
 
 ## Dòng liên kết tới trang web của studio (không nhắc truyện gốc).
@@ -178,7 +178,7 @@ static func draw(ci: CanvasItem, font: Font, s: TitleSim, held: Dictionary, hits
 	ci.draw_rect(Rect2(0, 0, W, H), Color(0.08, 0.06, 0.02, 0.12 * s.eased()))
 	if s.eased() < 0.99:
 		_menu(ci, hits, held, s, 1.0 - s.eased())
-	_shadow_text(ci, hand, "Oriziro Studio · orizirostudio.com", Vector2(260.0, 692.0), 24, Color("fff1ca"), 5)
+	_shadow_text(ci, hand, "Oriziro Studio · orizirostudio.com", Vector2(246.0, 682.0), 20, Color("fff3ca"), 5)
 	if s.slide <= 0.0:
 		return
 	var x := _ease_x(s)

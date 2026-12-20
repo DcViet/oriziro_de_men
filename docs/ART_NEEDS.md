@@ -78,6 +78,10 @@ Khung lời thoại (`panels/dialogue`) hiện chỉ có chữ. Cần **chân du
 - Ảnh chụp màn hình 4–8 tấm: ngang 1920 × 1080 hoặc 2160 × 1080.
 - iOS (sau): 1024 × 1024 không trong suốt.
 
+### C4b. Màn mở đầu
+- ĐÃ CÓ (bộ MenGio_Title): tranh nền, logo, nút Tiếp tục / Nhật ký / Cài đặt (có trạng thái nhấn).
+- CÒN THIẾU: nút **BẮT ĐẦU** (cùng kiểu tấm khăn đỏ, 416 × 129, có bản nhấn). Lần chơi đầu chưa có tiến trình nên game đang tạm dùng tấm khăn cũ với chữ "Bắt đầu".
+
 ### C5. Cảnh mới nên có (không bắt buộc ngay)
 - Cảnh kể chuyện giữa chặng (tranh tĩnh): Chợ Lá, đuổi bắt, thủ thành, hội Gốc Đa, khe nứt mối.
 - Hang mối (phần II): nền, ô, vật cản, nhân vật mối.

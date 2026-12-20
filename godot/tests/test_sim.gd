@@ -183,10 +183,10 @@ func _test_village() -> void:
 	kit_files.append_array(Array(VillageView.KIT_ICON.values(), TYPE_STRING, "", null))
 	kit_files.append_array(JournalView.TAB_ICON)
 	kit_files.append_array(VillageView.BAG_KIT.values())
-	kit_files.append_array(["actions/play", "nav/journal", "plates/primary", "plates/primary_pressed", "plates/secondary", "plates/resource", "brand/logo"])
+	kit_files.append_array(["actions/play", "nav/journal", "plates/primary", "plates/primary_pressed", "plates/secondary", "plates/resource"])
 	for f in kit_files:
 		_check(ResourceLoader.exists("res://art/kit/%s.png" % f), "có file bộ giao diện 01: %s" % f)
-	_check(ResourceLoader.exists("res://art/kit/brand/scene.webp"), "có tranh nền màn mở đầu")
+	_check(ResourceLoader.exists("res://art/title/scene.webp"), "có tranh nền màn mở đầu")
 
 	# Chưa đứng gần vật phẩm: bị nhắc đến gần hơn.
 	v.x = 200.0

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dg8uv18arklps"
-path="res://.godot/imported/scene.webp-e94ddf0b56497b26ba2a2030724a02cb.ctex"
+uid="uid://d3bww2wst3i3q"
+path="res://.godot/imported/settings_pressed.png-99bf134e901b7f4b2c1b3190c5c1166a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/kit/brand/scene.webp"
-dest_files=["res://.godot/imported/scene.webp-e94ddf0b56497b26ba2a2030724a02cb.ctex"]
+source_file="res://art/title/settings_pressed.png"
+dest_files=["res://.godot/imported/settings_pressed.png-99bf134e901b7f4b2c1b3190c5c1166a.ctex"]
 
 [params]
 

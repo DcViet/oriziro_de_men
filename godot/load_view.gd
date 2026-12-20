@@ -13,7 +13,7 @@ const HERO_SCALE := 0.5
 const MAX_SPEED := 0.62
 ## Ngân sách mỗi khung hình cho việc nạp (giây).
 const BUDGET := 0.012
-const DIRS := ["res://art/kit/brand", "res://art/kit/plates", "res://art/kit/panels", "res://art/kit/nav", "res://art/kit/buttons", "res://art/kit/hud",
+const DIRS := ["res://art/kit/plates", "res://art/kit/panels", "res://art/kit/nav", "res://art/kit/buttons", "res://art/kit/hud",
 	"res://art/kit/signs", "res://art/kit/slots", "res://art/kit/actions", "res://art/kit/extra", "res://art/village/bg", "res://art/chase"]
 const EXT := ["png", "webp"]
 
@@ -37,9 +37,7 @@ static func draw(ci: CanvasItem, p: float, t: float) -> void:
 	if _cover == null:
 		_cover = TitleView.tex_cover()
 	ci.draw_texture_rect(_cover, Rect2(0, 0, W, H), false)
-	var logo := VillageView.kit("brand/logo")
-	var lw := TitleView.LOGO_W * W
-	ci.draw_texture_rect(logo, Rect2(TitleView.LOGO_AT * Vector2(W, H), Vector2(lw, lw * float(logo.get_height()) / float(logo.get_width()))), false)
+	ci.draw_texture_rect(TitleView.tex("logo.png"), TitleView.LOGO_RECT, false)
 	# Đường chạy: tối dần phía dưới cho thanh nổi trên tranh.
 	ci.draw_rect(BAR.grow(5.0), Color(1.0, 0.94, 0.78, 0.88), true)
 	ci.draw_rect(BAR.grow(2.0), Color(0.08, 0.15, 0.05, 0.85), true)
