@@ -20,6 +20,8 @@ var pantry := 0
 var duel_won: Array[bool] = [false, false, false, false]
 ## Đã mở đường về Chợ Lá (huy chương Người mở lối).
 var road_open := false
+## Lúc bấm chờ hồi sức sau khi thua (giây unix); 0 là chưa chờ.
+var recover_at := 0.0
 ## Đã vượt đoạn đuổi bắt, mở chương II.
 var chase_done := false
 ## Đã thắng trận thủ thành Gốc Đa (huy chương Vệ binh Gốc Đa).
@@ -64,6 +66,7 @@ func load_file() -> void:
 	xp = maxi(0, int(d.get("xp", 0)))
 	pantry = clampi(int(d.get("pantry", 0)), 0, HomeSim.PANTRY_CAP.size() - 1)
 	road_open = bool(d.get("road_open", false))
+	recover_at = maxf(0.0, float(d.get("recover_at", 0.0)))
 	chase_done = bool(d.get("chase_done", false))
 	siege_won = bool(d.get("siege_won", false))
 	_strings(d.get("visited", []), visited)
@@ -118,6 +121,7 @@ func save() -> void:
 		"pantry": pantry,
 		"duel_won": duel_won,
 		"road_open": road_open,
+		"recover_at": recover_at,
 		"chase_done": chase_done,
 		"siege_won": siege_won,
 		"visited": visited,

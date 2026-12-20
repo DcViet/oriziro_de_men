@@ -1009,7 +1009,10 @@ func _test_gates() -> void:
 	v.enter("tunnel2")
 	v.x = v.spot_x("pasture")
 	v.press("hand")
-	_check(v.events.has("pasture"), "thắng Dế đồng thì lên được Bãi Cỏ Sương ở cuối hang giả")
+	_check(not v.events.has("pasture") and v.msg == "v_lock_tunnel", "chưa thắng Dế chũi thì lối lên Bãi Cỏ Sương khóa")
+	v.beaten[1] = true
+	v.press("hand")
+	_check(v.events.has("pasture"), "thắng Dế chũi thì lên được Bãi Cỏ Sương ở cuối hang giả")
 	v.beaten[1] = true
 	v.enter("tea")
 	v.x = v.spot_x("surface")
@@ -1028,7 +1031,9 @@ func _test_gates() -> void:
 	var j := JournalSim.new()
 	_check(j.place_open(0) and not j.place_open(1) and not j.place_open(2), "sổ: chưa thắng ai thì chỉ Đồi Cỏ mở")
 	j.save.duel_won.assign([true, false, false, false])
-	_check(j.place_open(1) and not j.place_open(2), "sổ: thắng Dế đồng thì mở Bãi Cỏ Sương")
+	_check(not j.place_open(1) and not j.place_open(2), "sổ: mới thắng Dế đồng thì Bãi Cỏ Sương còn khóa (Dế chũi chặn)")
+	j.save.duel_won.assign([true, true, false, false])
+	_check(j.place_open(1) and not j.place_open(2), "sổ: thắng Dế đồng và Dế chũi thì mở Bãi Cỏ Sương")
 	j.save.duel_won.assign([true, true, true, false])
 	_check(j.place_open(2), "sổ: thắng Bọ ngựa thì mở Gốc Đa")
 
@@ -1063,15 +1068,32 @@ func _test_secret() -> void:
 
 func _test_gift() -> void:
 	var h := HomeSim.new()
+	_check(h.cap() == 12 and h.recover_goal() == 6, "cấp 1 chứa 12, hồi tối đa 6 (một nửa)")
 	h.grass = 3
 	h.dew = 2
-	_check(h.gift_after_first_loss() and h.grass == HomeSim.START_STOCK and h.dew == HomeSim.START_STOCK, "thua trận đầu khi kho cạn thì được bù lên mức khởi đầu")
-	h.grass = 9
-	h.dew = 8
-	_check(not h.gift_after_first_loss() and h.grass == 9 and h.dew == 8, "kho còn đủ thì không tặng thêm")
+	_check(h.can_recover() and h.recover() and h.grass == 6 and h.dew == 6, "thua rồi, kho cạn thì hồi lên một nửa sức chứa")
+	_check(not h.can_recover() and not h.recover(), "kho đã đủ một nửa thì không hồi thêm")
 	h.grass = 9
 	h.dew = 1
-	_check(h.gift_after_first_loss() and h.grass == 9 and h.dew == HomeSim.START_STOCK, "chỉ bù loại còn thiếu, không bớt loại đang nhiều")
+	_check(h.recover() and h.grass == 9 and h.dew == 6, "chỉ bù loại đang thiếu, không bớt loại đang nhiều")
+	h.pantry = 2
+	h.grass = 0
+	h.dew = 0
+	_check(h.recover() and h.grass == 15 and h.dew == 15, "kho lớn hơn thì một nửa sức chứa cũng lớn hơn (30/2)")
+	# Chờ: -1 chưa bấm, đếm ngược, 0 là đủ giờ.
+	_check(HomeSim.wait_left(0.0, 1000.0) == -1.0, "chưa bấm chờ thì chưa đếm")
+	_check(HomeSim.wait_left(1000.0, 1000.0 + 60.0) == HomeSim.RECOVER_WAIT - 60.0, "đang chờ thì còn lại số giây")
+	_check(HomeSim.wait_left(1000.0, 1000.0 + HomeSim.RECOVER_WAIT + 5.0) == 0.0, "đủ giờ thì nhận được")
+	# Bảng đấu: nút xem quảng cáo, chờ chỉ báo sự kiện khi còn hồi được và đang ở bảng kết quả hoặc sân.
+	var d := DuelSim.new()
+	d.press("ad")
+	_check(not d.events.has("ad"), "kho đủ thì nút quảng cáo không làm gì")
+	d.recover = {"can": true, "goal": 6, "cap": 12, "left": -1.0}
+	d.press("ad")
+	d.press("wait")
+	_check(d.events.has("ad") and d.events.has("wait"), "còn hồi được thì nút quảng cáo, nút chờ báo sự kiện")
+	var sv := SaveData.new()
+	_check(sv.recover_at == 0.0, "save mới: chưa chờ hồi sức")
 
 
 func _test_pantry() -> void:

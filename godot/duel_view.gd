@@ -193,10 +193,14 @@ static func draw(ci: CanvasItem, font: Font, d: DuelSim, held: Dictionary, hits:
 		_controls(ci, font, d.cd, d.charge, d.energy, held, hits)
 		_ready(ci, font, hits)
 		_cost_note(ci, font, d, 204.0, true)
+		var c := HomeSim.duel_cost(d.sel)
+		if int(d.have[0]) < int(c[0]) or int(d.have[1]) < int(c[1]):
+			_recover(ci, font, d, hits, 424.0, 474.0)
 	else:
 		_panel(ci, font, d, hits)
 		if d.page in ["help", "result"]:
-			_cost_note(ci, font, d, 516.0 if d.page == "result" else 496.0, false)
+			var low := d.page == "result" and not d.won_fight and bool(d.recover["can"])
+			_cost_note(ci, font, d, 690.0 if low else (516.0 if d.page == "result" else 496.0), false)
 	_lack_warn(ci, font, d)
 
 
@@ -211,6 +215,28 @@ static func _cost_note(ci: CanvasItem, font: Font, d: DuelSim, y: float, pill: b
 	if not pill:
 		Kit.light = d.page == "result" and d.won_fight
 	_text(ci, font, Lang.cost_text(c), 640, y, 19, Color("ff8c7a") if short else GOLD)
+
+
+## Hồi sức sau khi thua: dòng nhắc rồi hai nút, xem quảng cáo (bản thử: bấm là nhận) hoặc chờ (đếm ngược, đủ giờ thì nhận).
+static func _recover(ci: CanvasItem, font: Font, d: DuelSim, hits: Array, note_y: float, row_y: float) -> void:
+	if not bool(d.recover["can"]):
+		return
+	Kit.on_button = false
+	Kit.light = false
+	_text(ci, font, Lang.tf("rec_note", [int(d.recover["goal"]), int(d.recover["cap"])]), 640, note_y, 19, GOLD)
+	var left: float = float(d.recover["left"])
+	var wait_label := Lang.tf("rec_wait", [_clock(HomeSim.RECOVER_WAIT)])
+	if left > 0.0:
+		wait_label = Lang.tf("rec_left", [_clock(left)])
+	elif left == 0.0:
+		wait_label = Lang.t("rec_claim")
+	_btn(ci, font, hits, "ad", Lang.t("rec_ad"), 470, row_y, 330, true)
+	_btn(ci, font, hits, "wait", wait_label, 820, row_y, 330, left == 0.0)
+
+
+static func _clock(secs: float) -> String:
+	var s := ceili(secs)
+	return "%d:%02d" % [s / 60, s % 60]
 
 
 ## Báo thiếu cỏ, sương sau khi bấm vào trận mà kho không đủ.
@@ -525,8 +551,6 @@ static func _result(ci: CanvasItem, font: Font, d: DuelSim, hits: Array) -> void
 	var gift: bool = bool(d.stock.get("gift", false))
 	if d.won_fight:
 		line = Lang.tf("duel_r_badge" if bool(d.earn[2]) else "duel_won_line", [rival])
-	elif gift:
-		line = Lang.t("duel_gift")
 	_text(ci, font, line, 640, 248, 23)
 	var icons := ["i0.webp", "i1.webp", "i3.webp"]
 	var labels := ["duel_grass", "duel_dew", "duel_badges"]
@@ -540,6 +564,10 @@ static func _result(ci: CanvasItem, font: Font, d: DuelSim, hits: Array) -> void
 		if (d.won_fight or gift) and gains[i] > 0:
 			s += "  +%d" % gains[i]
 		_text(ci, font, s, x, 459, 26, GOLD)
-	_btn(ci, font, hits, "pick", Lang.t("duel_swap"), 373, 556, 226)
-	_btn(ci, font, hits, "start", Lang.t("duel_again"), 640, 556, 226, true)
-	_btn(ci, font, hits, "home", Lang.t("duel_back"), 907, 556, 226)
+	var rec := not d.won_fight and bool(d.recover["can"])
+	var by := 628.0 if rec else 556.0
+	if rec:
+		_recover(ci, font, d, hits, 500.0, 556.0)
+	_btn(ci, font, hits, "pick", Lang.t("duel_swap"), 373, by, 226)
+	_btn(ci, font, hits, "start", Lang.t("duel_again"), 640, by, 226, true)
+	_btn(ci, font, hits, "home", Lang.t("duel_back"), 907, by, 226)

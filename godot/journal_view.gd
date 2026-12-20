@@ -291,7 +291,7 @@ static func _map(ci: CanvasItem, font: Font, jr: JournalSim, s: VillageSim) -> v
 		var pin: Array = room["pin"]
 		var done: bool = s.bag.has(room["item"]) or (id == "cellar" and s.won)
 		_pin(ci, f, CAVE_MAP.position + Vector2(float(pin[0]), float(pin[1])) * k, Lang.t("room_%s" % id), id == s.room, done, "go-" + id, s.room_locked(id) != "")
-	_pin(ci, f, CAVE_MAP.position + PASTURE_PIN * k, Lang.t("h_pasture"), false, false, "go-pasture", not s.gate_open("pasture"))
+	_pin(ci, f, CAVE_MAP.position + PASTURE_PIN * k, Lang.t("h_pasture"), false, false, "go-pasture", not s.pasture_open())
 	# Nút Phóng to có kính lúp, đặt trên bản đồ để người chơi biết chạm vào đây.
 	var zb := Rect2(CAVE_MAP.end.x - 210, CAVE_MAP.end.y + 20, 210, 48)
 	Kit.button(ci, zb, true)

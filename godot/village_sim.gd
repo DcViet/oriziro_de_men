@@ -165,7 +165,7 @@ func tell(key: String, args: Array = []) -> void:
 
 ## Khóa đường: mỗi đối thủ là một nhiệm vụ mở một lối. Thắng Dế đồng mở cửa Bãi Cỏ Sương, thắng Dế chũi mở đường tới Quán trà
 ## (và Phòng ngủ, Phòng đọc), thắng Bọ ngựa mở đường tới võ đài Gốc Đa, thắng Xén tóc mở đường ra Chợ Lá.
-const GATES := {"pasture": 0, "field": 0, "banyan": 2, "road": 0}
+const GATES := {"pasture": 0, "tunnel": 1, "field": 0, "banyan": 2, "road": 0}
 ## Phòng nằm sau khóa nào.
 const ROOM_GATE := {"tunnel1": "pasture", "banyan": "banyan", "field": "field"}
 ## Các phòng chưa làm (chưa đặt tên, để bản cập nhật sau) nằm sau khóa "soon": lối vào ẩn ở Cánh đồng, nhảy ba lần thì hiện ra.
@@ -174,6 +174,16 @@ var later_open := false
 ## Lần nhảy gần nhất (ms) và số lần nhảy liên tiếp ở Cánh đồng.
 var _jump_at := -99999.0
 var _jumps := 0
+
+
+## Lên được Bãi Cỏ Sương: đã thắng Dế đồng (mở hang giả) và Dế chũi (đứng trong hang giả).
+func pasture_open() -> bool:
+	return gate_open("pasture") and gate_open("tunnel")
+
+
+## Khóa chặn lối lên Bãi Cỏ Sương: "pasture" (chưa vào được hang giả), "tunnel" (Dế chũi còn chặn), "" (đi được).
+func pasture_lock() -> String:
+	return "pasture" if not gate_open("pasture") else ("tunnel" if not gate_open("tunnel") else "")
 
 
 func gate_open(g: String) -> bool:
@@ -271,9 +281,9 @@ func _use_spot(spot: String) -> void:
 		_locked("soon")
 		return
 	elif spot == "pasture":
-		# Cuối hang giả: lên Bãi Cỏ Sương.
-		if not gate_open("pasture"):
-			_locked("pasture")
+		# Cuối hang giả: lên Bãi Cỏ Sương, sau khi thắng Dế chũi.
+		if pasture_lock() != "":
+			_locked(pasture_lock())
 			return
 		events.append("pasture")
 	elif spot == "upgrade":
@@ -358,8 +368,8 @@ func press(k: String) -> void:
 	if mode != "":
 		if k == "go-pasture":
 			# Bãi Cỏ Sương không phải phòng mà là màn riêng: chọn trên bản đồ thì vào luôn.
-			if not gate_open("pasture"):
-				_locked("pasture")
+			if pasture_lock() != "":
+				_locked(pasture_lock())
 				return
 			mode = ""
 			events.append("pasture")
@@ -496,8 +506,8 @@ func _journal_act(id: String) -> void:
 			enter(r.substr(3), float(ENTRY.get(r.substr(3), ENTRY_DEFAULT)))
 			events.append("room")
 		"go-pasture":
-			if not gate_open("pasture"):
-				_locked("pasture")
+			if pasture_lock() != "":
+				_locked(pasture_lock())
 				return
 			mode = ""
 			events.append("pasture")
