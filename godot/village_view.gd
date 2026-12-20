@@ -60,10 +60,24 @@ static func ico(ci: CanvasItem, name: String, c: Vector2, size: float, col: Colo
 ## Nút tròn điều khiển theo kiểu cũ (đĩa xanh than viền vàng, mũi tên hoặc hình kem, vòng lá phía dưới; art/village/ui).
 ## Giữ kiểu này cho mũi tên, bàn tay, đấm, đá, tạm dừng... theo ý người làm game; icon của bộ giao diện 01 dùng ở chỗ khác (tab, màn mở đầu).
 ## `id` là tên nút (left, right, down, up, punch, kick, hand, pause, close, check, map, bag); `cell` là ô đặt nút.
-static func kit_button(ci: CanvasItem, id: String, c: Vector2, cell: float, a: float = 1.0) -> void:
-	# Đĩa trong ảnh chiếm khoảng 73% bề rộng; vẽ ảnh lớn hơn ô một chút để đĩa nhìn thấy bằng DISC x ô như trước.
-	var d := cell * DISC / BUTTON_DISC
-	ci.draw_texture_rect(tex("ui/%s.png" % id), Rect2(c - Vector2(d, d) * 0.5, Vector2(d, d)), false, Color(1, 1, 1, a))
+## Tên nút trong game -> tên tệp buttons/btn_*.png của bộ UI màu nước (nút đã ghép sẵn, có bản _pressed).
+const BTN_FILE := {"left": "left", "right": "right", "up": "up", "down": "down", "hand": "interact", "pause": "pause", "close": "close",
+	"check": "confirm", "punch": "punch", "kick": "kick", "bag": "bag", "journal": "journal", "settings": "settings", "play": "play", "retry": "retry"}
+## Đĩa trong ảnh nút mới chiếm khoảng 92% bề rộng ảnh.
+const BTN_DISC := 0.92
+
+
+static func kit_button(ci: CanvasItem, id: String, c: Vector2, cell: float, a: float = 1.0, pressed: bool = false) -> void:
+	# Vẽ ảnh lớn hơn ô một chút để đĩa nhìn thấy bằng DISC x ô như trước.
+	var d := cell * DISC / BTN_DISC
+	var rr := Rect2(c - Vector2(d, d) * 0.5, Vector2(d, d))
+	if BTN_FILE.has(id):
+		var f: String = BTN_FILE[id]
+		ci.draw_texture_rect(kit("buttons/btn_%s%s" % [f, "_pressed" if pressed else ""]), rr, false, Color(1, 1, 1, a))
+	else:
+		# Không có nút ghép sẵn (bản đồ...): nút giấy kem với biểu tượng ở 63%.
+		ci.draw_texture_rect(kit("slots/key_paper"), rr, false, Color(1, 1, 1, a))
+		ico_kit(ci, "nav/" + id, c, d * 0.63, Color(1, 1, 1, a))
 
 
 static func _pill(ci: CanvasItem, r: Rect2) -> void:
@@ -188,16 +202,18 @@ static func _text(ci: CanvasItem, font: Font, s: String, c: Vector2, size: int, 
 ## Nút vuông nhỏ chỉ có biểu tượng (khung nút của họa sĩ), vùng chạm bằng cả nút.
 static func _chip(ci: CanvasItem, hits: Array, held: Dictionary, id: String, c: Vector2, w: float, icon: String, primary: bool) -> void:
 	var r := Rect2(c - Vector2(w, w) * 0.5, Vector2(w, w))
-	var d := w * (0.91 if held.get(id, false) else 1.0)
-	# Đĩa xanh than viền vàng như các nút điều khiển; nút chính (nhật ký) viền sáng hơn.
-	ci.draw_circle(c, d * 0.5, Color("1b2a44"))
-	ci.draw_arc(c, d * 0.5 - 2.5, 0.0, TAU, 40, Color("f0c24a") if primary else Color("c9a24a"), 4.0, true)
-	ico_kit(ci, icon, c, d * 0.66)
+	var d := w * (0.95 if held.get(id, false) else 1.0)
+	# Nút nhật ký là nút ghép sẵn; các nút khác (đồng xu...) là ô vàng với biểu tượng ở 63% (bộ UI màu nước).
+	if id == "book":
+		kit_button(ci, "journal", c, d * 1.0, 1.0, held.get(id, false))
+	else:
+		ci.draw_texture_rect(kit("slots/key_gold"), Rect2(c - Vector2(d, d) * 0.57, Vector2(d, d) * 1.14), false)
+		ico_kit(ci, icon, c, d * 0.63)
 	hits.append({"rect": r, "id": id})
 
 
 static func _button(ci: CanvasItem, hits: Array, held: Dictionary, id: String, c: Vector2, w: float) -> void:
-	kit_button(ci, id, c, w * (0.91 if held.get(id, false) else 1.0))
+	kit_button(ci, id, c, w * (0.95 if held.get(id, false) else 1.0), 1.0, held.get(id, false))
 	hits.append({"rect": Rect2(c - Vector2(w, w) * 0.5, Vector2(w, w)), "id": id})
 
 
@@ -234,9 +250,9 @@ static func draw(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hi
 		var h := 162.0 if item == "chest" else 116.0
 		var floor_y: float = r["floor"]
 		_pic(ci, "props/%s.png" % item, Vector2(float(r["x"]), floor_y - h * 0.43), h)
-		var my := floor_y - h - 22.0 + 5.0 * sin(s.now / 220.0)
-		_box(ci, Rect2(float(r["x"]) - 18.0, my - 18.0, 36.0, 36.0), 18, Color("993d22"))
-		_text(ci, font, "!", Vector2(float(r["x"]), my), 25)
+		# Khung lấp lánh quanh món nhặt được (extra/pickup), nhấp nháy nhẹ.
+		var glow := 0.65 + 0.35 * sin(s.now / 220.0)
+		ico_kit(ci, "extra/pickup", Vector2(float(r["x"]), floor_y - h * 0.5), h * 1.3, Color(1, 1, 1, glow))
 	_hero(ci, s)
 	_home_effects(ci, font, s)
 	if s.mode != "":
@@ -378,9 +394,7 @@ const DOOR_TAGS := {"exit": "h_out", "cave": "h_cave", "hole": "h_hole", "out": 
 
 
 static func _tag(ci: CanvasItem, font: Font, label: String, c: Vector2) -> void:
-	var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 34.0
-	_box(ci, Rect2(c.x - w * 0.5, c.y - 19.0, w, 38.0), 19, Color("993d22"))
-	_text(ci, font, label, c, 18)
+	Kit.sign(ci, font, "wood", label, c, 50.0, false, 19)
 
 
 ## Đối thủ đứng chờ ngoài hang: quay mặt về phía Dế Mèn, có biển tên; đã thắng thì kèm huy chương.
@@ -408,6 +422,7 @@ static func _home_effects(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 		var c := Vector2(s.x + 70.0, float(s.cur()["floor"]) - (250.0 + 60.0 * k) * HERO_W / BASE_W)
 		var al := 1.0 - k * k
 		ico(ci, "grass" if h.pop["kind"] == "grass" else "drop", c, 38.0, Color(1, 1, 1, al))
+		ci.draw_texture_rect(kit("extra/bubble"), Rect2(c.x + 6.0, c.y - 25.0, 100.0, 50.0), false, Color(1, 1, 1, al))
 		ci.draw_string_outline(font, c + Vector2(26, 11), "+%d" % int(h.pop["n"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 30, 6, Color(0.13, 0.06, 0.02, 0.9 * al))
 		ci.draw_string(font, c + Vector2(26, 11), "+%d" % int(h.pop["n"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color(1, 0.96, 0.8, al))
 
@@ -424,16 +439,11 @@ static func _edges(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, 
 			continue
 		var name := Lang.t("room_%s" % to)
 		var shut := s.room_locked(to) != ""
-		var label := ("◀  " + name) if side == "left" else (name + "  ▶")
-		if shut:
-			label += "   "
-		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 34.0
 		var nudge := (-1.0 if side == "left" else 1.0) * 5.0 * pulse
-		var r := Rect2((6.0 + nudge) if side == "left" else (W - 6.0 - w + nudge), fl - 112.0, w, 46.0)
-		_box(ci, r, 23, Color("993d22"))
-		_text(ci, font, label, r.get_center(), 20)
-		if shut:
-			ico_kit(ci, "nav/lock", Vector2(r.end.x - 26.0, r.get_center().y), 30.0)
+		# Biển gỗ mũi tên (signs/left, right); bị khóa thì biển có ổ khóa.
+		var probe := Kit.sign(ci, font, side, name, Vector2(-9999, -9999), 56.0, shut, 20)
+		var cx := (6.0 + nudge + probe.size.x * 0.5) if side == "left" else (W - 6.0 + nudge - probe.size.x * 0.5)
+		var r := Kit.sign(ci, font, side, name, Vector2(cx, fl - 90.0), 56.0, shut, 20)
 		var hr := r.grow_individual(4, 8, 4, 8)
 		hits.append({"rect": hr, "id": "edge-" + side})
 

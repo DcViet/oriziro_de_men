@@ -46,7 +46,7 @@ Ghi chú: mỗi dòng ghi đường dẫn trong `godot/art/` để đặt đúng
 | B2 | Đồ trang trí hang Noel: cây thông, hộp quà, đèn lồng | nhuộm từ clover, chest, lamp | 3 vật thể đứng trên sàn hang, cao khoảng 180–260 px, cùng nét `village/props` |
 | B3 | 8 phòng ta thêm: Hang của tôi, Quán trà, Phòng ngủ, Phòng đọc, Hang trống ×3 (tunnel1-3), Kho thức ăn | một nền trống `village/bg/plain.webp` dựng từ phòng nhạc | mỗi phòng một nền 1280 × 720 (dài hơn nếu cuộn), cửa trái/phải cùng chiều với bản đồ hang |
 | B4 | Thân mối ở đoạn kết | `ending/termite.png` ảnh tạm (kiến) | chú mối bị thương, 2 tư thế: trồi lên, nói |
-| B5 | Giấy, gáy lò xo, băng dính, tab của nhật ký ở màn tiêu đề và khung phụ | vẽ bằng code (`diary_view`, `title_view`) | bộ giấy/tab theo kit V8 (nếu chưa có) |
+| B5 | Giấy, gáy lò xo của nhật ký ở màn tiêu đề và khung phụ | một phần còn vẽ bằng code (`diary_view`, `title_view`) | đã có sổ mới `journal/*`, sẽ đổi hết sang |
 | B6 | Kiến thủ thành | một ảnh, chỉ nhún; gục thì biến mất | đi 4 khung, gục 3 khung cho kiến đỏ, kiến giáp, Kiến Vương |
 | B7 | Đối thủ đứng chờ ngoài hang | dùng khung thủ thế của bảng đấu | đứng chờ lặp 4–6 khung cho Dế đồng, Dế chũi, Bọ ngựa, Xén tóc |
 | B8 | Cảnh hội thoại chen giữa màn (mới) | mượn `chase/field.webp`, `chase/hill.webp`, tối đi | xem C3 |
@@ -56,14 +56,11 @@ Ghi chú: mỗi dòng ghi đường dẫn trong `godot/art/` để đặt đúng
 ## C. Còn thiếu (vẽ mới)
 
 ### C1. Biểu tượng
-1. **Ô trang bị rỗng** (bóng mờ) cho 8 chỗ: đầu, cổ, thân, eo, mắt, lưng, chân, giường. 128 × 128.
-2. **Kho thức ăn 6 cấp** (cấp 0–5): kho nhỏ dần đầy hơn, 1 ảnh/cấp, dùng ở hang và nút nâng cấp. 256 × 256.
-3. **XP / cấp độ**: huy hiệu cấp, mũi tên nâng cấp, dấu cộng "+N" nhận thưởng. 96 × 96.
-4. **Biểu tượng nhiệm vụ**: 4 chuỗi nhiệm vụ (cỏ, sương, hành trình, đấu) mỗi chuỗi 1 icon; dấu "đã nhận", "có thể nhận". 96 × 96.
-5. **Huy hiệu (tab Huy hiệu)**: mỗi huy hiệu một icon nhỏ: thắng Dế đồng, Dế chũi, Bọ ngựa, Xén tóc, Người mở lối, Giữ Gốc Đa. Có bản xám (chưa đạt). 128 × 128.
-6. **Khóa theo màn đấu** kèm mũi tên cạnh phòng (hiện dùng `nav/lock` + mũi tên code): một mũi tên cạnh trái/phải đủ cỡ cảm ứng, có trạng thái khóa.
-7. **Cửa hàng**: nền sản phẩm, nhãn "Combo / Tiết kiệm", nút Mua, dấu "Đã sở hữu".
-8. **Thông báo nhặt đồ**: viền lấp lánh khi nhặt, bong bóng "+1".
+ĐÃ CÓ trong bộ UI màu nước (MenGio_UI): ô trang bị rỗng (8 chỗ), huy hiệu 6 cặp thường/khóa, biểu tượng 4 chuỗi nhiệm vụ, dấu nhận/đã nhận, biển gỗ + mũi tên khóa, nhãn cửa hàng (combo, tiết kiệm, mua, đã sở hữu), hiệu ứng nhặt đồ, nút tròn ghép sẵn, sổ nhật ký vòng gáy.
+CÒN THIẾU:
+1. **Kho thức ăn 6 cấp** (cấp 0–5): 1 ảnh/cấp, dùng ở hang và nút nâng cấp. 256 × 256.
+2. **Huy hiệu cấp độ / XP** theo cấp (đã có `extra/level` chung một mẫu): cần khung cấp 1–5 nếu muốn khác nhau.
+3. **Chân dung** xem C2.
 
 ### C2. Nhân vật cho hội thoại
 Khung lời thoại (`panels/dialogue`) hiện chỉ có chữ. Cần **chân dung nửa người** 400 × 500 trong suốt, hướng nhìn vào giữa, 2 biểu cảm (thường, vui/lo):

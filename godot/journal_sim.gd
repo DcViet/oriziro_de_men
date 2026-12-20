@@ -42,6 +42,18 @@ const QUESTS := [
 ]
 ## Bốn chuỗi nhiệm vụ, mỗi chuỗi hiện một bậc (bậc đầu chưa nhận); nhận xong bậc này thì bậc kế hiện ra. Làm nhiệm vụ cho tài nguyên và XP:
 ## tài nguyên dùng nâng cấp kho thức ăn (PANTRY_COST), XP làm tăng cấp và sức chứa kho.
+## Biểu tượng nhiệm vụ của bộ UI màu nước (quests/): theo chuỗi nhiệm vụ.
+static func quest_icon(q: Dictionary) -> String:
+	var id := String(q["id"])
+	if id.begins_with("grass"):
+		return "quests/grass"
+	if id.begins_with("dew"):
+		return "quests/dew"
+	if id.begins_with("duel"):
+		return "quests/duel"
+	return "quests/journey"
+
+
 const CHAINS := [
 	["grass", "grass2", "grass3", "grass4", "grass5"],
 	["dew", "dew2", "dew3", "dew4", "dew5"],

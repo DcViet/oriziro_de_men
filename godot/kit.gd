@@ -5,24 +5,61 @@ class_name Kit
 
 ## Lề cắt 9 phần theo điểm ảnh nguồn (trái, trên, phải, dưới) và kích thước ảnh, lấy từ manifest.json của kit V3.
 const SLICE := {
-	"panels/inventory": [106, 96, 106, 96, 661, 285],
-	"panels/journal_page": [112, 106, 112, 106, 660, 285],
-	"panels/reward": [270, 136, 270, 56, 671, 274],
-	"panels/defeat": [250, 140, 250, 56, 672, 269],
-	"plates/title": [52, 40, 90, 40, 520, 160],
-	"plates/paper": [52, 40, 90, 40, 520, 160],
-	"plates/selected": [70, 50, 70, 50, 500, 160],
-	"plates/secondary": [70, 50, 70, 50, 500, 160],
+	"panels/inventory": [50, 42, 50, 42, 661, 285],
+	"panels/hud": [50, 42, 50, 42, 666, 249],
+	"panels/dialogue": [50, 42, 50, 42, 668, 270],
+	"panels/journal_page": [50, 42, 50, 42, 660, 285],
+	"panels/reward": [50, 42, 50, 42, 671, 274],
+	"panels/defeat": [50, 42, 50, 42, 672, 269],
+	"plates/title": [82, 60, 82, 60, 523, 164],
+	"plates/paper": [60, 50, 60, 50, 523, 163],
+	"plates/primary": [70, 60, 70, 60, 578, 243],
+	"plates/selected": [70, 50, 70, 50, 496, 167],
+	"plates/secondary": [70, 50, 70, 50, 494, 167],
+	"plates/resource": [60, 40, 60, 40, 559, 99],
 }
 ## Tỉ lệ vẽ lề của khung lớn so với ảnh nguồn (ảnh nguồn rộng 660 điểm, cao hơn thiết kế 1280 x 720 nhiều).
-const PANEL_K := 0.5
+const PANEL_K := 0.7
 
 const WARM := Color(1.0, 0.5, 0.38)
+
+## Biển gỗ (signs/): lề cắt 9 phần [trái, trên, phải, dưới] và lề chữ [trái, phải] theo ảnh nguồn 512 x 160 (manifest.json của bộ UI màu nước).
+## Ổ khóa nằm ở đuôi biển nên bản _locked chừa lề phải rộng hơn.
+const SIGNS := {
+	"wood": [[70, 40, 70, 40], [52, 52]],
+	"wood_locked": [[70, 40, 140, 40], [52, 140]],
+	"left": [[116, 40, 60, 40], [116, 52]],
+	"left_locked": [[116, 40, 144, 40], [116, 144]],
+	"right": [[60, 40, 116, 40], [52, 116]],
+	"right_locked": [[60, 40, 208, 40], [52, 208]],
+}
+const SIGN_INK := Color("502b16")
+
+
+## Biển gỗ rộng vừa chữ, cao `h` (ảnh nguồn cao 160), tâm `c`. `kind` là wood, left (mũi tên trái) hoặc right; `locked` thêm ổ khóa.
+## Trả về ô đã vẽ để đặt vùng chạm.
+static func sign(ci: CanvasItem, font: Font, kind: String, label: String, c: Vector2, h: float, locked: bool = false, size: int = 20) -> Rect2:
+	var key := kind + ("_locked" if locked else "")
+	var sp: Array = SIGNS[key]
+	var k := h / 160.0
+	var m: Array = sp[1]
+	var tw := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var w := tw + (float(m[0]) + float(m[1])) * k + 12.0
+	var r := Rect2(c - Vector2(w, h) * 0.5, Vector2(w, h))
+	var sl: Array = sp[0]
+	_nine(ci, "signs/" + key, [sl[0], sl[1], sl[2], sl[3], 512, 160], r, k)
+	var tc := Vector2(r.position.x + (float(m[0]) + (w / k - float(m[0]) - float(m[1])) * 0.5) * k, c.y - 2.0)
+	var base := tc.y + (font.get_ascent(size) - font.get_descent(size)) * 0.5
+	ci.draw_string(font, Vector2(tc.x - tw * 0.5, base), label, HORIZONTAL_ALIGNMENT_LEFT, -1, size, SIGN_INK)
+	return r
 
 
 ## Vẽ `name` kéo giãn 9 phần vào `r`; `k` là tỉ lệ vẽ lề (nhỏ lại nếu ô đặt quá bé). `mod` là màu nhân.
 static func nine(ci: CanvasItem, name: String, r: Rect2, k: float, mod: Color = Color.WHITE) -> void:
-	var sl: Array = SLICE[name]
+	_nine(ci, name, SLICE[name], r, k, mod)
+
+
+static func _nine(ci: CanvasItem, name: String, sl: Array, r: Rect2, k: float, mod: Color = Color.WHITE) -> void:
 	var t := VillageView.kit(name)
 	var l := float(sl[0]) * k
 	var u := float(sl[1]) * k
@@ -44,18 +81,19 @@ static func nine(ci: CanvasItem, name: String, r: Rect2, k: float, mod: Color = 
 			ci.draw_texture_rect_region(t, Rect2(xs[i], ys[j], xs[i + 1] - xs[i], ys[j + 1] - ys[j]), Rect2(sx[i], sy[j], sx[i + 1] - sx[i], sy[j + 1] - sy[j]), mod)
 
 
-## Bảng lớn (hộp thoại, màn kết quả): mood là inventory (xanh), journal_page (giấy), reward (vàng, thắng) hoặc defeat (đỏ, thua).
+## Bảng lớn (hộp thoại, màn kết quả): mood là inventory (xanh rêu, chữ sáng), journal_page (giấy), reward (giấy, thắng) hoặc defeat (đỏ, thua).
+## Bộ UI màu nước: "inventory" dùng tấm xanh rêu panels/hud để chữ kem cũ vẫn đọc được.
 static func panel(ci: CanvasItem, r: Rect2, mood: String = "inventory", a: float = 1.0) -> void:
-	nine(ci, "panels/" + mood, r, PANEL_K, Color(1, 1, 1, a))
+	nine(ci, "panels/hud" if mood == "inventory" else "panels/" + mood, r, PANEL_K, Color(1, 1, 1, a))
 
 
-## Bảng tên, nhãn, dòng chú thích: nền xanh bảng đen viền vàng. Lề tỉ lệ theo chiều cao ô.
+## Bảng tên, nhãn, dòng chú thích: nền xanh rêu (cảnh báo là mảng đỏ). Lề tỉ lệ theo chiều cao ô.
 static func plate(ci: CanvasItem, r: Rect2, a: float = 1.0, warm: bool = false) -> void:
 	var k := clampf(r.size.y / 160.0, 0.18, 0.5)
 	if warm:
-		nine(ci, "plates/selected", r, k, Color(WARM, a))
+		nine(ci, "plates/primary", r, k, Color(1, 1, 1, a))
 	else:
-		nine(ci, "plates/title", r, k, Color(1, 1, 1, a))
+		nine(ci, "panels/hud", r, k * 0.9, Color(1, 1, 1, a))
 
 
 ## Nút chữ: xanh rêu thường, vàng khi là nút chính (`hot`). `down` là đang giữ (nhỏ lại một chút).
