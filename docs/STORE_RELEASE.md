@@ -7,7 +7,7 @@ Tài liệu này là danh sách việc từ lúc có bản build tới lúc bấ
 | Hạng mục | Tình trạng |
 |---|---|
 | Mã gói, tên, phiên bản (`com.orizirostudio.mengio`, 0.1.0) | Xong, trong `godot/export_presets.cfg` |
-| Gói AAB cho Google Play | Dựng được trên CI (preset "Android AAB", target SDK 36, minSdk 24, không xin quyền nào) |
+| Gói AAB cho Google Play | **Đã dựng và ký thật** trên máy này: `godot/build/android/MenGio.aab` (khoảng 116 MB, mã phiên bản 1, target SDK 36, minSdk 24, không xin quyền nào). Dựng lại: `.\tools\release_android.ps1 -Aab` |
 | Dự án Xcode / IPA | CI ra dự án chưa ký; ký thật cần chứng chỉ và hồ sơ từ tài khoản Apple (mục 3); khóa riêng và CSR đã tạo sẵn |
 | Chính sách quyền riêng tư (hai ngôn ngữ) | Đã viết: `docs/privacy/cuocphieuluucuamengio.html`. **Chưa đăng lên web** |
 | Mô tả, từ khóa, ghi chú duyệt, khai báo | Xong: `docs/store/` |
