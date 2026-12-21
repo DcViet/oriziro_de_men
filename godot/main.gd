@@ -72,6 +72,8 @@ var _shits: Array = []
 ## Sau cảnh hội thoại thì làm gì (Callable), gọi giữa lúc màn tối.
 var _story_next := Callable()
 var _lead_scene := ""
+## Trận thủ thành đang tạm nghỉ vì Mèn về hang giữa trận.
+var _siege_held := false
 var _ehits: Array = []
 ## Cần điều khiển ở võ đài và ở Lối về Chợ Lá (-1..1).
 var _djoy := Vector2.ZERO
@@ -701,10 +703,35 @@ func _open_siege() -> void:
 	sfx.play("click")
 	_touches.clear()
 	var road_seed := int(save.road_open)
+	_siege_held = false
 	siege.open([road_seed, road_seed, int(chase.arrived() or save.chase_done)])
 	village.jr.visit("siege")
 	_ghits.clear()
 	screen = Scr.SIEGE
+
+
+## Về hang giữa trận thủ thành: trận giữ nguyên (đang tạm dừng), Mèn ra Đồi cỏ rồi theo lối "Ra Gốc Đa" để quay lại.
+func _siege_to_home() -> void:
+	_siege_held = true
+	_transition(func() -> void:
+		sfx.play("click")
+		_touches.clear()
+		village.mode = ""
+		village.siege_wait = true
+		village.enter("home", 350.0)
+		village.tell("v_siege_hold")
+		screen = Scr.VILLAGE)
+
+
+## Từ Đồi cỏ ra Gốc Đa tiếp tục trận đang nghỉ (bảng Tạm dừng, bấm Tiếp tục).
+func _return_to_siege() -> void:
+	_siege_held = false
+	village.siege_wait = false
+	_transition(func() -> void:
+		sfx.play("click")
+		_touches.clear()
+		_ghits.clear()
+		screen = Scr.SIEGE)
 
 
 func _siege_events() -> void:
@@ -730,6 +757,8 @@ func _siege_events() -> void:
 				_tell("siege_won", _open_ending)
 			"leave":
 				_back_to_banyan()
+			"home":
+				_siege_to_home()
 	siege.events.clear()
 
 
@@ -1003,6 +1032,7 @@ func _update_village(delta: float) -> void:
 	village.badges.assign(Badges.earned(save))
 	village.beaten.assign(save.duel_won)
 	village.siege_done = save.siege_won
+	village.siege_wait = _siege_held
 	village.step(minf(delta, 0.06), _vheld)
 	_village_events()
 
@@ -1045,6 +1075,8 @@ func _village_events() -> void:
 				sfx.play("hit")
 			"pasture":
 				_transition(_open_pasture)
+			"siege":
+				_return_to_siege()
 			"duel":
 				_start_duel()
 			"talk":

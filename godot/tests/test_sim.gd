@@ -21,6 +21,7 @@ func _init() -> void:
 	_test_secret()
 	_test_gift()
 	_test_story()
+	_test_siege_hold()
 	_test_chat()
 	_test_market_pad()
 	_test_gates()
@@ -2042,6 +2043,34 @@ func _vs() -> VillageSim:
 	v.beaten.assign([true, true, true, true])
 	v.jr.visit("secret")
 	return v
+
+
+## Về hang giữa trận thủ thành: chỉ ở bảng Tạm dừng; Đồi cỏ lúc đó không có Dế đồng mà có lối ra Gốc Đa.
+func _test_siege_hold() -> void:
+	print("về hang giữa trận thủ thành")
+	var sg := SiegeSim.new()
+	sg.open()
+	sg.press("home")
+	_check(not sg.events.has("home"), "đang chơi chưa có nút về hang")
+	sg.press("pause")
+	sg.press("home")
+	_check(sg.events.has("home") and sg.phase == "pause", "bảng Tạm dừng có nút về hang, trận giữ nguyên")
+	var v := _vs()
+	v.siege_wait = true
+	v.enter("meadow", 640.0)
+	_check(v.msg == "v_siege_away", "về Đồi cỏ giữa trận thì game nhắc mọi người đã ra Gốc Đa")
+	var ids: Array[String] = []
+	for sp in v.spots():
+		ids.append(String(sp["id"]))
+	_check(ids.has("to_siege") and not ids.has("duel0"), "Đồi cỏ không còn Dế đồng, thay bằng lối ra Gốc Đa")
+	v.press("hand")
+	_check(v.events.has("siege") and not v.events.has("talk"), "bấm lối ra Gốc Đa thì quay lại trận")
+	v.siege_wait = false
+	v.enter("meadow", 640.0)
+	ids.clear()
+	for sp in v.spots():
+		ids.append(String(sp["id"]))
+	_check(ids.has("duel0") and not ids.has("to_siege"), "hết nghỉ thì Dế đồng trở lại Đồi cỏ")
 
 
 func _test_story() -> void:

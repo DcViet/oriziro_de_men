@@ -455,7 +455,7 @@ static func _spots(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 const BOB := 9.0
 const BOB_T := 170.0
 const DOOR_TAGS := {"exit": "h_out", "cave": "h_cave", "hole": "h_hole", "out": "h_back", "surface": "h_surface", "den": "h_den",
-	"pasture": "h_pasture", "road": "h_road", "tea": "h_den", "leave_tea": "h_back", "secret": "h_secret", "leave_secret": "h_back_field"}
+	"pasture": "h_pasture", "road": "h_road", "tea": "h_den", "leave_tea": "h_back", "secret": "h_secret", "leave_secret": "h_back_field", "to_siege": "h_to_siege"}
 
 
 static func _tag(ci: CanvasItem, font: Font, label: String, c: Vector2) -> void:

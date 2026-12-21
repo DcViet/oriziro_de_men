@@ -230,5 +230,6 @@ static func _overlay_body(ci: CanvasItem, font: Font, s: SiegeSim, hits: Array, 
 	if help:
 		DuelView._btn(ci, font, hits, "resume", Lang.t("duel_resume"), 640, 541, 260, true)
 		return
-	DuelView._btn(ci, font, hits, "again", Lang.t("td_again"), 500, 541, 240)
-	DuelView._btn(ci, font, hits, "resume", Lang.t("duel_resume"), 780, 541, 240, true)
+	DuelView._btn(ci, font, hits, "again", Lang.t("td_again"), 380, 541, 220)
+	DuelView._btn(ci, font, hits, "home", Lang.t("td_home"), 640, 541, 220)
+	DuelView._btn(ci, font, hits, "resume", Lang.t("duel_resume"), 900, 541, 220, true)

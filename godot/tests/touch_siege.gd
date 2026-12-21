@@ -240,6 +240,27 @@ func _process(delta: float) -> bool:
 			for h in main._ghits:
 				has_leave = has_leave or String(h["id"]) == "leave"
 			_ok(not has_leave, "giữa trận không có nút về Gốc Đa")
+			# Về hang giữa trận rồi theo lối "Ra Gốc Đa" từ Đồi cỏ quay lại, trận vẫn đang tạm dừng.
+			if _sub == 0:
+				_tap("home", main._ghits)
+				_sub = 1
+				t = 0.0
+				return false
+			if _sub == 1:
+				if main.screen != main.Scr.VILLAGE or main._fade_phase != 0:
+					return false
+				_ok(main.village.siege_wait and main.village.room == "home", "về hang giữa trận")
+				main.village.enter("meadow", 640.0)
+				_ok(main.village.msg == "v_siege_away", "Đồi cỏ nhắc mọi người đã ra Gốc Đa")
+				main.village.press("hand")
+				main._village_events()
+				_sub = 2
+				t = 0.0
+				return false
+			if main.screen != main.Scr.SIEGE or main._fade_phase != 0:
+				return false
+			_ok(s.phase == "pause" and not main._siege_held, "ra Gốc Đa thì quay lại đúng trận đang tạm dừng")
+			_sub = 0
 			_tap("resume", main._ghits)
 		21:
 			if t < 0.3:

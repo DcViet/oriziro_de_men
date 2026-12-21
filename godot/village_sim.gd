@@ -115,6 +115,8 @@ var badges: Array[bool] = []
 var road_open := false
 ## Đã giữ được Gốc Đa: cả đội tụ về đấu trường Gốc Đa (main gán mỗi khung hình từ file lưu).
 var siege_done := false
+## Trận thủ thành đang tạm nghỉ (Mèn về hang giữa trận): mọi người đã ra Gốc Đa, Dế đồng không còn ở Đồi cỏ; có lối ra Gốc Đa để quay lại trận (main gán).
+var siege_wait := false
 ## Đối thủ đã thắng (để gắn huy chương) và đối thủ vừa bị thách đấu.
 var beaten: Array[bool] = [false, false, false, false]
 var rival := 0
@@ -232,6 +234,8 @@ func _locked(g: String) -> void:
 
 func enter(id: String, px: float = 350.0) -> void:
 	room = id
+	if siege_wait and id == "meadow":
+		tell("v_siege_away")
 	x = px
 	mode = ""
 	age = 0.0
@@ -246,6 +250,12 @@ func enter(id: String, px: float = 350.0) -> void:
 func spots() -> Array:
 	if room == "field" and secret_found():
 		return [{"id": "secret", "x": 640}]
+	if room == "meadow" and siege_wait:
+		# Dế đồng đã ra Gốc Đa cùng mọi người: chỗ cậu đứng thành biển chỉ lối ra Gốc Đa.
+		var out: Array = []
+		for sp in cur().get("spots", []):
+			out.append({"id": "to_siege", "x": sp["x"]} if String(sp["id"]) == "duel0" else sp)
+		return out
 	return cur().get("spots", [])
 
 
@@ -282,6 +292,8 @@ func _use_spot(spot: String) -> void:
 			return
 		enter(String(door[0]), float(door[1]))
 		events.append("room")
+	elif spot == "to_siege":
+		events.append("siege")
 	elif spot == "duel0":
 		# Dế đồng ở Đồi cỏ: nói chuyện trước (thách thức khi chưa thắng, thân thiện và dẫn đường sau khi thắng).
 		rival = 0

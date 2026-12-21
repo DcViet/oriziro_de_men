@@ -177,10 +177,15 @@ func _tell(key: String, arg: int = 0) -> void:
 
 
 ## Nút: card0..card5, spot0..spot11, none (chạm chỗ trống), up, alt (đổi chỗ hoặc bán), storm,
-## wave, speed, help, pause, resume, again, leave, ending (chỉ khi đã thắng).
+## wave, speed, help, pause, resume, again, home (về hang, chỉ khi tạm dừng), leave, ending (chỉ khi đã thắng).
 func press(id: String) -> void:
 	if id == "leave":
 		events.append("leave")
+		return
+	if id == "home":
+		# Về hang giữa trận: chỉ ở bảng Tạm dừng; trận giữ nguyên, quay lại sau từ Đồi cỏ.
+		if phase == "pause":
+			events.append("home")
 		return
 	if not playing():
 		if id == "resume" and (phase == "help" or phase == "pause"):
