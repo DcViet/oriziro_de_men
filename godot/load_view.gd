@@ -1,5 +1,5 @@
 class_name LoadView
-## Màn tải lúc mở game: tranh bìa và logo như ảnh khởi động, Dế Mèn chạy dọc thanh tải từ 0 đến 100%.
+## Màn tải lúc mở game: tranh nền cũ có sẵn logo (art/ui/loading.png, ảnh riêng, không còn lấy từ tranh bìa màn mở đầu), Dế Mèn chạy dọc thanh tải từ 0 đến 100%.
 ## Việc tải thật là nạp trước các ảnh dùng ngay ở màn mở đầu và làng (nạp dần qua các khung hình, mỗi khung một ngân sách thời gian).
 ## Hệ tọa độ 1280 x 720.
 
@@ -35,9 +35,8 @@ static func files() -> Array[String]:
 
 static func draw(ci: CanvasItem, p: float, t: float) -> void:
 	if _cover == null:
-		_cover = TitleView.tex_cover()
+		_cover = load("res://art/ui/loading.png") as Texture2D
 	ci.draw_texture_rect(_cover, Rect2(0, 0, W, H), false)
-	ci.draw_texture_rect(TitleView.tex("logo.png"), TitleView.LOGO_RECT, false)
 	# Đường chạy: tối dần phía dưới cho thanh nổi trên tranh.
 	ci.draw_rect(BAR.grow(5.0), Color(1.0, 0.94, 0.78, 0.88), true)
 	ci.draw_rect(BAR.grow(2.0), Color(0.08, 0.15, 0.05, 0.85), true)

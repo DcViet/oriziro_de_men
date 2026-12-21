@@ -33,7 +33,7 @@ godot --path godot
 
 **Đoạn kết và cảnh bí mật:** thắng trận cuối bấm **Ăn mừng**: chữ cuối game (có nút Bỏ qua), rồi cả làng mở hội, đất rung, một chú mối bị thương bò lên cầu cứu, lộ thành phố dưới lòng đất và tên phần II **Dế Mèn và Vùng Đất Mối** (Coming Soon). Đã giữ được Gốc Đa thì bảng hướng dẫn đuổi bắt có nút **Xem đoạn kết**. Vết nứt, chú mối (đang dùng ảnh tạm), bản đồ rách chờ họa sĩ vẽ. Phần II dự định làm 2,5D xuyên suốt: thành phố ngầm, mê cung hang động, các bộ tộc mối, trận đánh lớn hơn.
 
-Lúc game đang tải hiện tranh Thung lũng Lúa Vàng bản đầu (`godot/art/ui/loading.png`).
+Lúc game đang tải hiện tranh nền cũ có logo (ảnh riêng, tách khỏi tranh bìa mới của màn mở đầu) (`godot/art/ui/loading.png`).
 
 **Thủ thành Gốc Đa (trận cuối):** đặt đồng minh và cây vào 12 ô để chặn 5 đợt, 81 kiến đi từ ổ kiến tới cửa hang (10 điểm cửa; kiến đỏ trừ 1, kiến giáp 2, Kiến Vương 10). Dế Mèn chém lan, Dế Chũi làm choáng, Xén Tóc đánh mạnh (đổi chỗ miễn phí); Gai dẻ 35 hạt bắn nhanh, Hoa sương 40 hạt làm chậm, Nấm lửa 55 hạt nổ lan. Chạm quân để nâng tới cấp 3, bán cây thu 70%. Bão lá đánh cả đường, hồi 15 giây; nút ×1 / ×2 đổi tốc độ; phím 1 đến 6, Space, R, P. Thông Chợ Lá được tặng Gai dẻ và Hoa sương, qua đoạn đuổi bắt được Nấm lửa (mỗi loại trồng miễn phí một lần mỗi trận). Thắng là hết truyện, nhận huy chương Vệ binh Gốc Đa và 60 XP lần đầu. Bảng hướng dẫn đuổi bắt có nút **Thủ thành Gốc Đa** để vào thẳng. Theo kit Thu_Thanh_Goc_Da_Kit, ảnh mẫu ở [docs/reference/siege](docs/reference/siege/).
 
