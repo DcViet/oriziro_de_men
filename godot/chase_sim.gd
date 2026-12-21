@@ -55,8 +55,9 @@ const ALERT_TIME := 1.8
 const SWOOP_TIME := 1.3
 const FREE_SPEED := 230.0
 const FREE_MIN := 130.0
-const FREE_MAX := 980.0
-const FREE_START := 330.0
+## Đi tới HERO_X thì Dế Mèn đứng đó còn nền trượt tiếp (không bị chặn), nên lúc Lão Chả tới không phải lùi về chỗ chạy.
+const FREE_MAX := HERO_X
+const FREE_START := 250.0
 ## Về đích (chạy xong hay leo hết hang) thì màn tối dần SUNRISE_TIME giây rồi sang cánh đồng.
 const SUNRISE_TIME := 1.2
 ## Cánh đồng: chỗ Dế Mèn bắt đầu, chỗ tới cửa Gốc Đa (hệ thế giới) và tốc độ đi.
@@ -78,6 +79,8 @@ var t := 0.0
 var x := HERO_X
 ## Quãng đường chân đã bước (luôn tăng, cả khi đi lùi): nhịp chân tính theo đây, không theo x, nên đi trái chân không chạy ngược.
 var odo := 0.0
+## Quãng nền đã trượt lúc dạo tự do (đoạn chạy nối tiếp từ đây nên nền không nhảy).
+var base := 0.0
 var y := 0.0
 var v := 0.0
 var d := 0.0
@@ -128,6 +131,7 @@ func _reset() -> void:
 	paused = false
 	time = 0.0
 	x = FREE_START
+	base = 0.0
 	y = 0.0
 	v = 0.0
 	d = 0.0
@@ -296,7 +300,7 @@ func _tick(dt: float, held: Dictionary) -> void:
 				_change("swoop")
 				events.append("bird_home")
 		"swoop":
-			# Dế Mèn lùi về chỗ chạy trong lúc Lão Chả bay tới.
+			# Dế Mèn bước tới chỗ chạy (nếu đang đứng phía sau) trong lúc Lão Chả bay tới.
 			var x0 := x
 			x = move_toward(x, HERO_X, 420.0 * dt)
 			moving = absf(x - x0) > 0.01
@@ -355,6 +359,11 @@ func _walk_free(dt: float, held: Dictionary) -> void:
 	var x0 := x
 	x = clampf(x + dir * dt * FREE_SPEED, FREE_MIN, FREE_MAX)
 	odo += absf(x - x0)
+	# Chạm FREE_MAX mà vẫn bước tới thì nền trượt thay cho Dế Mèn.
+	if dir > 0 and x >= FREE_MAX:
+		var step := dt * FREE_SPEED - (x - x0)
+		base += step
+		odo += step
 
 
 func _run(dt: float, held: Dictionary) -> void:

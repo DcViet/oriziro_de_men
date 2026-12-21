@@ -14,8 +14,6 @@ var _taps: Array[String] = []
 var _wave := 1
 var _storm := 0.0
 var _sub := 0
-## Lựa chọn khi cảnh thoại có lựa chọn.
-var _pick := "c0"
 
 
 func _initialize() -> void:
@@ -71,7 +69,7 @@ func _process(delta: float) -> bool:
 	# Cảnh hội thoại chen giữa các màn: chạm cho qua hết, rồi bước kiểm thử tiếp tục như cũ.
 	if main.screen == main.Scr.STORY or main._fade_phase != 0:
 		if main.screen == main.Scr.STORY and main._fade_phase == 0 and main.story.t > 0.4:
-			main.story.press("next" if main.story.choices().is_empty() else _pick)
+			main.story.press("next")
 			main._story_events()
 		t = 0.0
 		_waited = 0.0
@@ -113,14 +111,13 @@ func _process(delta: float) -> bool:
 				return false
 			_touch(2, _at("right", main._chits), true)
 		4:
-			# Tới Dế đồng, chạm cậu, nghe tin rồi chọn "Mặc kệ": vẫn đứng ở cánh đồng; chạm lần nữa chọn "Chiến" mới vào.
+			# Tới Dế đồng, bấm bàn tay, nghe tin rồi chọn "Mặc kệ" ngay trên đầu cậu: vẫn đứng ở cánh đồng; bấm lần nữa chọn "Chiến" mới vào.
 			match _sub:
 				0:
 					if not _until(c.arrived(), delta, 30.0, "đi tới Dế đồng (%d)" % int(c.x)):
 						return false
 					_touch(2, Vector2.ZERO, false)
-					_ok(main.screen == main.Scr.CHASE, "tới Dế đồng không tự mở cảnh thoại")
-					_pick = "c1"
+					_ok(main.screen == main.Scr.CHASE and not main.chat.is_open(), "tới Dế đồng không tự mở lời")
 					_sub = 1
 					return false
 				1:
@@ -130,13 +127,25 @@ func _process(delta: float) -> bool:
 					_sub = 2
 					return false
 				2:
-					if not _until(c.news and main.screen == main.Scr.CHASE, delta, 30.0, "nghe tin rồi chọn Mặc kệ"):
+					if not _until(main.chat.is_open() and main.chat.t > 0.4, delta, 10.0, "Dế đồng nói trên đầu"):
+						return false
+					_ok(main.screen == main.Scr.CHASE and main._chathits.size() == 2, "lời hiện ngay trên bản đồ, không đổi màn, hai nút chọn (%d)" % main._chathits.size())
+					_tap("c1", main._chathits)
+					_sub = 3
+					return false
+				3:
+					if not _until(c.news and not main.chat.is_open(), delta, 10.0, "chọn Mặc kệ"):
 						return false
 					if t < 0.6:
 						return false
-					_ok(c.arrived() and c.field_done == 0.0, "chọn Mặc kệ thì vẫn đứng ở cánh đồng, không vào trận")
-					_pick = "c0"
+					_ok(c.arrived() and c.field_done == 0.0 and main.screen == main.Scr.CHASE, "chọn Mặc kệ thì vẫn đứng ở cánh đồng, không vào trận")
 					_tap("talk", main._chits)
+					_sub = 4
+					return false
+				4:
+					if not _until(main.chat.is_open() and main.chat.t > 0.4, delta, 10.0, "Dế đồng hỏi lại"):
+						return false
+					_tap("c0", main._chathits)
 		5:
 			if not _until(main.screen == main.Scr.SIEGE, delta, 10.0, "bấm lối Gốc Đa thì vào trận"):
 				return false

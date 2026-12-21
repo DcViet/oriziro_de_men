@@ -76,6 +76,19 @@ static func _walk_controls(ci: CanvasItem, font: Font, r: RoadSim, held: Diction
 	hits.append({"id": "use", "circle": HAND, "r": 90.0})
 
 
+## Nút bàn tay và khung gợi ý như ở Đồi cỏ khi đứng cạnh người để trò chuyện: gần thì nút sáng viền vàng và hiện khung (chạm khung cũng như bấm nút), xa thì nút mờ.
+static func talk_prompt(ci: CanvasItem, font: Font, hits: Array, held: Dictionary, near: bool, hint: String) -> void:
+	var down: bool = held.get("talk", false)
+	VillageView.kit_button(ci, "hand", HAND, 190.0 * (0.95 if down else 1.0), 1.0 if near else 0.45, down)
+	hits.append({"id": "talk", "rect": Rect2(HAND - Vector2(95.0, 95.0), Vector2(190.0, 190.0))})
+	if not near:
+		return
+	DuelView._ellipse(ci, HAND.x, HAND.y, 82, 82, Color.TRANSPARENT, Color("ffda46"), 4.0)
+	var box := Rect2(398, 520, 400, 190)
+	VillageView.speech(ci, font, box, hint)
+	hits.append({"id": "talk", "rect": Rect2(box.position.x, box.end.y - 160.0, box.size.x, 160.0)})
+
+
 ## Dòng thông báo ngắn (chưa đủ gần).
 static func _toast(ci: CanvasItem, font: Font, r: RoadSim) -> void:
 	if r.msg_until > r.t:
@@ -114,9 +127,7 @@ static func _market(ci: CanvasItem, font: Font, r: RoadSim, held: Dictionary, hi
 	else:
 		# Chạm vào chị Phấn để trò chuyện.
 		hits.append({"id": "talk", "rect": Rect2(1075, 360, 180, 165)})
-		if r.pos.x >= RoadSim.ASK_AT and r.msg_until <= r.t:
-			DuelView._rect(ci, 640, 600, 420, 42)
-			DuelView._text(ci, font, Lang.t("road_talk_hint"), 640, 600, 19)
+		RoadView.talk_prompt(ci, font, hits, held, r.pos.x >= RoadSim.ASK_AT, Lang.t("road_talk_hint"))
 	if not r.asked:
 		# Chị Phấn đang chờ nhờ việc: dấu chấm than nhấp nhô trên đầu chị.
 		var bob := 6.0 * sin(r.elapsed * 4.5)

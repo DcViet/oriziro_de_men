@@ -459,6 +459,11 @@ static func _tag(ci: CanvasItem, font: Font, label: String, c: Vector2) -> void:
 	Kit.sign(ci, PEN, "wood", label, c, 50.0, false, 26)
 
 
+## Đỉnh đầu đối thủ thứ i (trên biển tên) để bong bóng trò chuyện nằm ngay trên đầu.
+static func rival_head(s: VillageSim, i: int) -> Vector2:
+	return Vector2(s.spot_x("duel%d" % i), float(s.cur()["floor"]) - 215.0)
+
+
 ## Đối thủ đứng chờ ngoài hang: quay mặt về phía Dế Mèn, có biển tên; đã thắng thì kèm huy chương.
 static func _rival(ci: CanvasItem, font: Font, s: VillageSim, i: int, x: float, fl: float) -> void:
 	Art.ellipse(ci, Vector2(x, fl), 62.0, 9.0, Color(0.31, 0.14, 0.04, 0.33), 0.0, 24)
@@ -556,7 +561,7 @@ static func _hud(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hi
 			hint += "  (" + Lang.tf("cost_short", [c[0], c[1]]) + ")"
 	elif s.item_visible() and s.near_item():
 		hint = Lang.tf("v_take", [Lang.t("item_%s" % r["item"])])
-	if hint != "" and s.climb == 0:
+	if hint != "" and s.climb == 0 and not ChatView.active:
 		var box := Rect2(398, 520, 400, 190)
 		speech(ci, font, box, hint)
 		# Chạm vào khung lời cũng như bấm nút bàn tay (đỡ phải với tới nút ở góc).

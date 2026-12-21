@@ -61,6 +61,10 @@ var _ghits: Array = []
 ## Đoạn kết và cảnh bí mật sau trận cuối.
 var ending: EndingSim
 var story: StorySim
+## Lời NPC nói ngắn trên đầu ở bản đồ (Dế đồng): trạng thái, các nút chọn đang hiện, và việc làm sau khi chọn (Callable, đọc chat.choice).
+var chat: ChatSim
+var _chathits: Array = []
+var _chat_next := Callable()
 var _shits: Array = []
 ## Sau cảnh hội thoại thì làm gì (Callable), gọi giữa lúc màn tối.
 var _story_next := Callable()
@@ -93,6 +97,7 @@ func _ready() -> void:
 	siege = SiegeSim.new()
 	ending = EndingSim.new()
 	story = StorySim.new()
+	chat = ChatSim.new()
 	village.road_open = save.road_open
 	village.home.grass = save.grass
 	village.home.dew = save.dew
@@ -180,6 +185,8 @@ func _process(delta: float) -> void:
 		if _fade_phase == 1:
 			queue_redraw()
 			return
+	chat.step(minf(delta, 0.06))
+	ChatView.active = chat.is_open()
 	match screen:
 		Scr.LOAD:
 			_update_load(minf(delta, 0.1))
@@ -205,11 +212,14 @@ func _process(delta: float) -> void:
 		Scr.STORY:
 			story.step(minf(delta, 0.06))
 			_story_events()
+	_chat_events()
 	queue_redraw()
 
 
 ## Các nút đang giữ ở Làng Dế: bàn phím hoặc chạm.
 func _village_held() -> Dictionary:
+	if chat.is_open():
+		return {"left": false, "right": false, "down": false}
 	var h := {
 		"left": _has_role("left") or Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_A),
 		"right": _has_role("right") or Input.is_physical_key_pressed(KEY_RIGHT) or Input.is_physical_key_pressed(KEY_D),
@@ -364,8 +374,7 @@ func _start_duel() -> void:
 ## Xong cuộc trò chuyện với Dế đồng ở Đồi cỏ.
 func _after_meadow_talk() -> void:
 	_touches.clear()
-	screen = Scr.VILLAGE
-	match story.choice:
+	match chat.choice:
 		"duel":
 			_start_duel()
 		"pasture":
@@ -576,7 +585,7 @@ func _open_chase() -> void:
 
 
 func _update_chase(delta: float) -> void:
-	_cheld = {
+	_cheld = {} if chat.is_open() else {
 		"down": _has_role("duck") or Input.is_physical_key_pressed(KEY_DOWN) or Input.is_physical_key_pressed(KEY_S),
 		"left": _has_role("left") or Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_A),
 		"right": _has_role("right") or Input.is_physical_key_pressed(KEY_RIGHT) or Input.is_physical_key_pressed(KEY_D),
@@ -623,7 +632,7 @@ func _chase_events() -> void:
 			"talk":
 				# Dế đồng ở cuối cánh đồng: lần đầu báo tin, lần sau hỏi lại; chọn Chiến thì vào Gốc Đa, Mặc kệ thì ở lại.
 				sfx.play("click")
-				_tell("cricket_again" if chase.news else "cricket_news", _after_field_talk)
+				_chat("cricket_again" if chase.news else "cricket_news", _after_field_talk)
 			"siege":
 				_open_siege()
 			"ending":
@@ -652,9 +661,7 @@ func _chase_won() -> void:
 func _after_field_talk() -> void:
 	chase.news = true
 	_touches.clear()
-	_chits.clear()
-	screen = Scr.CHASE
-	if story.choice == "siege":
+	if chat.choice == "siege":
 		chase.press("enter")
 
 
@@ -705,6 +712,39 @@ func _tell(id: String, next: Callable) -> void:
 		story.open(id)
 		_shits.clear()
 		screen = Scr.STORY, true)
+
+
+## Dế đồng nói ngắn trên đầu, kèm nút chọn: mở bong bóng, chọn xong thì gọi "next" (đọc chat.choice). Không đổi màn, không tối màn.
+func _chat(id: String, next: Callable) -> void:
+	sfx.play("click")
+	_touches.clear()
+	chat.open(id)
+	_chat_next = next
+
+
+func _chat_events() -> void:
+	for e in chat.events:
+		match e:
+			"click":
+				sfx.play("click")
+			"done":
+				var nx := _chat_next
+				_chat_next = Callable()
+				chat.events.clear()
+				if nx.is_valid():
+					nx.call()
+				return
+	chat.events.clear()
+
+
+func _chat_press(pos: Vector2) -> void:
+	var f := VillageView.fit(Vector2(W, H))
+	var p := (pos - (f[1] as Vector2)) / float(f[0])
+	for i in range(_chathits.size() - 1, -1, -1):
+		if (_chathits[i]["rect"] as Rect2).has_point(p):
+			chat.press(String(_chathits[i]["id"]))
+			_chat_events()
+			return
 
 
 func _story_events() -> void:
@@ -978,7 +1018,7 @@ func _village_events() -> void:
 				# Dế đồng ở Đồi cỏ: trò chuyện (thách thức, hay hỏi thăm và dẫn tới Bãi Cỏ Sương), rồi chọn.
 				sfx.play("click")
 				village.mode = ""
-				_tell(village.talk_id, _after_meadow_talk)
+				_chat(village.talk_id, _after_meadow_talk)
 			"road":
 				# Qua mép phải Cánh đồng: sang thẳng Chợ Lá, không tối màn, như từ Đồi cỏ sang Cánh đồng.
 				sfx.play("click")
@@ -1201,6 +1241,12 @@ func _input(event: InputEvent) -> void:
 func _on_key(code: Key) -> void:
 	if _fade_phase == 1:
 		return
+	if chat.is_open() and screen in [Scr.VILLAGE, Scr.CHASE]:
+		var ck := {KEY_1: "c0", KEY_2: "c1", KEY_3: "c2", KEY_ENTER: "c0", KEY_SPACE: "c0", KEY_E: "c0", KEY_ESCAPE: "close"}.get(code, "") as String
+		if ck != "":
+			chat.press(ck)
+			_chat_events()
+		return
 	match screen:
 		Scr.DUEL:
 			var dk := ""
@@ -1329,6 +1375,9 @@ func _road_key(code: Key) -> void:
 func _on_press(index: int, pos: Vector2) -> void:
 	if _fade_phase == 1:
 		return
+	if chat.is_open() and screen in [Scr.VILLAGE, Scr.CHASE]:
+		_chat_press(pos)
+		return
 	match screen:
 		Scr.TITLE:
 			_title_press(index, pos)
@@ -1405,6 +1454,7 @@ func _draw() -> void:
 			_vhits.clear()
 			JournalView.screen = Transform2D(0.0, Vector2(f[0], f[0]), 0.0, f[1])
 			VillageView.draw(self, font, village, _vheld, _vhits, save.sound)
+			_draw_chat(Transform2D(0.0, Vector2(f[0], f[0]), 0.0, f[1]), VillageView.rival_head(village, 0) if village.room == "meadow" else Vector2.ZERO)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		Scr.DUEL:
 			var df := VillageView.fit(Vector2(W, H))
@@ -1435,6 +1485,7 @@ func _draw() -> void:
 			draw_set_transform(cf[1], 0.0, Vector2(cf[0], cf[0]))
 			_chits.clear()
 			ChaseView.draw(self, font, chase, _cheld, _chits, Transform2D(0.0, Vector2(cf[0], cf[0]), 0.0, cf[1]))
+			_draw_chat(Transform2D(0.0, Vector2(cf[0], cf[0]), 0.0, cf[1]), ChaseView.cricket_head(chase))
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			_draw_letterbox(cf)
 		Scr.SIEGE:
@@ -1463,6 +1514,16 @@ func _draw() -> void:
 			_draw_letterbox(ef)
 	if _fade_a > 0.0:
 		draw_rect(Rect2(0, 0, W, H), Color(0.05, 0.035, 0.02, _fade_a))
+
+
+## Bong bóng nói chuyện trên đầu NPC (nếu đang mở).
+func _draw_chat(xform: Transform2D, head: Vector2) -> void:
+	_chathits.clear()
+	if not chat.is_open():
+		return
+	DuelView.begin(xform)
+	DuelView._set_local(self, Transform2D.IDENTITY)
+	ChatView.draw(self, font, chat, head, _chathits)
 
 
 ## Che phần ảnh tràn ra ngoài khung 1280 x 720 (cảnh cuộn, nhân vật bay ra ngoài).

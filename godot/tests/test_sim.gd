@@ -21,6 +21,7 @@ func _init() -> void:
 	_test_secret()
 	_test_gift()
 	_test_story()
+	_test_chat()
 	_test_gates()
 	_test_spots()
 	_test_clips()
@@ -1575,6 +1576,26 @@ func _test_chase() -> void:
 	for i in 30:
 		s.step(1.0 / 60.0, {"right": true})
 	_check(s.x > ChaseSim.FREE_START + 100.0 and s.d == 0.0 and s.moving, "dạo tự do bằng mũi tên (x %.0f)" % s.x)
+	# Đi hết cỡ về bên phải: Mèn đứng ở chỗ chạy còn nền trượt tiếp (không bị chặn), nên Lão Chả tới cũng không phải lùi.
+	for i in 60 * 3:
+		s.step(1.0 / 60.0, {"right": true})
+	_check(absf(s.x - ChaseSim.HERO_X) < 0.5 and s.base > 100.0 and s.mode == "free", "đi tới cuối thì nền trượt tiếp thay vì chặn (x %.0f, nền %.0f)" % [s.x, s.base])
+	var back := false
+	var xs := s.x
+	var bs := s.base
+	var jump := 0.0
+	for i in 60 * 8:
+		s.step(1.0 / 60.0, {"right": true} if s.mode == "free" else {})
+		if s.x < xs - 0.01:
+			back = true
+		jump = maxf(jump, absf(s.x - xs))
+		xs = s.x
+		if s.mode == "run":
+			break
+	_check(not back and jump < 8.0 and s.base >= bs, "Lão Chả tới thì Mèn không bị giật lùi (bước lớn nhất %.1f)" % jump)
+	s.open()
+	for i in 30:
+		s.step(1.0 / 60.0, {"right": true})
 	# Tự chuyển: dạo -> nhấp nháy -> Lão bay tới -> chạy, không cần bấm gì.
 	var phases: Array[String] = []
 	var warned := false
@@ -2006,19 +2027,38 @@ func _test_story() -> void:
 		for i in n:
 			s.step(StorySim.TAP_WAIT + 0.05)
 			s.press("next")
-		var choices: Array = (StorySim.SCENES[id] as Dictionary).get("choices", [])
-		if choices.is_empty():
-			_check(s.events.has("done"), "cảnh %s hết thoại thì báo done" % id)
-		else:
-			_check(not s.events.has("done") and s.choices().size() == choices.size(), "cảnh %s hết thoại thì hiện lựa chọn, chưa tự qua" % id)
-			for c in choices:
-				_check(Lang.has_key(String(c[0])), "lựa chọn %s có lời" % c[0])
-			s.press("next")
-			_check(not s.events.has("done"), "chạm tiếp không chọn thay người chơi")
-			s.step(StorySim.TAP_WAIT + 0.05)
-			s.press("c%d" % (choices.size() - 1))
-			_check(s.events.has("done") and s.choice == String(choices[choices.size() - 1][1]), "chọn %s thì báo done với kết quả" % choices[choices.size() - 1][1])
+		_check(s.events.has("done"), "cảnh %s hết thoại thì báo done" % id)
 		var k := StorySim.new()
 		k.open(id)
 		k.press("skip")
-		_check(k.events.has("done") != not choices.is_empty(), "bỏ qua cảnh %s (có lựa chọn thì nhảy tới lựa chọn)" % id)
+		_check(k.events.has("done"), "bỏ qua cảnh %s" % id)
+
+
+## Lời NPC nói ngắn trên đầu, kèm nút chọn nhỏ.
+func _test_chat() -> void:
+	for id in ChatSim.CHATS:
+		var c := ChatSim.new()
+		c.open(id)
+		_check(c.is_open() and Lang.has_key(String(ChatSim.CHATS[id]["say"])) and c.choices().size() >= 2, "lời %s có lời nói và từ hai lựa chọn" % id)
+		for ch in c.choices():
+			_check(Lang.has_key(String(ch[0])), "lựa chọn %s có lời" % ch[0])
+		c.press("c0")
+		_check(c.is_open() and c.choice == "", "chạm quá sớm thì chưa chọn")
+		c.step(ChatSim.TAP_WAIT + 0.05)
+		var last: int = c.choices().size() - 1
+		var want := String(c.choices()[last][1])
+		c.press("c%d" % last)
+		_check(not c.is_open() and c.choice == want and c.events.has("done"), "chọn nút cuối thì báo done với kết quả (%s)" % want)
+		var e := ChatSim.new()
+		e.open(id)
+		e.step(1.0)
+		e.press("close")
+		_check(e.choice == "none" and e.events.has("done"), "Esc thì thoát, không chọn gì")
+		var z := ChatSim.new()
+		z.open(id)
+		z.step(1.0)
+		z.press("c9")
+		_check(z.is_open(), "nút không có thì bỏ qua")
+
+
+

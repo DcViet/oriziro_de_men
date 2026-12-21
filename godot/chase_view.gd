@@ -132,7 +132,7 @@ static func _obstacles(ci: CanvasItem, s: ChaseSim, d: float, right: float, bob:
 
 
 static func _road(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hits: Array) -> void:
-	_scroll(ci, s, s.d)
+	_scroll(ci, s, s.d + s.base)
 	_obstacles(ci, s, s.d, 1360.0, true)
 	DuelView._ellipse(ci, ChaseSim.HERO_X, GROUND_Y, 45, 9, Color("4e210d55"))
 	# Lão Chả bay phía sau, mỗi lần vấp lại sát hơn.
@@ -162,7 +162,7 @@ static func _road(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hit
 ## Đoạn mở đầu: Dế Mèn dạo tự do, màn hình nhấp nháy báo Lão Chả sắp về, Lão bay tới rồi cuộc chạy bắt đầu.
 static func _prelude(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hits: Array) -> void:
 	# Nền trượt nhẹ theo chỗ Dế Mèn đứng; lúc Lão tới Mèn về HERO_X thì nền về đúng chỗ bắt đầu chạy.
-	_scroll(ci, s, (s.x - ChaseSim.HERO_X) * 0.5)
+	_scroll(ci, s, s.base + (s.x - ChaseSim.HERO_X) * 0.5)
 	var at := Vector2(s.x, GROUND_Y)
 	DuelView._ellipse(ci, at.x, GROUND_Y, 45, 9, Color("4e210d55"))
 	if s.moving:
@@ -215,7 +215,7 @@ static func _capture(ci: CanvasItem, s: ChaseSim, xform: Transform2D) -> void:
 	DuelView.begin(camera)
 	DuelView._set_local(ci, Transform2D.IDENTITY)
 	var d := s.d + time * 310.0
-	_scroll(ci, s, d)
+	_scroll(ci, s, d + s.base)
 	_obstacles(ci, s, d, 1450.0, false)
 	if fade > 0.0:
 		var cave := tex("cave.webp")
@@ -400,16 +400,31 @@ static func _throw(ci: CanvasItem, s: ChaseSim, hero: Vector2) -> void:
 
 # ---------------------------------------------------------------- cánh đồng về Gốc Đa
 
+## Máy quay ở Cánh đồng: dừng sớm để Mèn đứng cách Dế đồng một quãng.
+static func _field_cam(s: ChaseSim) -> float:
+	return clampf(s.x - 480.0, 0.0, ChaseSim.FIELD_END - 860.0)
+
+
+## Chân Dế đồng ở cuối cánh đồng (hệ màn hình).
+static func cricket_pos(s: ChaseSim) -> Vector2:
+	return Vector2(ChaseSim.FIELD_END + 260.0 - _field_cam(s), 510.0)
+
+
+## Đỉnh đầu Dế đồng, chỗ bong bóng trò chuyện nằm trên.
+static func cricket_head(s: ChaseSim) -> Vector2:
+	var p := cricket_pos(s)
+	return Vector2(p.x, p.y - 225.0)
+
+
 static func _field(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hits: Array) -> void:
 	# Cuối đường Dế đồng đứng chờ báo tin: máy quay dừng sớm để Mèn đứng cách cậu một quãng.
-	var last := ChaseSim.FIELD_END - 860.0
-	var cam := clampf(s.x - 480.0, 0.0, last)
+	var cam := _field_cam(s)
 	var a := tex("field.webp")
 	# Trời, đồi và ruộng bậc thang trượt chậm; đường đất theo chân; cỏ gần trượt nhanh.
 	ci.draw_texture_rect_region(a, Rect2(-cam * 0.1, -75.0, 1470.0, 555.0), Rect2(0, 0, a.get_width(), a.get_height() * 0.665))
 	_band(ci, "field.webp", 0.32, 0.79, 0.665, 0.74, 479.0, 54.0, 650.0, cam)
 	_band(ci, "field.webp", 0.0, 1.0, 0.74, 1.0, 532.0, 188.0, 1230.0, cam * NEAR)
-	var cricket := Vector2(ChaseSim.FIELD_END + 260.0 - cam, 510.0)
+	var cricket := cricket_pos(s)
 	if cricket.x < W + 160.0:
 		DuelView._ellipse(ci, cricket.x, cricket.y, 62, 9, Color(0.31, 0.14, 0.04, 0.33))
 		var f := 1 if sin(s.t * 3.7) > 0.4 else 0
@@ -439,11 +454,13 @@ static func _field(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hi
 		if s.x >= ChaseSim.FIELD_END - 60.0:
 			# Tới chỗ Dế đồng: chạm vào cậu để nói chuyện (cậu báo tin, rồi chọn chiến hay mặc kệ).
 			hits.append({"id": "talk", "rect": Rect2(cricket.x - 130.0, cricket.y - 300.0, 260.0, 320.0)})
-			var bob := 6.0 * sin(s.t * 4.5)
-			DuelView._ellipse(ci, cricket.x, cricket.y - 290.0 + bob, 22, 22, Color("ffda46"), Color("5a3a12"), 3.0)
-			DuelView._text(ci, font, "!", cricket.x, cricket.y - 290.0 + bob, 28, Color("4a2a08"))
-			DuelView._rect(ci, 640, 600, 480, 42)
-			DuelView._text(ci, font, Lang.t("road_talk_cricket"), 640, 600, 19)
+			if not ChatView.active:
+				var bob := 6.0 * sin(s.t * 4.5)
+				DuelView._ellipse(ci, cricket.x, cricket.y - 290.0 + bob, 22, 22, Color("ffda46"), Color("5a3a12"), 3.0)
+				DuelView._text(ci, font, "!", cricket.x, cricket.y - 290.0 + bob, 28, Color("4a2a08"))
+			RoadView.talk_prompt(ci, font, hits, held, not ChatView.active, Lang.t("road_talk_cricket"))
+		else:
+			RoadView.talk_prompt(ci, font, hits, held, false, "")
 	if s.field_done > 0.0:
 		ci.draw_rect(Rect2(0, 0, W, H), Color(0, 0, 0, minf(1.0, s.field_done / ChaseSim.FIELD_LEAVE)))
 

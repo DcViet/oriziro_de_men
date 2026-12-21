@@ -12,7 +12,7 @@ func _initialize() -> void:
 func _process(delta: float) -> bool:
 	n += 1
 	if n == 5:
-		main.story.open("cricket_friend")
+		main.story.open("market_end")
 		main.screen = main.Scr.STORY
 	if n == 60:
 		main.story.t = 1.0
