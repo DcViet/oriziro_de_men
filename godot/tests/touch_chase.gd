@@ -154,9 +154,12 @@ func _process(delta: float) -> bool:
 				return false
 			_touch(0, Vector2.ZERO, false)
 		3:
-			if not _until(c.mode == "run", delta, 20.0, "Lão Chả lượn, người ở chợ cảnh báo, rồi tự chạy"):
+			# Lời cảnh báo người chơi bấm tiếp (chạm thẻ thoại); đọc xong Lão Chả mới lượn rồi sà xuống.
+			if c.warn_wait() and c.line_age > ChaseSim.TAP_WAIT + 0.1:
+				_tap("next", main._chits)
+			if not _until(c.mode == "run", delta, 30.0, "bấm tiếp lời cảnh báo, Lão Chả lượn rồi sà xuống, vào chạy"):
 				return false
-			_ok(c.d < 60.0, "vào chạy không cần bấm gì (%s)" % c.mode)
+			_ok(c.d < 60.0, "vào chạy sau khi đọc xong lời (%s)" % c.mode)
 			_tap("pause", main._chits)
 		4:
 			if t < 0.3:
@@ -166,6 +169,8 @@ func _process(delta: float) -> bool:
 		5:
 			if c.mode == "run":
 				_play_run()
+			if c.esc_wait() and c.line_age > ChaseSim.TAP_WAIT + 0.1:
+				_tap("next", main._chits)
 			if not _until(c.mode == "field", delta, 60.0, "chạy tới đích, tối dần sang cánh đồng"):
 				return false
 			_duck(false)

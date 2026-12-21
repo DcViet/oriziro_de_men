@@ -44,6 +44,8 @@ func _set_up(n: String) -> void:
 			main.screen = main.Scr.CHASE
 			_run(1.5, {"right": true})
 		"alert":
+			# Lời người ở chợ do người chơi bấm tiếp: đọc hết rồi Lão Chả mới tới.
+			c.warn_i = c.warn.size()
 			_run(c.free_time() - 1.5 + 0.3)
 		"swoop":
 			_run(ChaseSim.ALERT_TIME - 0.55 + 0.7)
@@ -137,7 +139,9 @@ func _set_up(n: String) -> void:
 		"esc3":
 			_run(1.4)
 		"esc4":
-			_run(ChaseSim.ESC_LINE)
+			c.line_age = 1.0
+			c.press("next")
+			_run(0.4)
 		"field":
 			c.first_win = true
 			_run(1.0)

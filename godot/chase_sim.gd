@@ -72,15 +72,60 @@ const ESC_BIRD := 2.0
 const ESC_TALK := 2.8
 const ESC_LINE := 2.2
 const ESC_LINES := [["chase_n_bird", "ch_esc1"], ["chase_n_bird", "ch_esc2"]]
-const ESC_LEAVE := ESC_TALK + 2.0 * ESC_LINE
+const ESC_LEAVE := ESC_TALK + 2.0 * ESC_LINE   # (mỗi câu người chơi bấm tiếp; mốc này là lúc Lão bay đi khi đã đọc xong)
 const ESCAPE_TIME := ESC_LEAVE + 0.9
 
 
 ## Câu Lão Chả đang nói lúc lượn trên vòm lúa: [khoá tên, khoá lời]; rỗng khi chưa tới hay đã hết.
 func esc_line() -> Array:
-	if mode != "escape" or time < ESC_TALK or time >= ESC_LEAVE:
-		return []
-	return ESC_LINES[mini(int((time - ESC_TALK) / ESC_LINE), ESC_LINES.size() - 1)]
+	return ESC_LINES[esc_i] if esc_wait() else []
+
+
+## Lời thoại do người chơi bấm tiếp hay bỏ qua (không tự chạy): lời người ở chợ lúc dạo (warn) và lời Lão Chả lúc trốn (ESC_LINES).
+## Chờ thì đồng hồ `time` đứng lại; đọc xong mới chạy tiếp.
+var warn_i := 0
+var esc_i := 0
+## Giây từ lúc câu hiện (bấm sớm hơn TAP_WAIT thì chưa ăn, khỏi lỡ tay).
+var line_age := 0.0
+## Góc lượn của Lão Chả quanh vòm lúa (đếm giây, dừng khi Lão bay đi).
+var orbit_t := 0.0
+const TAP_WAIT := 0.3
+
+
+func warn_wait() -> bool:
+	return mode == "free" and warn_i < warn.size()
+
+
+func esc_wait() -> bool:
+	return mode == "escape" and time >= ESC_TALK and esc_i < ESC_LINES.size()
+
+
+## Đang có câu thoại chờ người chơi bấm.
+func line_wait() -> bool:
+	return warn_wait() or esc_wait()
+
+
+func _next_line() -> void:
+	if line_age < TAP_WAIT:
+		return
+	line_age = 0.0
+	events.append("click")
+	if warn_wait():
+		warn_i += 1
+	elif esc_wait():
+		esc_i += 1
+		if esc_i >= ESC_LINES.size():
+			time = ESC_LEAVE
+
+
+func _skip_lines() -> void:
+	if warn_wait():
+		warn_i = warn.size()
+		events.append("click")
+	elif esc_wait():
+		esc_i = ESC_LINES.size()
+		time = ESC_LEAVE
+		events.append("click")
 ## Cuộc chạy tăng tốc từ đứng yên lên hết tốc độ trong bấy nhiêu giây.
 const RUN_RAMP := 0.9
 const FREE_SPEED := 207.0
@@ -163,7 +208,7 @@ var warn: Array = []
 
 ## Giây (từ lúc mở) Lão Chả bắt đầu xuất hiện, và giây Lão thấy Dế Mèn (hết đoạn dạo).
 func bird_in() -> float:
-	return (WARN_START + float(warn.size()) * WARN_LINE + 0.6) if not warn.is_empty() else 1.2
+	return 1.2
 
 
 func free_time() -> float:
@@ -172,15 +217,16 @@ func free_time() -> float:
 
 ## Câu đang nói lúc dạo: [khoá tên người nói, khoá lời]; rỗng khi chưa tới lượt hay đã hết.
 func warn_line() -> Array:
-	if mode != "free" or time < WARN_START:
-		return []
-	var i := int((time - WARN_START) / WARN_LINE)
-	return warn[i] if i < warn.size() else []
+	return warn[warn_i] if warn_wait() else []
 
 
 func _reset() -> void:
 	paused = false
 	time = 0.0
+	warn_i = 0
+	esc_i = 0
+	line_age = 0.0
+	orbit_t = 0.0
 	x = HERO_X
 	base = 0.0
 	y = 0.0
@@ -306,6 +352,10 @@ func press(k: String) -> void:
 		"ending":
 			if paused and replay:
 				events.append("ending")
+		"next":
+			_next_line()
+		"skip":
+			_skip_lines()
 		"leave":
 			events.append("leave")
 
@@ -339,8 +389,12 @@ func step(dt: float, held: Dictionary) -> void:
 func _tick(dt: float, held: Dictionary) -> void:
 	t += dt
 	time += dt
+	line_age += dt
 	match mode:
 		"free":
+			# Còn lời chờ bấm thì giờ đứng lại (Lão Chả chưa tới).
+			if warn_wait():
+				time = 0.0
 			_walk_free(dt, held)
 			if time >= free_time():
 				_change("alert")
@@ -396,6 +450,12 @@ func _tick(dt: float, held: Dictionary) -> void:
 			# Nền chạy tiếp một quãng rồi dừng, sau đó Mèn tự chạy vào vòm lúa.
 			if time < ESC_STOP:
 				d += ESC_SCROLL / ESC_STOP * dt
+			if time < ESC_LEAVE:
+				orbit_t += dt
+			if time < ESC_TALK:
+				line_age = 0.0
+			elif esc_i < ESC_LINES.size():
+				time = ESC_TALK
 			if time > ESCAPE_TIME:
 				_to_field()
 

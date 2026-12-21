@@ -1619,8 +1619,12 @@ func _test_chase() -> void:
 	for i in 60 * 20:
 		s.step(1.0 / 60.0, {"right": true} if s.mode == "free" else {})
 		warned = warned or s.events.has("bird_warn")
+		# Lời cảnh báo do người chơi bấm tiếp (không tự chạy): giờ đứng lại tới khi đọc xong.
 		if s.mode == "free" and not s.warn_line().is_empty():
-			said = maxi(said, int((s.time - ChaseSim.WARN_START) / ChaseSim.WARN_LINE) + 1)
+			said = maxi(said, s.warn_i + 1)
+			_check(s.time == 0.0 and not ChaseView._prelude_bird(s)[0], "còn lời chờ thì Lão Chả chưa tới, giờ đứng yên")
+			if s.line_age > ChaseSim.TAP_WAIT + 0.1:
+				s.press("next")
 		if phases.is_empty() or phases[-1] != s.mode:
 			phases.append(s.mode)
 		if s.mode == "free" and bird_seen < 0.0 and ChaseView._prelude_bird(s)[0]:
@@ -1629,7 +1633,7 @@ func _test_chase() -> void:
 			base_at_run = s.base
 			break
 	_check(phases == ["free", "alert", "swoop", "run"] and warned, "dạo, Lão thấy Mèn, sà xuống rồi chạy (%s)" % str(phases))
-	_check(said == 2 and bird_seen >= s.bird_in() - 0.02 and bird_seen < s.bird_in() + 0.5, "nói đủ hai câu cảnh báo rồi Lão mới xuất hiện (%d câu, Lão hiện lúc %.1f giây)" % [said, bird_seen])
+	_check(said == 2 and bird_seen >= s.bird_in() - 0.02 and bird_seen < s.bird_in() + 0.5, "bấm tiếp hết hai câu cảnh báo rồi Lão mới xuất hiện (%d câu, Lão hiện lúc %.1f giây)" % [said, bird_seen])
 	_check(is_equal_approx(s.x, ChaseSim.HERO_X) and s.d < 1.0 and base_at_run > 100.0, "vào cuộc chạy đúng chỗ, nền liền mạch (x %.0f)" % s.x)
 	var first := ChaseSim.new()
 	first.open("market_flee")
@@ -1640,15 +1644,24 @@ func _test_chase() -> void:
 	_check(s.miss == 0 and s.mode == "escape" and seen.has("won"), "né hết 16 vật cản thì tới đích (%s, vấp %d, %d)" % [s.mode, s.miss, int(s.d)])
 	var d0 := s.d
 	var spoken: Array[String] = []
-	for i in 60 * 10:
+	var stalled := true
+	for i in 60 * 14:
 		s.step(1.0 / 60.0, {})
 		var ln := s.esc_line()
 		if not ln.is_empty() and (spoken.is_empty() or spoken[-1] != String(ln[1])):
 			spoken.append(String(ln[1]))
+		# Lời Lão Chả chờ người chơi bấm tiếp: để yên thì đứng đó mãi (đợi 4 giây vẫn câu đầu); bấm sớm quá chưa ăn.
+		if not ln.is_empty():
+			if spoken.size() == 1 and s.line_age > 4.0:
+				stalled = stalled and String(s.esc_line()[1]) == "ch_esc1" and s.mode == "escape"
+				s.press("next")
+			elif spoken.size() == 2 and s.line_age > ChaseSim.TAP_WAIT + 0.1:
+				s.press("next")
 		if s.mode == "field":
 			break
-	_check(spoken == ["ch_esc1", "ch_esc2"] and Lang.has_key("ch_esc1") and Lang.has_key("ch_esc2") and Lang.has_key("chase_n_bird"), "Lão Chả lượn trên ụ đất, nói hai câu rồi bay đi (%s)" % str(spoken))
-	_check(s.mode == "field" and s.playing() and s.d > d0, "hết chặng tự chui vào hốc đất rồi sang cánh đồng, không cần bấm (%s)" % s.mode)
+	_check(spoken == ["ch_esc1", "ch_esc2"] and Lang.has_key("ch_esc1") and Lang.has_key("ch_esc2") and Lang.has_key("chase_n_bird"), "Lão Chả lượn trên vòm lúa, nói hai câu rồi bay đi (%s)" % str(spoken))
+	_check(stalled, "lời Lão Chả không tự chạy: chờ người chơi bấm tiếp")
+	_check(s.mode == "field" and s.playing() and s.d > d0, "đọc xong lời Lão Chả thì sang cánh đồng (%s)" % s.mode)
 	s.open()
 	_check(s.mode == "free" and s.d == 0.0 and s.miss == 0, "chơi lại từ đầu")
 	s.press("run")
@@ -1941,13 +1954,16 @@ func _test_ending() -> void:
 	e.advance(1.0)
 	e.press("skip")
 	_check(e.step == "party", "bỏ qua chữ cuối game thì vẫn xem cảnh bí mật")
-	e.press("skip")
-	_check(e.step == "party", "cảnh bí mật không có nút bỏ qua")
+	for i in 300:
+		e.advance(0.02)
+	_check(e.step == "party", "cảnh ăn mừng không tự chạy, chờ người chơi bấm tiếp (%s)" % e.step)
 	var seen: Array[String] = []
 	var said: Array[String] = []
 	for i in 2000:
 		e.events.clear()
 		e.advance(0.02)
+		if e.step in EndingSim.WAIT_TAP and e.t >= e.tap_need() + 0.1:
+			e.press("next")
 		said.append_array(e.events)
 		if not seen.has(e.step):
 			seen.append(e.step)
@@ -1956,6 +1972,8 @@ func _test_ending() -> void:
 	for i in 700:
 		e.events.clear()
 		e.advance(0.02)
+		if e.step == "city" and e.t >= e.tap_need() + 0.1:
+			e.press("next")
 		said.append_array(e.events)
 	_check(e.step == "soon" and said.has("title"), "lộ thành phố, hiện tên phần II rồi dừng (%s)" % e.step)
 	e.press("next")
@@ -1965,7 +1983,10 @@ func _test_ending() -> void:
 	e.open()
 	for i in 1500:
 		e.advance(0.02)
-	_check(e.step == "plea", "không chạm gì thì chữ cuối game tự qua, dừng ở lời cầu cứu (%s)" % e.step)
+	_check(e.step == "party", "không chạm gì thì chữ cuối game tự qua, dừng ở cảnh ăn mừng chờ bấm (%s)" % e.step)
+	e.advance(1.0)
+	e.press("skip")
+	_check(e.step == "plea", "bỏ qua cảnh ăn mừng thì tới lời cầu cứu")
 	for i in 8:
 		e.advance(1.0)
 		e.press("next")

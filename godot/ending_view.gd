@@ -30,6 +30,12 @@ static func draw(ci: CanvasItem, font: Font, e: EndingSim, hits: Array, xform: T
 			_city(ci, font, e, hits)
 		_:
 			_village(ci, font, e)
+	# Nhịp có lời không tự chạy: chạm để tiếp tục, hoặc Bỏ qua.
+	if e.step in EndingSim.WAIT_TAP:
+		hits.append({"id": "next", "rect": Rect2(0, 0, W, H)})
+		if e.t >= e.tap_need():
+			DuelView._text(ci, font, Lang.t("end_tap"), 640, 142, 18, DuelView.MINT)
+		DuelView._btn(ci, font, hits, "skip", Lang.t("end_skip"), 1140, 640, 200)
 
 
 # ---------------------------------------------------------------- ăn mừng, rung chuyển, chú mối

@@ -958,6 +958,8 @@ func _chase_key(code: Key) -> void:
 	if chase.paused:
 		if confirm or code == KEY_ESCAPE or code == KEY_P:
 			k = "resume"
+	elif chase.line_wait() and (confirm or code == KEY_ESCAPE):
+		k = "next" if confirm else "skip"
 	elif chase.playing():
 		if chase.mode == "field" and confirm:
 			k = "talk"

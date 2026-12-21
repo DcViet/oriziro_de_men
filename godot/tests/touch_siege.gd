@@ -198,7 +198,10 @@ func _process(delta: float) -> bool:
 			_tap("skip", main._ehits)
 		12:
 			# Ăn mừng, đất rung, chú mối bò lên rồi đứng chờ.
-			if not _until(main.ending.step == "plea", delta, 20.0, "tới lời cầu cứu (%s)" % main.ending.step):
+			if main.ending.step in EndingSim.WAIT_TAP and main.ending.t >= main.ending.tap_need() + 0.1:
+				_touch(0, _screen(Vector2(640, 400)), true)
+				_touch(0, Vector2.ZERO, false)
+			if not _until(main.ending.step == "plea", delta, 30.0, "tới lời cầu cứu (%s)" % main.ending.step):
 				return false
 		13:
 			if t < 0.8:
@@ -206,7 +209,10 @@ func _process(delta: float) -> bool:
 			_touch(0, _screen(Vector2(640, 400)), true)
 			_touch(0, Vector2.ZERO, false)
 		14:
-			if not _until(main.ending.step == "soon" and main.ending.t > 0.8, delta, 20.0, "tới tên phần II (%s)" % main.ending.step):
+			if main.ending.step in EndingSim.WAIT_TAP and main.ending.t >= main.ending.tap_need() + 0.1:
+				_touch(0, _screen(Vector2(640, 400)), true)
+				_touch(0, Vector2.ZERO, false)
+			if not _until(main.ending.step == "soon" and main.ending.t > 0.8, delta, 30.0, "tới tên phần II (%s)" % main.ending.step):
 				return false
 		15:
 			if t < 0.3:

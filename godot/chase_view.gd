@@ -82,7 +82,7 @@ static func draw(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hits
 		"free", "alert", "swoop":
 			_prelude(ci, font, s, held, hits)
 		"escape":
-			_escape(ci, font, s)
+			_escape(ci, font, s, hits)
 		_:
 			_road(ci, font, s, held, hits)
 	if not s.playing():
@@ -190,7 +190,7 @@ static func _prelude(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, 
 			DuelView._text(ci, font, "!", m.x, m.y, 28, Color("4a2a08"))
 	var ln := s.warn_line()
 	if not ln.is_empty():
-		_warn_bubble(ci, font, Lang.t(String(ln[0])), Lang.t(String(ln[1])))
+		_line_hits(ci, font, hits, _warn_bubble(ci, font, Lang.t(String(ln[0])), Lang.t(String(ln[1]))))
 	elif s.mode == "free" and s.warn.is_empty():
 		_cap(ci, font, Lang.t("chase_free"), 640, 150, 520)
 	_cap(ci, font, Lang.t("chase_road"), 208, 55, 342)
@@ -220,7 +220,7 @@ static func _prelude_bird(s: ChaseSim) -> Array:
 
 
 ## Hết chặng: Dế Mèn tự cúi chạy vào vòm lúa tiền cảnh (lớp lúa che), Lão Chả không theo được, bay đi; rồi sang cánh đồng.
-static func _escape(ci: CanvasItem, font: Font, s: ChaseSim) -> void:
+static func _escape(ci: CanvasItem, font: Font, s: ChaseSim, hits: Array) -> void:
 	var T := s.time
 	_scroll(ci, s, s.d + s.base)
 	# Nền cuối đường (hàng lúa xa, vệt bóng râm trên đất) hiện dần và trượt nhẹ vào, vòm lúa tiền cảnh phủ lên.
@@ -250,8 +250,8 @@ static func _escape(ci: CanvasItem, font: Font, s: ChaseSim) -> void:
 	var flip := false
 	var wid := 284.0 * BIRD_K
 	if T > ChaseSim.ESC_BIRD:
-		var a := (minf(T, ChaseSim.ESC_LEAVE) - ChaseSim.ESC_BIRD) * 1.1 + 2.2
-		var orb := Vector2(ChaseSim.ESC_BIRD_X + 260.0 * cos(a), 200.0 + 32.0 * sin(a * 2.0))
+		var a := (s.orbit_t - ChaseSim.ESC_BIRD) * 1.1 + 2.2
+		var orb := Vector2(ChaseSim.ESC_BIRD_X + 260.0 * cos(a), 262.0 + 32.0 * sin(a * 2.0))
 		var w := _ease((T - ChaseSim.ESC_BIRD) / 0.8)
 		tip = tip.lerp(orb, w)
 		flip = sin(a) > 0.0 and w > 0.6
@@ -263,7 +263,7 @@ static func _escape(ci: CanvasItem, font: Font, s: ChaseSim) -> void:
 	_bird(ci, s, tip.x, tip.y, wid, flip)
 	var ln := s.esc_line()
 	if not ln.is_empty():
-		_warn_bubble(ci, font, Lang.t(String(ln[0])), Lang.t(String(ln[1])), 24.0)
+		_line_hits(ci, font, hits, _warn_bubble(ci, font, Lang.t(String(ln[0])), Lang.t(String(ln[1])), 24.0))
 
 
 # Vòm lúa của họa sĩ (art/chase/vomlua.png, nền trong suốt, 740 x 740): lớp tiền cảnh neo góc dưới phải, cao bằng 740/793 chiều cao cảnh;
@@ -590,18 +590,26 @@ static func _bird(ci: CanvasItem, s: ChaseSim, tip: float, y: float, w: float, f
 	Clip.draw_pos(ci, tex("wing.png"), "wing", Clip.pos_time("wing", s.t, WING_SPEED), Vector2(tip, y), w * 0.977 / 463.0, flip)
 
 
+## Lời chờ người chơi: chạm thẻ thoại (hay Enter, Space) để sang câu sau, kèm nút Bỏ qua.
+static func _line_hits(ci: CanvasItem, font: Font, hits: Array, r: Rect2) -> void:
+	hits.append({"id": "next", "rect": r})
+	ci.draw_string(font, Vector2(r.position.x + 32.0, r.end.y - 18.0), Lang.t("end_tap"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.62, 0.3, 0.08, 0.8))
+	DuelView._btn(ci, font, hits, "skip", Lang.t("end_skip"), r.end.x - 90.0, r.end.y + 44.0, 170.0)
+
+
 ## Lời người ở chợ cảnh báo: thẻ giấy kem có tên người nói, hiện trên trời giữa màn hình, không tối màn.
-static func _warn_bubble(ci: CanvasItem, font: Font, who: String, say: String, y: float = 96.0) -> void:
+static func _warn_bubble(ci: CanvasItem, font: Font, who: String, say: String, y: float = 96.0) -> Rect2:
 	var fs := 24
 	var bw := 620.0
 	var inner := bw - 64.0
 	var sz := font.get_multiline_string_size(say, HORIZONTAL_ALIGNMENT_LEFT, inner, fs)
-	var bh := sz.y + 78.0
+	var bh := sz.y + 100.0
 	var r := Rect2(640.0 - bw * 0.5, y, bw, bh)
 	Kit.plate(ci, r)
 	ci.draw_string(font, Vector2(r.position.x + 32.0, r.position.y + 20.0 + font.get_ascent(20)), who, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.62, 0.3, 0.08))
 	ci.draw_multiline_string(font, Vector2(r.position.x + 32.0, r.position.y + 48.0 + font.get_ascent(fs)), say, HORIZONTAL_ALIGNMENT_LEFT, inner, fs, 4, Color(0.42, 0.25, 0.11))
 	Kit.on_button = false
+	return r
 
 
 ## Dế Mèn trên đường chạy: chờ ở màn giới thiệu thì đứng nghỉ (idle); nhảy dùng ảnh cũ; giữ cúi thì hạ người
