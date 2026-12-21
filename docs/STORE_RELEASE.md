@@ -13,7 +13,7 @@ Tài liệu này là danh sách việc từ lúc có bản build tới lúc bấ
 | Mô tả, từ khóa, ghi chú duyệt, khai báo | Xong: `docs/store/` |
 | Ảnh chụp, ảnh đại diện Play | Xong: `store/` |
 | Mua trong ứng dụng | **Đã tắt** (gói Noel khóa), không cần khai báo thanh toán ở bản đầu |
-| Icon ứng dụng | Xong: icon màu nước của họa sĩ (MenGio_MauNuoc), dựng bằng `godot/tests/make_icons.gd` (iOS 1024, Android 192/512 và icon thích ứng 432, Windows .ico). Chưa có icon đơn sắc (themed) cho Android 13+, không bắt buộc |
+| Icon ứng dụng | Xong: icon màu nước của họa sĩ (MenGio_PhanChieu_V2), dựng bằng `godot/tests/make_icons.gd` (iOS 1024, Android 192/512 và icon thích ứng 432, Windows .ico). Chưa có icon đơn sắc (themed) cho Android 13+, không bắt buộc |
 | Khóa ký Android thật | **Chưa tạo** |
 | Tài khoản nhà phát triển | **Việc của chủ studio** (bên dưới) |
 

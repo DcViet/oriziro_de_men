@@ -1,5 +1,5 @@
 extends SceneTree
-## Dựng bộ icon từ icon gốc 1024 x 1024 của họa sĩ (MenGio_MauNuoc.zip, iOS/AppIcon.appiconset/MenGio_1024.png):
+## Dựng bộ icon từ icon gốc 1024 x 1024 của họa sĩ (MenGio_PhanChieu_V2.zip, iOS/AppIcon.appiconset/MenGio_1024.png):
 ##   godot --headless --path godot -s tests/make_icons.gd -- <đường dẫn MenGio_1024.png>
 ## Ra godot/icons: icon_1024 (iOS, không trong suốt), icon_512 (biểu tượng dự án), playstore_512, icon_192 (Android cũ),
 ## adaptive_background_432 (nền: màu giấy kem) và adaptive_foreground_432 (icon thu nhỏ vào vùng an toàn, bo góc nhẹ).
