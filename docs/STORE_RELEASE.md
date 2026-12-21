@@ -8,7 +8,7 @@ Tài liệu này là danh sách việc từ lúc có bản build tới lúc bấ
 |---|---|
 | Mã gói, tên, phiên bản (`com.orizirostudio.mengio`, 0.1.0) | Xong, trong `godot/export_presets.cfg` |
 | Gói AAB cho Google Play | Dựng được trên CI (preset "Android AAB", target SDK 36, minSdk 24, không xin quyền nào) |
-| Dự án Xcode / IPA | CI ra dự án chưa ký; IPA cần tài khoản Apple Developer và secret |
+| Dự án Xcode / IPA | CI ra dự án chưa ký; ký thật cần chứng chỉ và hồ sơ từ tài khoản Apple (mục 3); khóa riêng và CSR đã tạo sẵn |
 | Chính sách quyền riêng tư (hai ngôn ngữ) | Đã viết: `docs/privacy/cuocphieuluucuamengio.html`. **Chưa đăng lên web** |
 | Mô tả, từ khóa, ghi chú duyệt, khai báo | Xong: `docs/store/` |
 | Ảnh chụp, ảnh đại diện Play | Xong: `store/` |
@@ -69,13 +69,24 @@ Kiểm tra trước khi nộp:
 
 ## 3. iOS (App Store)
 
-1. Trong Apple Developer: tạo **App ID** `com.orizirostudio.mengio`, chứng chỉ **Apple Distribution** (xuất `.p12`) và hồ sơ **App Store provisioning profile**.
-2. Đặt secret `IOS_TEAM_ID`, `IOS_CERT_P12_BASE64`, `IOS_CERT_PASSWORD`, `IOS_PROFILE_BASE64` (BUILD_MOBILE.md), chạy **Build mobile** với kiểu xuất 0 (App Store) để ra `MenGio-iOS-ipa`. Hoặc dựng trên Mac: Project > Export > iOS.
-3. Tạo ứng dụng trong **App Store Connect** (tên, ngôn ngữ chính, Bundle ID, SKU tùy ý, ví dụ `mengio-001`).
-4. Tải IPA lên bằng **Transporter** (Mac), hoặc lệnh `xcrun altool --upload-app` / fastlane `pilot` trên runner macOS. Chờ Apple xử lý rồi thử qua **TestFlight** trên iPhone và iPad thật.
-5. Trang phiên bản: chép từ `docs/store/LISTING.md`; ảnh iPhone 6.5 inch và iPad 13 inch từ `store/apple/`; icon 1024 (không trong suốt, không bo góc: Apple tự bo).
-6. Khai báo ở `docs/store/COMPLIANCE.md`: App Privacy = không thu thập, nhóm tuổi, mã hóa, ghi chú cho người duyệt.
-7. Chọn bản build, **Gửi duyệt (Submit for Review)**.
+Không cần Mac để ký: CI chạy trên máy macOS của GitHub. Mình đã tạo sẵn **khóa riêng và tệp yêu cầu chứng chỉ** (CSR) ở `C:\Users\NAMDC\OriziroSigning\ios\` (ngoài repo). Các bước còn lại cần đăng nhập Apple nên chỉ chủ tài khoản làm được:
+
+1. **Chứng chỉ**: developer.apple.com > Certificates, Identifiers & Profiles > Certificates > **+** > **Apple Distribution** > tải lên `MenGio.certSigningRequest` > tải về tệp `distribution.cer`.
+2. **App ID**: Identifiers > **+** > App IDs > App > Bundle ID (Explicit) = `com.orizirostudio.mengio`, không bật capability nào.
+3. **Hồ sơ cấp phép**: Profiles > **+** > **App Store Connect** (Distribution) > chọn App ID trên và chứng chỉ ở bước 1 > tải về `.mobileprovision`.
+4. **Team ID** (10 ký tự): trang Membership details của tài khoản.
+5. Ghép chứng chỉ với khóa riêng thành `.p12`, rồi đặt secret (chạy trên máy bạn):
+
+```powershell
+.\tools\ios_make_p12.ps1 -Cer C:\duong\dan\distribution.cer
+.\tools\set_github_secrets.ps1 -IosTeamId ABCDE12345 -IosProfile C:\duong\dan\MenGio_AppStore.mobileprovision
+```
+
+6. GitHub > Actions > **Build mobile** > Run workflow (kiểu xuất mặc định **0 = App Store**). Lấy artifact `MenGio-iOS-ipa`.
+7. Tạo ứng dụng trong **App Store Connect** (tên, ngôn ngữ chính, Bundle ID, SKU tùy ý, ví dụ `mengio-001`).
+8. Tải IPA lên bằng **Transporter** (cần Mac) hoặc `xcrun altool --upload-app` / fastlane `pilot` trên runner macOS (workflow hiện chưa có bước tải lên; nếu không có Mac thì nhờ mình thêm bước này kèm khóa API App Store Connect). Chờ Apple xử lý rồi thử qua **TestFlight** trên iPhone và iPad thật.
+9. Trang phiên bản: chép từ `docs/store/LISTING.md`; ảnh iPhone 6.5 inch và iPad 13 inch từ `store/apple/`; icon 1024 (không trong suốt, không bo góc: Apple tự bo).
+10. Khai báo ở `docs/store/COMPLIANCE.md`: App Privacy = không thu thập, nhóm tuổi, mã hóa, ghi chú cho người duyệt. Chọn bản build, **Gửi duyệt**.
 
 ## 4. Trước khi bấm gửi
 

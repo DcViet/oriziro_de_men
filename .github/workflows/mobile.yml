@@ -9,7 +9,7 @@ on:
     inputs:
       ios_export_method:
         description: "Kiểu xuất iOS khi có chứng chỉ: 0 App Store, 1 Ad-hoc, 2 Development, 3 Enterprise"
-        default: "1"
+        default: "0"
         type: string
   push:
     tags: ["v*"]
@@ -172,7 +172,7 @@ jobs:
       IOS_CERT_PASSWORD: ${{ secrets.IOS_CERT_PASSWORD }}
       IOS_PROFILE_BASE64: ${{ secrets.IOS_PROFILE_BASE64 }}
       IOS_SIGN_IDENTITY: ${{ secrets.IOS_SIGN_IDENTITY }}
-      EXPORT_METHOD: ${{ inputs.ios_export_method || '1' }}
+      EXPORT_METHOD: ${{ inputs.ios_export_method || '0' }}
     steps:
       - uses: actions/checkout@v4
 
