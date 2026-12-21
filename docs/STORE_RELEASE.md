@@ -84,7 +84,7 @@ Không cần Mac để ký: CI chạy trên máy macOS của GitHub. Mình đã 
 
 6. GitHub > Actions > **Build mobile** > Run workflow (kiểu xuất mặc định **0 = App Store**). Lấy artifact `MenGio-iOS-ipa`.
 7. Tạo ứng dụng trong **App Store Connect** (tên, ngôn ngữ chính, Bundle ID, SKU tùy ý, ví dụ `mengio-001`).
-8. Tải IPA lên bằng **Transporter** (cần Mac) hoặc `xcrun altool --upload-app` / fastlane `pilot` trên runner macOS (workflow hiện chưa có bước tải lên; nếu không có Mac thì nhờ mình thêm bước này kèm khóa API App Store Connect). Chờ Apple xử lý rồi thử qua **TestFlight** trên iPhone và iPad thật.
+8. Tải IPA lên App Store Connect, không cần Mac: tạo **khóa API** (App Store Connect > Users and Access > Integrations > App Store Connect API, quyền App Manager, tải `AuthKey_XXXX.p8`), chạy `.\tools\set_github_secrets.ps1 -AscKeyId ... -AscIssuerId ... -AscKeyFile ...`, rồi chạy lại **Build mobile** với ô **upload_ios** bật: CI tự đẩy IPA lên TestFlight. (Có Mac thì dùng Transporter cũng được.) Chờ Apple xử lý rồi thử qua **TestFlight** trên iPhone và iPad thật.
 9. Trang phiên bản: chép từ `docs/store/LISTING.md`; ảnh iPhone 6.5 inch và iPad 13 inch từ `store/apple/`; icon 1024 (không trong suốt, không bo góc: Apple tự bo).
 10. Khai báo ở `docs/store/COMPLIANCE.md`: App Privacy = không thu thập, nhóm tuổi, mã hóa, ghi chú cho người duyệt. Chọn bản build, **Gửi duyệt**.
 
