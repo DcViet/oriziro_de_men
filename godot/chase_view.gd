@@ -18,6 +18,9 @@ const FAR := 0.105
 const NEAR := 1.15
 ## Đầu mỏ dưới trên ô ảnh chim 744 x 608 và khớp mỏ để há ra.
 const BIRD_CELL := Vector2(744, 608)
+## Lão Chả ở đoạn rượt: to hơn (ngang tỉ lệ với Dế Mèn cao ~197) và bay cao hơn một chút.
+const BIRD_K := 1.4
+const BIRD_LIFT := 62.0
 const JAW: Array[Vector2] = [Vector2(573, 305), Vector2(733, 305), Vector2(733, 331), Vector2(591, 320)]
 const HINGE := Vector2(579, 305)
 ## Điểm khăn nằm trong mỏ: mọi phép xoay, phóng của cảnh gắp quay quanh đây.
@@ -144,7 +147,7 @@ static func _road(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hit
 	DuelView._ellipse(ci, ChaseSim.HERO_X, GROUND_Y, 55.0 * VillageView.HERO_W / VillageView.BASE_W, 8.0 * VillageView.HERO_W / VillageView.BASE_W, Color("4e210d55"))
 	# Lão Chả bay phía sau, mỗi lần vấp lại sát hơn.
 	var tip := 309.0 + mini(2, s.miss) * 37.0 + sin(s.t * 4.0) * 8.0
-	_bird(ci, s, tip, 336.0 + sin(s.t * 5.0) * 19.0, 284.0)
+	_bird(ci, s, tip, 336.0 - BIRD_LIFT + sin(s.t * 5.0) * 19.0, 284.0 * BIRD_K)
 	_hero_run(ci, s, Vector2(ChaseSim.HERO_X, GROUND_Y - s.y))
 	if s.flash > 0.0:
 		ci.draw_rect(Rect2(0, 0, W, H), Color(0.92, 0.26, 0.04, s.flash * 0.38))
@@ -182,7 +185,7 @@ static func _prelude(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, 
 		if s.mode == "alert":
 			# Lão thấy Dế Mèn: dấu chấm than trên đầu Lão.
 			var bob := 5.0 * sin(s.t * 14.0)
-			var m := (b[1] as Vector2) + Vector2(130.0 if bool(b[3]) else -130.0, -96.0 + bob)
+			var m := (b[1] as Vector2) + Vector2(150.0 if bool(b[3]) else -150.0, -126.0 + bob)
 			DuelView._ellipse(ci, m.x, m.y, 22, 22, Color("ffda46"), Color("5a3a12"), 3.0)
 			DuelView._text(ci, font, "!", m.x, m.y, 28, Color("4a2a08"))
 	var ln := s.warn_line()
@@ -201,19 +204,19 @@ static func _prelude_bird(s: ChaseSim) -> Array:
 		"free":
 			var tt := s.time - s.bird_in()
 			if tt < 0.0:
-				return [false, Vector2.ZERO, 230.0, false]
+				return [false, Vector2.ZERO, 230.0 * BIRD_K, false]
 			var o := _orbit_in(tt)
-			return [true, o[0], 230.0, o[1]]
+			return [true, o[0], 230.0 * BIRD_K, o[1]]
 		"alert":
 			var tt := s.free_time() - s.bird_in()
 			var o := _orbit_in(tt)
 			var e := _ease(s.time / ChaseSim.ALERT_TIME)
-			return [true, (o[0] as Vector2).lerp(hover, e), 230.0, bool(o[1]) and e < 0.5]
+			return [true, (o[0] as Vector2).lerp(hover, e), 230.0 * BIRD_K, bool(o[1]) and e < 0.5]
 		_:
 			# Lão sà xuống chỗ Dế Mèn chạy.
 			var e := _ease(s.time / ChaseSim.SWOOP_TIME)
-			var to := Vector2(309.0, 336.0)
-			return [true, Vector2(lerpf(hover.x, to.x, e), lerpf(hover.y, to.y, e) + sin(s.t * 5.0) * 10.0 * e), lerpf(230.0, 284.0, e), false]
+			var to := Vector2(309.0, 336.0 - BIRD_LIFT)
+			return [true, Vector2(lerpf(hover.x, to.x, e), lerpf(hover.y, to.y, e) + sin(s.t * 5.0) * 10.0 * e), lerpf(230.0, 284.0, e) * BIRD_K, false]
 
 
 ## Hết chặng: Dế Mèn tự cúi chạy vào hốc đất dưới gốc cây (lớp đất che), Lão Chả không theo được, bay đi; rồi sang cánh đồng.
@@ -239,16 +242,16 @@ static func _escape(ci: CanvasItem, font: Font, s: ChaseSim) -> void:
 	# Miệng hốc phủ lên Mèn: vào tới đâu khuất tới đó.
 	_mound(ci, xh, 1.0, true)
 	# Lão Chả bám theo sau Mèn, rồi bay lên lượn vòng trên ụ đất, nói lời đe, rồi bay đi.
-	var tip := Vector2(hx - 97.0 + sin(s.t * 4.0) * 8.0, 336.0 + sin(s.t * 5.0) * 19.0)
+	var tip := Vector2(hx - 97.0 + sin(s.t * 4.0) * 8.0, 336.0 - BIRD_LIFT + sin(s.t * 5.0) * 19.0)
 	var flip := false
-	var wid := 284.0
+	var wid := 284.0 * BIRD_K
 	if T > ChaseSim.ESC_BIRD:
 		var a := (minf(T, ChaseSim.ESC_LEAVE) - ChaseSim.ESC_BIRD) * 1.1 + 2.2
-		var orb := Vector2(ChaseSim.ESC_HOLE_STOP + 260.0 * cos(a), 175.0 + 32.0 * sin(a * 2.0))
+		var orb := Vector2(ChaseSim.ESC_HOLE_STOP + 260.0 * cos(a), 200.0 + 32.0 * sin(a * 2.0))
 		var w := _ease((T - ChaseSim.ESC_BIRD) / 0.8)
 		tip = tip.lerp(orb, w)
 		flip = sin(a) > 0.0 and w > 0.6
-		wid = lerpf(284.0, 240.0, w)
+		wid = lerpf(284.0, 240.0, w) * BIRD_K
 		if T > ChaseSim.ESC_LEAVE:
 			var u := _ease((T - ChaseSim.ESC_LEAVE) / (ChaseSim.ESCAPE_TIME - ChaseSim.ESC_LEAVE))
 			tip = orb.lerp(Vector2(1560.0, -120.0), u)
@@ -286,9 +289,9 @@ static func _mound(ci: CanvasItem, xh: float, alpha: float, lip: bool) -> void:
 ## Lão Chả bay vòng trên trời: [vị trí mỏ, quay mặt sang trái?]; lúc mới tới (tt = 0) bay vào từ mép phải màn hình.
 static func _orbit_in(tt: float) -> Array:
 	var a := tt * 0.95 + 3.6
-	var p := Vector2(640.0 + 470.0 * cos(a), 270.0 + 40.0 * sin(a * 2.0) + 25.0 * sin(a))
+	var p := Vector2(640.0 + 470.0 * cos(a), 215.0 + 40.0 * sin(a * 2.0) + 25.0 * sin(a))
 	var w := _ease(tt / 1.6)
-	return [Vector2(1560.0, 230.0).lerp(p, w), sin(a) > 0.0 and w > 0.6]
+	return [Vector2(1560.0, 175.0).lerp(p, w), sin(a) > 0.0 and w > 0.6]
 
 
 # ---------------------------------------------------------------- cảnh gắp
