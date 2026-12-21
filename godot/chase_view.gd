@@ -152,8 +152,8 @@ static func _road(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hit
 		DuelView._ellipse(ci, 1028.0 + j * 39.0, 54, 13, 13, DuelView.RED if j < s.miss else DuelView.NAVY, DuelView.GOLD)
 	hits.append({"id": "duck", "rect": Rect2(0, 130, 580, 590)})
 	hits.append({"id": "jump", "rect": Rect2(580, 130, 700, 590)})
-	_kit(ci, "down", 79, 638, 146, s.duck or bool(held.get("down", false)))
-	_kit(ci, "up", 1201, 638, 153, not s.ground)
+	PadView.draw(ci, "down", s.duck or bool(held.get("down", false)))
+	PadView.draw(ci, "up", not s.ground)
 	var i := s.next_obstacle()
 	if i >= 0 and ChaseSim.obstacle_x(i) - s.d > 352.0 and ChaseSim.obstacle_x(i) - s.d < 815.0:
 		_cap(ci, font, Lang.t("chase_hint_duck" if ChaseSim.is_high(i) else "chase_hint_jump"), 640, 632, 207)
@@ -314,7 +314,7 @@ static func _cave(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hit
 	_bird_clock(ci, font, s)
 	_walk_buttons(ci, held, hits)
 	hits.append({"id": "jump", "rect": Rect2(480, 130, 800, 590)})
-	_kit(ci, "up", 1201, 638, 153, not s.ground)
+	PadView.draw(ci, "up", not s.ground)
 	if s.highest == 0:
 		_cap(ci, font, Lang.t("chase_tip"), 660, 650, 560)
 
@@ -537,20 +537,14 @@ static func _cap(ci: CanvasItem, font: Font, label: String, x: float, y: float, 
 	DuelView._text(ci, font, label, x, y, 21)
 
 
-## Nút điều khiển của bộ UI kit (art/village/ui), cùng cỡ và chỗ đứng như ở Làng Dế; đang giữ thì
-## thụt nhẹ. Vùng chạm do nơi gọi đặt, rộng hơn hình.
-static func _kit(ci: CanvasItem, icon: String, x: float, y: float, w: float, on: bool) -> void:
-	VillageView.kit_button(ci, icon, Vector2(x, y), w * (0.91 if on else 1.0))
-
-
 ## Hai mũi tên đi trái, phải (trong hang và trên cánh đồng).
 static func _walk_buttons(ci: CanvasItem, held: Dictionary, hits: Array) -> void:
 	hits.append({"id": "left", "rect": Rect2(0, 130, 146, 590)})
 	hits.append({"id": "right", "rect": Rect2(146, 130, 334, 590)})
-	_kit(ci, "left", 79, 638, 146, held.get("left", false))
-	_kit(ci, "right", 213, 638, 146, held.get("right", false))
+	PadView.draw(ci, "left", held.get("left", false))
+	PadView.draw(ci, "right", held.get("right", false))
 
 
 static func _pause_button(ci: CanvasItem, hits: Array) -> void:
-	_kit(ci, "pause", 1214, 59, 109, false)
-	hits.append({"id": "pause", "rect": Rect2(1160, 10, 108, 100)})
+	PadView.draw(ci, "pause")
+	hits.append({"id": "pause", "rect": PadView.rect("pause").grow(20.0)})

@@ -65,7 +65,7 @@ static func _walk_controls(ci: CanvasItem, font: Font, r: RoadSim, held: Diction
 	if r.mode != "trap" and r.mode != "free":
 		return
 	var what := r.target()
-	VillageView.hand_button(ci, hits, held, "use", what != "")
+	PadView.hand(ci, hits, held, "use", what != "")
 	if what != "":
 		var hint := Lang.t("road_use_report" if what == "report" else "road_use_knot")
 		DuelView._rect(ci, 640, 662, 420, 46, 22)
@@ -74,7 +74,7 @@ static func _walk_controls(ci: CanvasItem, font: Font, r: RoadSim, held: Diction
 
 ## Nút bàn tay và khung gợi ý như ở Đồi cỏ khi đứng cạnh người để trò chuyện: gần thì nút sáng viền vàng và hiện khung (chạm khung cũng như bấm nút), xa thì nút mờ.
 static func talk_prompt(ci: CanvasItem, font: Font, hits: Array, held: Dictionary, near: bool, hint: String) -> void:
-	VillageView.hand_button(ci, hits, held, "talk", near)
+	PadView.hand(ci, hits, held, "talk", near)
 	if not near:
 		return
 	var box := Rect2(398, 520, 400, 190)
