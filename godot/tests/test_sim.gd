@@ -604,6 +604,9 @@ func _test_journal() -> void:
 func _test_store() -> void:
 	var sv := SaveData.new()
 	sv.persist = false
+	# Các gói đang tạm khóa; phần dưới thử cơ chế mua khi mở, rồi kiểm khóa ở cuối.
+	_check(not Store.packs_enabled and Store.purchase(sv, "noel_combo") == "disabled" and sv.purchased.is_empty(), "gói Noel tạm khóa: không mua được")
+	Store.packs_enabled = true
 	_check(Store.test_mode, "mặc định cửa hàng ở chế độ thử (không tính tiền)")
 	_check(Store.price_text({"price": 59000}) == "59.000₫" and Store.price_text({"price": 1250000}) == "1.250.000₫", "định dạng giá")
 	var combo := 0
@@ -639,6 +642,7 @@ func _test_store() -> void:
 	j.detail = "noel_tree"
 	_check(j.act("dp") == "click" and j.is_placed("noel_tree") and sv.decor_placed.has("noel_tree"), "đặt cây thông vào hang")
 	_check(j.act("dp") == "click" and not j.is_placed("noel_tree"), "cất cây thông đi")
+	Store.packs_enabled = false
 	# Đang khóa trang bị: không mặc, tháo, đổi được; bản lưu cũ có đổi thì đọc lại vẫn là bộ mặc định.
 	JournalSim.gear_locked = true
 	j.act("gear")
@@ -692,6 +696,9 @@ func _test_store() -> void:
 	j2.act("sp2")
 	_check(j2.shop == 2 and not j2.shop_ask, "chọn gói trang trí")
 	j2.act("buy")
+	_check(not j2.shop_ask and j2.shop_note == "jr_buy_disabled", "gói tạm khóa: bấm Mua không hỏi")
+	Store.packs_enabled = true
+	j2.act("buy")
 	_check(j2.shop_ask, "bấm Mua thì hỏi xác nhận")
 	j2.act("buy_no")
 	_check(not j2.shop_ask and j2.save.purchased.is_empty(), "để sau thì không mua")
@@ -702,6 +709,7 @@ func _test_store() -> void:
 	_check(j2.shop_done == "", "đóng bảng đã mua")
 	j2.act("buy")
 	_check(not j2.shop_ask, "đã sở hữu thì không hỏi mua nữa")
+	Store.packs_enabled = false
 	# Qua làng: nút Cửa hàng mở và đóng.
 	var v := _vs()
 	v.press("shop")

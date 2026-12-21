@@ -9,6 +9,8 @@ extends RefCounted
 ## Giá hiển thị tạm; sau này lấy từ cửa hàng (đúng tiền tệ từng nước).
 
 static var test_mode := true
+## Tạm vô hiệu hóa các gói (Noel…): xem được nhưng không mua được, tới khi có thân dế và trang phục mới.
+static var packs_enabled := false
 
 ## Sản phẩm: mã nội bộ, mã trên cửa hàng, giá (đồng), nội dung. `gear` là trang phục, `decor` là đồ trang trí hang.
 const PRODUCTS := [
@@ -60,12 +62,14 @@ static func grant(save: SaveData, id: String) -> void:
 	save.save()
 
 
-## Mua một sản phẩm. Trả về "ok", "owned" (đã có), "unavailable" (chưa nối cổng thanh toán) hoặc "unknown".
+## Mua một sản phẩm. Trả về "ok", "owned" (đã có), "disabled" (gói tạm khóa), "unavailable" (chưa nối cổng thanh toán) hoặc "unknown".
 static func purchase(save: SaveData, id: String) -> String:
 	if find(id) < 0:
 		return "unknown"
 	if save.purchased.has(id):
 		return "owned"
+	if not packs_enabled:
+		return "disabled"
 	if not test_mode:
 		# Chưa có cổng thanh toán thật: không cấp gì.
 		return "unavailable"

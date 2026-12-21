@@ -553,6 +553,8 @@ const TEXT := {
 	"jr_buy_ok": ["", ""],
 	"jr_buy_owned": ["Bạn đã có gói này.", "You already own this."],
 	"jr_buy_unavailable": ["Cửa hàng chưa mở bán, chưa mua được.", "The shop is closed, cannot buy yet."],
+	"jr_buy_disabled": ["Gói này tạm khoá, sẽ mở khi có thân dế và trang phục mới.", "This pack is locked for now; it opens with new bodies and outfits."],
+	"jr_pack_off": ["Tạm khoá", "Locked"],
 	"jr_buy_unknown": ["Không tìm thấy gói này.", "Unknown pack."],
 	"jr_confirm_t": ["Xác nhận mua", "Confirm purchase"],
 	"jr_bought_t": ["Đã mua xong", "Purchase complete"],

@@ -278,10 +278,8 @@ func _process(delta: float) -> bool:
 				t = 0.0
 		26:
 			if t > 0.1:
-				_ok(v.jr.shop_ask and main.save.purchased.is_empty(), "bấm Mua thì hỏi xác nhận, chưa mua")
-				_touch(9, _at("jr-buy_yes"), true)
-				_touch(9, Vector2.ZERO, false)
-				step = 27
+				_ok(not v.jr.shop_ask and main.save.purchased.is_empty() and v.jr.shop_note == "jr_buy_disabled", "gói Noel tạm khóa: bấm Mua không hỏi, không mua")
+				step = 29
 				t = 0.0
 		27:
 			if t > 0.1:

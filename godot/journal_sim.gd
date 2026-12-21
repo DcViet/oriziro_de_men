@@ -454,6 +454,9 @@ func act(id: String) -> String:
 	if id == "buy":
 		if Store.owned(save, String(Store.PRODUCTS[shop]["id"])):
 			return ""
+		if not Store.packs_enabled:
+			shop_note = "jr_buy_disabled"
+			return "click"
 		shop_ask = true
 		return "click"
 	if id == "buy_no":

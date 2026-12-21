@@ -423,6 +423,9 @@ static func _gear(ci: CanvasItem, font: Font, jr: JournalSim) -> void:
 				pic(ci, "equipment/empty_" + slot, x, y, 88)
 			if k != "":
 				icon(ci, k, x + 11, y + 9, 66)
+				if JournalSim.gear_locked:
+					# Ổ khóa tạm ở góc ô: trang bị mặc định đang khóa.
+					pic(ci, "nav/lock", x + 54, y + 50, 38)
 			txt(ci, f, Lang.t("jr_slot_" + slot), x + 44, y + 98, 19, BROWN, 0, 104)
 			hit("jr-sl" + slot, x, y, 88, 104)
 	txt(ci, f, Lang.t("jr_gear_locked" if JournalSim.gear_locked else "jr_gear_hint"), 441, 712, 21, RUST if JournalSim.gear_locked else BROWN, 0, 530)
@@ -574,6 +577,12 @@ static func draw_shop(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionar
 		pic(ci, "extra/owned", 275, 635, 340, 66)
 		txt(ci, DuelView._font(font), Lang.t("jr_owned"), 445, 668, 28, CREAM, 0, 280)
 		hit("jr-buy", 275, 635, 340, 66)
+	elif not Store.packs_enabled:
+		# Gói tạm khóa: nút xám kèm ổ khóa, bấm không mua được.
+		pic(ci, "extra/buy", 265, 618, 360, 100, Color(0.55, 0.55, 0.55, 0.75))
+		txt(ci, DuelView._font(font), Lang.t("jr_pack_off"), 445, 667, 28, CREAM, 0, 230)
+		pic(ci, "nav/lock", 292, 640, 54, 54)
+		hit("jr-buy", 275, 625, 340, 85)
 	else:
 		# Nút Mua là mảng đỏ (màu tương tác) của bộ UI.
 		pic(ci, "extra/buy", 265, 618, 360, 100)
@@ -583,7 +592,7 @@ static func draw_shop(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionar
 	for n in Store.PRODUCTS.size():
 		var q: Dictionary = Store.PRODUCTS[n]
 		var ic := JournalSim.art_of(String(q["icon"]))
-		row(ci, font, n, String(ic[0]), Lang.t("jr_pr_" + String(q["id"])), Lang.t("jr_owned_short") if Store.owned(jr.save, String(q["id"])) else Store.price_text(q), false, n == i, "jr-sp%d" % n, 94.0, ic[1])
+		row(ci, font, n, String(ic[0]), Lang.t("jr_pr_" + String(q["id"])), Lang.t("jr_owned_short") if Store.owned(jr.save, String(q["id"])) else Store.price_text(q), not Store.packs_enabled and not Store.owned(jr.save, String(q["id"])), n == i, "jr-sp%d" % n, 94.0, ic[1])
 	btn(ci, font, Lang.t("jr_restore"), 877, 566, 546, "jr-restore", false, 70.0)
 	if jr.shop_note != "":
 		note(ci, Lang.t(jr.shop_note), 1150, 668, 22, RUST, 540)
