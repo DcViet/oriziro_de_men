@@ -1,6 +1,6 @@
 # Nội dung đăng cửa hàng (Google Play, App Store)
 
-Chép nguyên văn vào Play Console và App Store Connect. Giới hạn ký tự đã đếm sẵn. Bản phát hành đầu **không có mua trong ứng dụng, không quảng cáo, không đăng nhập** (các gói Noel đang khóa trong game, xem `docs/STORE_RELEASE.md`), nên mô tả dưới đây không nhắc tới chúng.
+Chép nguyên văn vào Play Console và App Store Connect. Giới hạn ký tự đã đếm sẵn. Game **không có mua trong ứng dụng, không quảng cáo, không đăng nhập**. Mô tả không nhắc tên tác phẩm hay tác giả nào khác.
 
 | | Giá trị |
 |---|---|
@@ -19,34 +19,34 @@ Chép nguyên văn vào Play Console và App Store Connect. Giới hạn ký t�
 
 ## Tiếng Việt (ngôn ngữ chính)
 
-**Mô tả ngắn (Play, tối đa 80 ký tự)** — 70 ký tự
+**Mô tả ngắn (Play, tối đa 80 ký tự)** — 71 ký tự
 
 ```
-Dế Mèn phiêu lưu: đấu võ đài, thoát Lão Chả, giữ Gốc Đa. Chơi offline.
+Mèn Gió phiêu lưu: đấu võ đài, thoát Lão Chả, giữ Gốc Đa. Chơi offline.
 ```
 
-**Phụ đề (Apple, tối đa 30 ký tự)** — 30 ký tự
+**Phụ đề (Apple, tối đa 30 ký tự)** — 27 ký tự
 
 ```
-Dế Mèn phiêu lưu ký, tranh màu
+Chuyện chú dế ham phiêu lưu
 ```
 
-**Văn bản quảng bá (Apple, tối đa 170 ký tự, sửa được không cần nộp lại)** — 146 ký tự
+**Văn bản quảng bá (Apple, tối đa 170 ký tự, sửa được không cần nộp lại)** — 147 ký tự
 
 ```
-Theo chân Dế Mèn rời hang, đấu võ đài, mở đường về Chợ Lá, chạy khỏi Lão Chả và giữ Gốc Đa. Tranh vẽ tay màu nước, chơi một ngón, không quảng cáo.
+Theo chân Mèn Gió rời hang, đấu võ đài, mở đường về Chợ Lá, chạy khỏi Lão Chả và giữ Gốc Đa. Tranh vẽ tay màu nước, chơi một ngón, không quảng cáo.
 ```
 
 **Từ khóa (Apple, tối đa 100 ký tự, ngăn bằng dấu phẩy, không dấu cách)** — 90 ký tự. Không dùng "trẻ em" (chỉ ứng dụng trong Kids Category mới được ngụ ý dành cho trẻ) và không dùng tên tác giả làm từ khóa
 
 ```
-dế mèn,phiêu lưu,côn trùng,võ đài,thủ thành,chạy,offline,việt nam,truyện,dân gian,màu nước
+chú dế,phiêu lưu,côn trùng,võ đài,thủ thành,chạy,offline,việt nam,truyện,dân gian,màu nước
 ```
 
 **Mô tả đầy đủ (tối đa 4000 ký tự)**
 
 ```
-Cuộc phiêu lưu của Mèn Gió là game phiêu lưu màn hình ngang, lấy cảm hứng từ "Dế Mèn phiêu lưu ký" của nhà văn Tô Hoài, kể lại bằng tranh màu nước vẽ tay và giọng kể dân gian, hóm hỉnh.
+Cuộc phiêu lưu của Mèn Gió là game phiêu lưu màn hình ngang về một chú dế ham đi xa, kể bằng tranh màu nước vẽ tay và giọng kể dân gian, hóm hỉnh.
 
 Mèn Gió là chú dế trẻ ở trong hang dưới gốc đa, mới lớn, hơi kiêu và rất muốn ra đời. Bạn dẫn Mèn đi qua đồng cỏ, đường hầm, chợ lá và cả cánh đồng lúa, gặp đủ loại bạn bè và đối thủ trên đường.
 
@@ -116,7 +116,7 @@ cricket,adventure,vietnam,insect,folk tale,arena,tower defense,runner,offline,wa
 **Full description (max 4000)**
 
 ```
-The Adventures of Mèn Gió is a landscape adventure game inspired by "Dế Mèn phiêu lưu ký" (Diary of a Cricket) by the Vietnamese writer Tô Hoài, retold with hand-painted watercolor art and a wry, folk-tale voice.
+The Adventures of Mèn Gió is a landscape adventure game about a young cricket who longs to see the world, told with hand-painted watercolor art and a wry, folk-tale voice.
 
 Mèn is a young cricket living in a burrow under the old banyan: proud, a little cocky, and itching to see the world. You lead him through meadows, tunnels, the Leaf Market and the golden rice fields, meeting friends and rivals along the way.
 

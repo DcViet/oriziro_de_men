@@ -1,6 +1,6 @@
 name: Build mobile (APK, IPA)
 
-# Chạy tay: tab Actions > "Build mobile" > Run workflow. Hoặc đẩy tag dạng v0.1.0.
+# Chạy tay: tab Actions > "Build mobile" > Run workflow. Hoặc đẩy tag dạng v1.0.0.
 #   - Android: file .apk (kèm bản .apk ký thử nếu chưa có khóa thật). Cần secrets để ký bằng khóa thật, xem docs/BUILD_MOBILE.md.
 #   - iOS: có đủ secrets Apple thì ra file .ipa đã ký; thiếu thì ra dự án Xcode (.zip) để mở bằng Xcode trên Mac.
 

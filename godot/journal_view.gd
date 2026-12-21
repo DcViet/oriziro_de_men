@@ -362,17 +362,10 @@ static func _bag(ci: CanvasItem, font: Font, jr: JournalSim) -> void:
 	var f := DuelView._font(font)
 	btn(ci, font, Lang.t("jr_items"), 172, 170, 170, "jr-items", jr.sub == "items")
 	btn(ci, font, Lang.t("jr_gear"), 350, 170, 170, "jr-gear", jr.sub == "gear")
-	# Tab Trang trí chỉ hiện khi cửa hàng mở hoặc đã có đồ trang trí (đồ chỉ có từ gói mua).
-	if Store.packs_enabled or not jr.save.decor_owned.is_empty():
-		btn(ci, font, Lang.t("jr_decor"), 528, 170, 170, "jr-decor", jr.sub == "decor")
-	elif jr.sub == "decor":
-		jr.sub = "items"
 	if jr.sub == "gear":
 		_gear(ci, font, jr)
 		return
 	var keys: Array[String] = jr.bag_items()
-	if jr.sub == "decor":
-		keys = jr.decor_items()
 	if not keys.has(jr.detail) and not keys.is_empty():
 		jr.detail = keys[0]
 	for n in keys.size():
@@ -383,30 +376,17 @@ static func _bag(ci: CanvasItem, font: Font, jr: JournalSim) -> void:
 		icon(ci, k, x + 16, y + 12, 97)
 		if jr.sub == "items" and not JournalSim.TOOLS.has(k):
 			txt(ci, f, "×%d" % jr.count(k), x + 110, y + 104, 23, BROWN, 1)
-		elif (jr.sub == "gear" and jr.is_worn(k)) or (jr.sub == "decor" and jr.is_placed(k)):
+		elif jr.sub == "gear" and jr.is_worn(k):
 			pic(ci, "actions/confirm", x + 79, y + 78, 48)
 		hit("jr-bi" + k, x, y, 129, 129)
-	var hint := {"items": "jr_pick_hint", "gear": "jr_gear_hint", "decor": "jr_decor_hint"}[jr.sub] as String
-	txt(ci, f, Lang.t(hint), 440, 665 if keys.size() <= 8 else 700, 24, BROWN, 0, 505)
-	if keys.is_empty():
-		head(ci, font, Lang.t("jr_t_bag"))
-		note_wrap(ci, Lang.t("jr_empty_decor"), 1148, 450, 28, 470, 36)
-		return
+	txt(ci, f, Lang.t("jr_pick_hint"), 440, 665 if keys.size() <= 8 else 700, 24, BROWN, 0, 505)
 	head(ci, font, Lang.t("jr_n_" + jr.detail))
 	icon(ci, jr.detail, 1050, 254, 188)
-	if jr.sub == "gear":
-		txt(ci, f, Lang.t("jr_on" if jr.is_worn(jr.detail) else "jr_can"), 1148, 486, 30, BROWN, 0, 520)
-		btn(ci, font, Lang.t("jr_unwear" if jr.is_worn(jr.detail) else "jr_wear"), 976, 540, 350, "jr-bw", true)
-		note(ci, Lang.t("jr_gear_note"), 1150, 688, 20, INK, 520)
-	elif jr.sub == "decor":
-		txt(ci, f, Lang.t("jr_in_cave" if jr.is_placed(jr.detail) else "jr_not_in_cave"), 1148, 486, 30, BROWN, 0, 520)
-		btn(ci, font, Lang.t("jr_unplace" if jr.is_placed(jr.detail) else "jr_place"), 976, 540, 350, "jr-dp", true)
-		note(ci, Lang.t("jr_decor_note"), 1150, 688, 20, INK, 520)
-	else:
-		note_wrap(ci, Lang.t("jr_d_" + jr.detail), 1148, 500, 26, 470, 34)
+	note_wrap(ci, Lang.t("jr_d_" + jr.detail), 1148, 500, 26, 470, 34)
 
 
-## Trang bị kiểu Diablo: Mèn đứng giữa, tám ô trang bị hai bên (chạm ô để tháo); trang bên phải là túi trang bị (chạm món để mặc).
+## Trang bị kiểu Diablo: Mèn đứng giữa, tám ô trang bị hai bên; trang bên phải là túi trang bị. Bản hiện tại bộ đồ cố định
+## (JournalSim.gear_locked): chạm ô hay món trong túi chỉ để xem tên và lời tả, không mặc, tháo.
 static func _gear(ci: CanvasItem, font: Font, jr: JournalSim) -> void:
 	var f := DuelView._font(font)
 	if not JournalSim.EQUIP.has(jr.detail):
@@ -427,12 +407,10 @@ static func _gear(ci: CanvasItem, font: Font, jr: JournalSim) -> void:
 				pic(ci, "equipment/empty_" + slot, x, y, 88)
 			if k != "":
 				icon(ci, k, x + 11, y + 9, 66)
-				if JournalSim.gear_locked:
-					# Ổ khóa tạm ở góc ô: trang bị mặc định đang khóa.
-					pic(ci, "nav/lock", x + 54, y + 50, 38)
 			txt(ci, f, Lang.t("jr_slot_" + slot), x + 44, y + 98, 19, BROWN, 0, 104)
 			hit("jr-sl" + slot, x, y, 88, 104)
-	txt(ci, f, Lang.t("jr_gear_locked" if JournalSim.gear_locked else "jr_gear_hint"), 441, 712, 21, RUST if JournalSim.gear_locked else BROWN, 0, 530)
+	# Bộ đồ cố định (gear_locked): màn này chỉ để xem từng món Mèn đang mặc.
+	txt(ci, f, Lang.t("jr_gear_view" if JournalSim.gear_locked else "jr_gear_hint"), 441, 712, 21, BROWN, 0, 530)
 	head(ci, font, Lang.t("jr_gear_bag"))
 	var keys: Array[String] = jr.gear_bag()
 	for n in 12:
@@ -446,8 +424,12 @@ static func _gear(ci: CanvasItem, font: Font, jr: JournalSim) -> void:
 		icon(ci, k, x + 16, y + 12, 97)
 		hit("jr-bi" + k, x, y, 129, 129)
 	if jr.detail != "":
-		var state := Lang.t("jr_on" if jr.is_worn(jr.detail) else "jr_can")
-		txt(ci, f, "%s · %s" % [Lang.t("jr_n_" + jr.detail), state], 1148, 686, 28, GREEN, 0, 540)
+		var label := Lang.t("jr_n_" + jr.detail)
+		if jr.is_worn(jr.detail):
+			label = "%s · %s" % [label, Lang.t("jr_on")]
+		elif not JournalSim.gear_locked:
+			label = "%s · %s" % [label, Lang.t("jr_can")]
+		txt(ci, f, label, 1148, 686, 28, GREEN, 0, 540)
 		note(ci, Lang.t("jr_d_" + jr.detail), 1148, 714, 20, INK, 540)
 	elif keys.is_empty():
 		note(ci, Lang.t("jr_gear_none"), 1148, 700, 22, INK, 540)
@@ -525,119 +507,6 @@ static func draw_pause(ci: CanvasItem, font: Font, held: Dictionary, hits: Array
 		var down: bool = held.get(String(rows[n][0]), false)
 		btn(ci, font, String(rows[n][1]), 575.0 + (8.0 if down else 0.0), y + (3.0 if down else 0.0), 450.0 - (16.0 if down else 0.0), String(rows[n][0]), bool(rows[n][2]), 85.0 - (6.0 if down else 0.0))
 	ci.draw_set_transform_matrix(screen)
-
-
-# ---------------------------------------------------------------- cửa hàng
-
-## Cửa hàng: sổ một tab. Trang trái là chi tiết sản phẩm (nội dung, giá, nút mua), trang phải là danh sách. Mua có bảng xác nhận
-## và bảng thành công riêng. Chế độ thử được ghi rõ ở cuối trang phải.
-static func draw_shop(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hits: Array) -> void:
-	var jr := s.jr
-	var e := s.book_eased()
-	_hits = hits
-	var modal := jr.shop_ask or jr.shop_done != ""
-	_live = s.book_ready() and not modal
-	_lift = (1.0 - e) * 120.0
-	ci.draw_set_transform_matrix(screen)
-	ci.draw_rect(Rect2(0, 0, 1280, 720), Color(0.035, 0.1, 0.07, 0.67 * e))
-	_base(ci)
-	book(ci)
-	var f := DuelView._font(font)
-	tab(ci, f, TAB_X, "nav/coin", Lang.t("jr_t_shop"), true)
-	VillageView.kit_button(ci, "close", Vector2(1514.5, 96.5), 100.0 * (0.91 if held.get("close", false) else 1.0))
-	hit("close", 1470, 52, 89, 89)
-	var i := jr.shop
-	var p: Dictionary = Store.PRODUCTS[i]
-	var id := String(p["id"])
-	var have := Store.owned(jr.save, id)
-	txt(ci, f, Lang.t("jr_shop_head"), 445, 198, 25, RUST, 0)
-	txt(ci, f, Lang.t("jr_pr_" + id), 445, 245, 38, GREEN, 0, 540)
-	note_wrap(ci, Lang.t("jr_prd_" + id), 445, 305, 24, 520, 31)
-	var rows: Array = []
-	if (p["gear"] as Array).size() > 0:
-		rows.append(p["gear"])
-	if (p["decor"] as Array).size() > 0:
-		rows.append(p["decor"])
-	var y0 := 375.0 if rows.size() == 2 else 450.0
-	for r in rows.size():
-		var arr: Array = rows[r]
-		for n in arr.size():
-			var cx := 445.0 + (n - (arr.size() - 1) * 0.5) * 150.0
-			var cy := y0 + r * 122.0
-			pic(ci, "extra/product", cx - 52, cy - 52, 104)
-			icon(ci, String(arr[n]), cx - 40, cy - 42, 80)
-			note(ci, Lang.t("jr_n_" + String(arr[n])), cx, cy + 66, 18, INK, 140)
-	if bool(p["combo"]):
-		var sum := 0
-		for q in Store.PRODUCTS:
-			if not bool(q["combo"]):
-				sum += int(q["price"])
-		# Nhãn Combo (mảng vàng) ở góc tiêu đề và dải "tiết kiệm" của bộ UI màu nước.
-		pic(ci, "extra/combo", 520, 226, 150, 38)
-		txt(ci, f, "Combo", 595, 245, 22, INK, 0, 120)
-		pic(ci, "extra/save", 285, 580, 320, 40)
-		txt(ci, f, Lang.tf("jr_save", [Store.price_text({"price": sum - int(p["price"])})]), 445, 599, 22, CREAM, 0, 290)
-	if have:
-		pic(ci, "extra/owned", 275, 635, 340, 66)
-		txt(ci, DuelView._font(font), Lang.t("jr_owned"), 445, 668, 28, CREAM, 0, 280)
-		hit("jr-buy", 275, 635, 340, 66)
-	elif not Store.packs_enabled:
-		# Gói tạm khóa: nút xám kèm ổ khóa, bấm không mua được.
-		pic(ci, "extra/buy", 265, 618, 360, 100, Color(0.55, 0.55, 0.55, 0.75))
-		txt(ci, DuelView._font(font), Lang.t("jr_pack_off"), 445, 667, 28, CREAM, 0, 230)
-		pic(ci, "nav/lock", 292, 640, 54, 54)
-		hit("jr-buy", 275, 625, 340, 85)
-	else:
-		# Nút Mua là mảng đỏ (màu tương tác) của bộ UI.
-		pic(ci, "extra/buy", 265, 618, 360, 100)
-		txt(ci, DuelView._font(font), Lang.tf("jr_buy", [Store.price_text(p)]), 445, 667, 30, CREAM, 0, 290)
-		hit("jr-buy", 275, 625, 340, 85)
-	head(ci, font, Lang.t("jr_shop_list"))
-	for n in Store.PRODUCTS.size():
-		var q: Dictionary = Store.PRODUCTS[n]
-		var ic := JournalSim.art_of(String(q["icon"]))
-		row(ci, font, n, String(ic[0]), Lang.t("jr_pr_" + String(q["id"])), Lang.t("jr_owned_short") if Store.owned(jr.save, String(q["id"])) else Store.price_text(q), not Store.packs_enabled and not Store.owned(jr.save, String(q["id"])), n == i, "jr-sp%d" % n, 94.0, ic[1])
-	btn(ci, font, Lang.t("jr_restore"), 877, 566, 546, "jr-restore", false, 70.0)
-	if jr.shop_note != "":
-		note(ci, Lang.t(jr.shop_note), 1150, 668, 22, RUST, 540)
-	if Store.packs_enabled:
-		note(ci, Lang.t("jr_test_mode" if Store.test_mode else "jr_store_off"), 1150, 715, 21, RUST, 560)
-	if jr.shop_ask:
-		_shop_modal(ci, font, p, true, s.book_ready())
-	elif jr.shop_done != "":
-		_shop_modal(ci, font, Store.PRODUCTS[Store.find(jr.shop_done)], false, s.book_ready())
-	ci.draw_set_transform_matrix(screen)
-
-
-## Bảng xác nhận mua (ask) hoặc báo đã mua xong.
-static func _shop_modal(ci: CanvasItem, font: Font, p: Dictionary, ask: bool, ready: bool) -> void:
-	var f := DuelView._font(font)
-	var ink := Color("4a2a0c")
-	rect(ci, 0, 0, 1600, 900, Color("0d2019aa"))
-	Kit.panel(ci, Rect2(392, 154, 816, 592), "reward")
-	txt(ci, f, Lang.t("jr_confirm_t" if ask else "jr_bought_t"), 800, 232, 38, ink, 0, 640)
-	txt(ci, f, Lang.t("jr_pr_" + String(p["id"])), 800, 292, 32, Color("8a3a0c"), 0, 640)
-	var all: Array = []
-	all.append_array(p["gear"])
-	all.append_array(p["decor"])
-	for n in all.size():
-		var cx := 800.0 + (n - (all.size() - 1) * 0.5) * 118.0
-		icon(ci, String(all[n]), cx - 46, 330, 92)
-	if ask:
-		txt(ci, f, Store.price_text(p), 800, 470, 40, ink, 0, 400)
-		note(ci, Lang.t("jr_test_mode" if Store.test_mode else "jr_store_off"), 800, 520, 22, Color("8f1f10"), 640)
-		_modal_btn(ci, f, Lang.t("jr_cancel"), 458, 575, 300, "jr-buy_no", false, ready)
-		_modal_btn(ci, f, Lang.t("jr_pay"), 842, 575, 300, "jr-buy_yes", true, ready)
-	else:
-		note(ci, Lang.t("jr_bought_note"), 800, 490, 26, ink, 640)
-		_modal_btn(ci, f, Lang.t("jr_continue"), 650, 575, 300, "jr-sd", true, ready)
-
-
-static func _modal_btn(ci: CanvasItem, f: Font, label: String, x: float, y: float, w: float, id: String, active: bool, ready: bool) -> void:
-	Kit.button(ci, Rect2(x, y, w, 85), active)
-	txt(ci, f, label, x + w * 0.5, y + 39, 30, Kit.label_color(active), 0, w * 0.8)
-	if ready:
-		_hits.append({"rect": Rect2(x * K, (y + _lift) * K, w * K, 85 * K), "id": id})
 
 
 # ---------------------------------------------------------------- bản đồ hang phóng to

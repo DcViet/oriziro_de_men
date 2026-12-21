@@ -1,6 +1,6 @@
 # Câu trả lời khai báo cho cửa hàng
 
-Dựa trên bản phát hành đầu: **ngoại tuyến hoàn toàn, không tài khoản, không quảng cáo, không mua trong ứng dụng** (các gói Noel khóa bằng `Store.packs_enabled := false`; nếu mở lại phải khai báo lại, xem cuối tệp). Cách duy nhất game dùng mạng là mở trình duyệt tới trang web studio và trang chính sách khi người chơi bấm. Dữ liệu chơi (tiến độ, cài đặt âm thanh, ngôn ngữ) chỉ nằm trong tệp lưu trên máy, không gửi đi đâu. Đối chiếu lại với `docs/privacy/cuocphieuluucuamengio.html` trước khi nộp: hai nơi phải nói cùng một điều.
+Dựa trên bản 1.0.0: **ngoại tuyến hoàn toàn, không tài khoản, không quảng cáo, không mua trong ứng dụng** (mã cửa hàng và quảng cáo đã gỡ hẳn; nếu thêm lại phải khai báo lại, xem cuối tệp). Cách duy nhất game dùng mạng là mở trình duyệt tới trang web studio và trang chính sách khi người chơi bấm. Dữ liệu chơi (tiến độ, cài đặt âm thanh, ngôn ngữ) chỉ nằm trong tệp lưu trên máy, không gửi đi đâu. Đối chiếu lại với `docs/privacy/cuocphieuluucuamengio.html` trước khi nộp: hai nơi phải nói cùng một điều.
 
 Các câu hỏi của cửa hàng đổi theo thời gian: dưới đây là đáp án dự kiến, hãy đọc kỹ từng câu hỏi hiện hành rồi trả lời đúng sự thật.
 
@@ -23,7 +23,7 @@ Các câu hỏi của cửa hàng đổi theo thời gian: dưới đây là đ�
 
 **Tài khoản cá nhân mới:** Google yêu cầu thử nghiệm kín (closed testing) với một số người thử tối thiểu trong 14 ngày liên tục trước khi xin lên bản chính thức. Xem điều kiện hiện hành trong Play Console (Dashboard > "Chạy thử nghiệm kín"). Tài khoản tổ chức thường không phải làm bước này.
 
-**Đối tượng trẻ em:** truyện gốc dành cho thiếu nhi và game không có quảng cáo hay thu thập dữ liệu nên đáp ứng được chính sách Gia đình (Families). Nếu chọn nhóm tuổi dưới 13, Play áp dụng thêm chính sách Families (ví dụ nội dung phải phù hợp, không SDK không được chứng nhận); game hiện không có SDK nào. Chọn nhóm tuổi là quyết định của chủ sản phẩm.
+**Đối tượng trẻ em:** game không có quảng cáo hay thu thập dữ liệu nên đáp ứng được chính sách Gia đình (Families). Nếu chọn nhóm tuổi dưới 13, Play áp dụng thêm chính sách Families (ví dụ nội dung phải phù hợp, không SDK không được chứng nhận); game hiện không có SDK nào. Chọn nhóm tuổi là quyết định của chủ sản phẩm.
 
 ## App Store Connect
 
@@ -51,7 +51,7 @@ Cuộc phiêu lưu của Mèn Gió is a single-player, fully offline adventure g
 How to play: on the title screen tap "Bắt đầu" (Play). A short story intro follows (tap to continue, or Skip). Language can be switched in Settings (Vietnamese / English).
 
 Things you may notice:
-- Journal > Bag > Outfit shows the character's default outfit with lock icons. Outfit changing is not part of this version; nothing can be purchased or unlocked there.
+- Journal > Bag > Outfit is a view of what the character wears; tap an item to read about it. There is nothing to buy anywhere in the game.
 - After the final battle the ending shows a short teaser for a future Part II ("Coming Soon"). The current version is a complete story with its own ending.
 - Keyboard shortcuts (for iPad keyboards) only mirror on-screen buttons; there are no hidden features.
 - The only external links are the studio website and the privacy policy, opened in the browser from the Policy button on the title screen.
@@ -59,9 +59,10 @@ Things you may notice:
 
 **Privacy manifest:** Godot sinh `PrivacyInfo.xcprivacy` khi xuất iOS. Sau lần xuất đầu, mở dự án Xcode kiểm tra tệp này tồn tại (Apple từ chối bản thiếu khai báo API lý do bắt buộc).
 
-## Nếu sau này mở lại mua trong ứng dụng (gói Noel)
+## Nếu sau này thêm mua trong ứng dụng hoặc quảng cáo
 
-1. Nối Google Play Billing và StoreKit (cần plugin), thay thân `Store.purchase`, lấy giá thật từ cửa hàng, đặt `Store.test_mode := false`, `Store.packs_enabled := true`, mở khóa trang bị (`JournalSim.gear_locked := false`) khi đã có trang phục.
-2. Khai báo ba sản phẩm không tiêu thụ: `com.orizirostudio.mengio.noel_combo`, `noel_costume`, `noel_decor` ở cả Play Console và App Store Connect.
-3. Cập nhật trang chính sách quyền riêng tư, Data safety (mục "Mua hàng") và App Privacy (Purchases).
-4. Nếu nhóm đối tượng gồm trẻ em: kiểm tra quy định mua hàng cho trẻ và cơ chế xác nhận của cha mẹ.
+Bản 1.0.0 không có mã nào cho việc bán hay quảng cáo. Thêm lại là làm tính năng mới:
+
+1. Mua hàng: bắt buộc dùng Google Play Billing và StoreKit (In-App Purchase), khai báo sản phẩm ở cả hai cửa hàng, giá lấy từ cửa hàng.
+2. Quảng cáo: khai báo "có quảng cáo" ở Play, điền lại Data safety và App Privacy theo SDK quảng cáo dùng, cập nhật trang chính sách quyền riêng tư; nếu đối tượng có trẻ em thì chỉ dùng SDK được chứng nhận cho trẻ.
+3. Cập nhật trang chính sách quyền riêng tư và mô tả cửa hàng (hiện ghi "không quảng cáo, không mua hàng").

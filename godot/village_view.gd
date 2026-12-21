@@ -391,17 +391,6 @@ static func _decor(ci: CanvasItem, s: VillageSim) -> void:
 		var top: float = base - d * float(FOOT[name])
 		var x := float(item[1])
 		ci.draw_texture_rect(tex("props/%s.png" % name), Rect2(x - d * 0.5, top, -d if bool(item[3]) else d, d), false)
-	if s.room == "home":
-		# Đồ trang trí mua ở cửa hàng và đã đặt vào hang (hình tạm nhuộm màu, chờ họa sĩ).
-		for k in JournalSim.DECOR:
-			if not s.jr.is_placed(k):
-				continue
-			var a := JournalSim.art_of(k)
-			var name := String(a[0]).trim_prefix("props/")
-			var d := {"noel_tree": 210.0, "noel_gift": 120.0, "noel_lamp": 160.0}[k] as float
-			var top: float = base - d * float(FOOT.get(name, 0.85))
-			var x: float = JournalSim.DECOR_X[k]
-			ci.draw_texture_rect(JournalView.img(String(a[0])), Rect2(x - d * 0.5, top, d, d), false, a[1])
 	if s.room == "pantry":
 		# Kho thức ăn bày đúng số đang có: mỗi 4 đơn vị một giỏ cỏ, một bình sương.
 		for i in ceili(4.0 * s.home.grass / s.home.cap()):
@@ -534,8 +523,6 @@ static func _hud(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hi
 	ci.draw_texture_rect(kit("hud/clover"), Rect2(687, 34, 43, 43), false)
 	pen(ci, "%d/%d" % [s.collected(), VillageSim.NEED], 765, 56, 34, 76)
 	hits.append({"rect": Rect2(567, 18, 256, 74), "id": "map"})
-	if Store.packs_enabled:
-		_chip(ci, hits, held, "shop", Vector2(1081, 50), 62.0, "nav/coin", false)
 	_chip(ci, hits, held, "book", Vector2(1159.5, 50.5), 75.0, "nav/journal", true)
 	PadView.button(ci, hits, held, "pause")
 	PadView.button(ci, hits, held, "left")
@@ -596,9 +583,6 @@ static func _modal(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, 
 		return
 	if s.mode == "pause":
 		JournalView.draw_pause(ci, font, held, hits, sound_on)
-		return
-	if s.mode == "shop":
-		JournalView.draw_shop(ci, font, s, held, hits)
 		return
 	if s.mode == "cavemap":
 		JournalView.draw_cavemap(ci, font, s, held, hits)

@@ -276,7 +276,6 @@ func _update_duel(delta: float) -> void:
 	_dheld = _fight_held()
 	duel.level = village.home.level()
 	duel.have = [village.home.grass, village.home.dew]
-	duel.recover = _recover_info()
 	duel.step(minf(delta, 0.06), _dheld)
 	_duel_events()
 
@@ -288,23 +287,12 @@ func _duel_events() -> void:
 				sfx.play("click")
 			"fight":
 				sfx.play("click")
-				# Vào trận là trả cỏ, sương; thắng hay thua cũng không hoàn lại.
+				# Vào trận là trả cỏ, sương; thua thì được trả lại (xem _duel_over), thắng thì nhận thưởng nhiều hơn phí.
 				village.home.pay(duel.paid)
 				village.home.events.clear()
 				_save_stock()
 			"lack":
 				sfx.play("hit")
-			"ad":
-				# Bản thử: chưa gắn SDK quảng cáo thật, bấm là nhận luôn.
-				_recover_now()
-			"wait":
-				var left := HomeSim.wait_left(save.recover_at, Time.get_unix_time_from_system())
-				if left < 0.0:
-					save.recover_at = Time.get_unix_time_from_system()
-					save.save()
-					sfx.play("click")
-				elif left == 0.0:
-					_recover_now()
 			"swing":
 				sfx.play("swing")
 			"hit", "hurt":
@@ -324,33 +312,6 @@ func _duel_events() -> void:
 	duel.events.clear()
 
 
-## Hồi sức sau khi thua: thông tin cho bảng (còn hồi được không, đếm ngược chờ).
-func _recover_info() -> Dictionary:
-	var hm := village.home
-	return {"can": hm.can_recover(), "goal": hm.recover_goal(), "cap": hm.cap(), "left": HomeSim.wait_left(save.recover_at, Time.get_unix_time_from_system())}
-
-
-## Bù cỏ, sương lên một nửa sức chứa (xem quảng cáo hoặc chờ đủ giờ), hủy đồng hồ chờ, rồi lưu.
-func _recover_now() -> void:
-	var hm := village.home
-	var g0 := hm.grass
-	var d0 := hm.dew
-	if hm.recover():
-		sfx.play("win")
-		hm.events.clear()
-		save.grass = hm.grass
-		save.dew = hm.dew
-		save.recover_at = 0.0
-		save.save()
-		duel.have = [hm.grass, hm.dew]
-		duel.stock["grass"] = hm.grass
-		duel.stock["dew"] = hm.dew
-		duel.stock["got_grass"] = hm.grass - g0
-		duel.stock["got_dew"] = hm.dew - d0
-		duel.warn_left = 0.0
-
-
-## Hết trận: thắng thì cất thưởng vào kho hang rồi lưu; bảng kết quả luôn hiện kho hiện tại.
 func _duel_over(victory: bool) -> void:
 	sfx.play("win" if victory else "lost")
 	# Lần đầu thắng Dế đồng: Dế đồng dẫn Mèn ra biển Bãi Cỏ Sương (kể sau khi rời bảng kết quả).
@@ -370,7 +331,16 @@ func _duel_over(victory: bool) -> void:
 		save.pantry = hm.pantry
 		save.duel_won.assign(duel.won)
 		save.save()
-	duel.stock = {"grass": hm.grass, "dew": hm.dew, "cap": hm.cap(), "got_grass": hm.grass - grass0, "got_dew": hm.dew - dew0, "gift": false}
+	else:
+		# Thua không mất cỏ, sương: trả lại phần đã mang theo, kho giữ nguyên như trước trận.
+		hm.refund(duel.paid)
+		hm.events.clear()
+		save.grass = hm.grass
+		save.dew = hm.dew
+		save.save()
+		grass0 = hm.grass
+		dew0 = hm.dew
+	duel.stock = {"grass": hm.grass, "dew": hm.dew, "cap": hm.cap(), "got_grass": hm.grass - grass0, "got_dew": hm.dew - dew0}
 
 
 ## Vào võ đài với đối thủ village.rival.
@@ -1394,8 +1364,6 @@ func _on_key(code: Key) -> void:
 					k = "badges"
 				KEY_Q:
 					k = "quest"
-				KEY_C:
-					k = "shop"
 				KEY_N:
 					k = "journal"
 				KEY_J, KEY_X:

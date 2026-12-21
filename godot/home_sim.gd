@@ -58,38 +58,6 @@ static func duel_cost(i: int) -> Array:
 	return [2 + i, 1 + i]
 
 
-## Hồi sức sau khi thua (xem quảng cáo hoặc chờ): kho cỏ, sương chỉ được bù tới một nửa sức chứa, không bao giờ bớt đi.
-const RECOVER_FRAC := 0.5
-## Chờ bao nhiêu giây (giờ thật) thì được nhận.
-const RECOVER_WAIT := 180.0
-
-
-func recover_goal() -> int:
-	return ceili(cap() * RECOVER_FRAC)
-
-
-## Còn loại nào dưới một nửa sức chứa thì còn hồi được.
-func can_recover() -> bool:
-	return grass < recover_goal() or dew < recover_goal()
-
-
-## Bù cỏ, sương lên một nửa sức chứa. Trả true nếu có thêm gì.
-func recover() -> bool:
-	if not can_recover():
-		return false
-	grass = maxi(grass, recover_goal())
-	dew = maxi(dew, recover_goal())
-	events.append("recover")
-	return true
-
-
-## Thời gian chờ còn lại (giây) khi đã bấm chờ lúc `at` (unix, 0 là chưa chờ): -1 chưa chờ, 0 đã đủ giờ, còn lại là số giây.
-static func wait_left(at: float, now_s: float) -> float:
-	if at <= 0.0:
-		return -1.0
-	return maxf(0.0, at + RECOVER_WAIT - now_s)
-
-
 ## Đủ cỏ và sương để trả chưa.
 func can_pay(cost: Array) -> bool:
 	return grass >= int(cost[0]) and dew >= int(cost[1])
@@ -112,6 +80,12 @@ func pay(cost: Array) -> bool:
 	dew -= int(cost[1])
 	events.append("spend")
 	return true
+
+
+## Trả lại phần đã trả (thua trận đấu thì không mất cỏ, sương); không vượt sức chứa.
+func refund(cost: Array) -> void:
+	grass = mini(cap(), grass + int(cost[0]))
+	dew = mini(cap(), dew + int(cost[1]))
 
 
 func level() -> int:

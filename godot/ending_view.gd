@@ -132,7 +132,7 @@ static func _termite(ci: CanvasItem, e: EndingSim, shake: Vector2) -> void:
 static func _credits(ci: CanvasItem, font: Font, e: EndingSim, hits: Array) -> void:
 	ci.draw_rect(Rect2(0, 0, W, H), Color(0.03, 0.08, 0.1, 0.78 * clampf(e.t * 1.5, 0.0, 1.0)))
 	# Chữ trôi lên rồi dừng ở giữa màn.
-	var lines := [["end_cr1", 54, DuelView.GOLD, 0.0], ["end_cr2", 28, DuelView.IVORY, 92.0], ["end_cr3", 24, DuelView.IVORY, 168.0], ["end_cr4", 24, DuelView.IVORY, 222.0], ["end_cr5", 28, DuelView.MINT, 318.0], ["end_cr6", 36, DuelView.GOLD, 410.0]]
+	var lines := [["end_cr1", 54, DuelView.GOLD, 0.0], ["end_cr2", 28, DuelView.IVORY, 92.0], ["end_cr4", 24, DuelView.IVORY, 168.0], ["end_cr5", 28, DuelView.MINT, 264.0], ["end_cr6", 36, DuelView.GOLD, 356.0]]
 	var top := maxf(150.0, 700.0 - e.t * 62.0)
 	for l in lines:
 		var y: float = top + l[3]

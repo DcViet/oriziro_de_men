@@ -74,8 +74,6 @@ var paid: Array = [0, 0]
 ## Thiếu gì khi bấm vào trận ("grass", "dew", "both") và thời gian còn hiện báo.
 var warn := ""
 var warn_left := 0.0
-## Hồi sức sau khi thua, bên ngoài điền mỗi khung hình: can (còn hồi được), goal, cap, left (-1 chưa chờ, 0 đủ giờ, còn lại là giây).
-var recover := {"can": false, "goal": 0, "cap": 0, "left": -1.0}
 ## click, fight, lack, swing, hit, hurt, win, lose, home, ad, wait (cho âm thanh và chuyển màn).
 var events: Array[String] = []
 
@@ -172,10 +170,6 @@ func press(k: String) -> void:
 			paid = c
 			_reset("fight")
 			events.append("fight")
-		"ad", "wait":
-			# Hồi sức: bên ngoài xử lý (quảng cáo, đồng hồ chờ), ở đây chỉ báo sự kiện.
-			if bool(recover["can"]) and page in ["result", "ready"]:
-				events.append(k)
 		"pause":
 			if page == "fight":
 				page = "pause"

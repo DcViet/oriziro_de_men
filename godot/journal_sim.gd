@@ -69,24 +69,15 @@ const PANTRY_COST := [
 	{"honey": 5, "strawberry": 5, "chestnut": 3, "lotus": 2},
 ]
 ## Món trang phục (có icon trong kit). Mèn đang mặc sẵn bảy món đầu trên sprite; túi ngủ là thưởng nhiệm vụ.
-## Tạm khóa trang bị: Mèn giữ bộ mặc định (chưa có thân dế và trang phục, phụ kiện thêm), không mặc/tháo/đổi được.
+## Bộ đồ cố định: Mèn giữ bộ mặc định, màn Trang bị chỉ để xem (chưa có trang phục, phụ kiện để đổi). Đặt false thì mặc, tháo được.
 static var gear_locked := true
-const EQUIP := ["hat", "goggles", "boots", "scarf", "vest", "sash", "wings", "bedroll", "noel_hat", "noel_scarf", "noel_boots"]
+const EQUIP := ["hat", "goggles", "boots", "scarf", "vest", "sash", "wings", "bedroll"]
 ## Chỗ mặc của từng món: mặc món mới thì món cùng chỗ được tháo ra.
 const SLOT := {"hat": "head", "goggles": "eyes", "boots": "feet", "scarf": "neck", "vest": "body", "sash": "waist", "wings": "back",
-	"bedroll": "bed", "noel_hat": "head", "noel_scarf": "neck", "noel_boots": "feet"}
+	"bedroll": "bed"}
 ## Ô trang bị quanh hình Mèn (kiểu Diablo): cột trái và cột phải, từ trên xuống.
 const DOLL_LEFT := ["head", "neck", "body", "waist"]
 const DOLL_RIGHT := ["eyes", "back", "feet", "bed"]
-## Đồ trang trí hang (cửa hàng) và chỗ đặt trong Hang của tôi (x trên sàn).
-const DECOR := ["noel_tree", "noel_gift", "noel_lamp"]
-const DECOR_X := {"noel_tree": 560.0, "noel_gift": 760.0, "noel_lamp": 930.0}
-## Hình TẠM cho món cửa hàng (họa sĩ sẽ gửi hình thật): ảnh có sẵn trong game, nhuộm màu cho khác món gốc.
-## [đường dẫn trong art/kit, màu nhuộm]. Món không có ở đây dùng items/<khóa>.png.
-const ART := {
-	"noel_hat": ["items/hat", Color("ff7a6b")], "noel_scarf": ["items/scarf", Color("7bd88f")], "noel_boots": ["items/boots", Color("ff8f80")],
-	"noel_tree": ["props/clover", Color("8fe39a")], "noel_gift": ["props/chest", Color("ff9a8a")], "noel_lamp": ["props/lamp", Color("ff8070")],
-}
 ## Vật phẩm sưu tầm hiện trong túi khi có (cỏ, sương lấy từ kho ở hang); ba dụng cụ thu thập luôn có một.
 const ITEMS := ["grass", "dew", "honey", "strawberry", "chestnut", "lotus", "basket", "leaf_cup", "water_jug"]
 const TOOLS := ["basket", "leaf_cup", "water_jug"]
@@ -106,11 +97,6 @@ var gear: bool:
 		return sub == "gear"
 	set(v):
 		sub = "gear" if v else "items"
-## Cửa hàng: sản phẩm đang xem, đang hỏi xác nhận mua, sản phẩm vừa mua xong, thông báo kết quả.
-var shop := 0
-var shop_ask := false
-var shop_done := ""
-var shop_note := ""
 ## Xem bản đồ hang toàn màn hình: độ phóng (1 là vừa khung) và tâm đang xem (theo tọa độ ảnh làng 1280 x 720).
 const MAP_SIZE := Vector2(1280.0, 720.0)
 const ZOOM_MIN := 1.0
@@ -364,33 +350,9 @@ func toggle_worn(k: String) -> bool:
 	return true
 
 
-## Đồ trang trí đã có (mua ở cửa hàng) và đã đặt vào hang.
-func decor_items() -> Array[String]:
-	var out: Array[String] = []
-	for k in DECOR:
-		if save.decor_owned.has(k):
-			out.append(k)
-	return out
-
-
-func is_placed(k: String) -> bool:
-	return save.decor_placed.has(k)
-
-
-func toggle_placed(k: String) -> bool:
-	if not save.decor_owned.has(k):
-		return false
-	if save.decor_placed.has(k):
-		save.decor_placed.erase(k)
-	else:
-		save.decor_placed.append(k)
-	save.save()
-	return true
-
-
-## Ảnh (đường dẫn trong art/kit hoặc art/village) và màu nhuộm của một món trang phục, đồ trang trí hay vật phẩm.
+## Ảnh (đường dẫn trong art/kit) và màu nhuộm của một món trang phục hay vật phẩm.
 static func art_of(k: String) -> Array:
-	return ART.get(k, ["items/" + k, Color.WHITE])
+	return ["items/" + k, Color.WHITE]
 
 
 # ---------------------------------------------------------------- bấm trong sổ
@@ -402,8 +364,6 @@ func act(id: String) -> String:
 		if id == "rw":
 			reward = -1
 			return "click"
-		return ""
-	if shop_done != "" and id != "sd":
 		return ""
 	if id.begins_with("ch"):
 		var i := int(id.substr(2))
@@ -438,45 +398,9 @@ func act(id: String) -> String:
 		return "map"
 	if id == "zoom":
 		return "cavemap"
-	if id == "gear" or id == "items" or id == "decor":
+	if id == "gear" or id == "items":
 		sub = id
-		detail = {"gear": "hat", "items": "grass", "decor": "noel_tree"}[id]
-		return "click"
-	if id == "dp":
-		if toggle_placed(detail):
-			notice = "jr_placed" if is_placed(detail) else "jr_unplaced"
-			return "click"
-		return ""
-	if id.begins_with("sp"):
-		shop = int(id.substr(2))
-		shop_ask = false
-		return "click"
-	if id == "buy":
-		if Store.owned(save, String(Store.PRODUCTS[shop]["id"])):
-			return ""
-		if not Store.packs_enabled:
-			shop_note = "jr_buy_disabled"
-			return "click"
-		shop_ask = true
-		return "click"
-	if id == "buy_no":
-		shop_ask = false
-		return "click"
-	if id == "buy_yes":
-		shop_ask = false
-		var pid := String(Store.PRODUCTS[shop]["id"])
-		var r := Store.purchase(save, pid)
-		shop_note = "jr_buy_" + r
-		if r == "ok":
-			shop_done = pid
-			return "reward"
-		return "click"
-	if id == "sd":
-		shop_done = ""
-		return "click"
-	if id == "restore":
-		var n := Store.restore(save)
-		shop_note = "jr_restored" if n > 0 else "jr_restore_none"
+		detail = {"gear": "hat", "items": "grass"}[id]
 		return "click"
 	if id.begins_with("bi"):
 		detail = id.substr(2)

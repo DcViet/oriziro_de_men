@@ -32,7 +32,7 @@ func _init() -> void:
 	_test_title()
 	_test_book()
 	_test_journal()
-	_test_store()
+	_test_gear_and_map()
 	_test_duel()
 	_test_road()
 	_test_chase()
@@ -514,7 +514,7 @@ func _test_book() -> void:
 	_check(m.room == "banyan" and m.mode == "", "chọn Gốc Đa trên bản đồ thì đến đó")
 	# Chữ trên sổ dùng Patrick Hand và Bangers: đủ dấu.
 	var miss := ""
-	var keys: Array = ["t_shop", "jr_t_journal", "jr_t_quest", "jr_t_medal", "b_map", "v_bag", "h_badges", "t_settings", "h_badge_hint", "v_pick", "v_items", "v_bag_done", "v_bag_todo", "v_sound_on", "v_sound_off", "h_home", "resume", "h_pasture", "t_diary"]
+	var keys: Array = ["jr_t_journal", "jr_t_quest", "jr_t_medal", "b_map", "v_bag", "h_badges", "t_settings", "h_badge_hint", "v_pick", "v_items", "v_bag_done", "v_bag_todo", "v_sound_on", "v_sound_off", "h_home", "resume", "h_pasture", "t_diary"]
 	for k in Lang.TEXT:
 		if String(k).begins_with("jr_") or String(k).begins_with("room_") or String(k).begins_with("item_") or String(k).begins_with("ch") and String(k).ends_with("_name"):
 			keys.append(k)
@@ -535,7 +535,7 @@ func _test_book() -> void:
 
 ## Sổ Nhật ký V8: nhiệm vụ nhận thưởng một lần, đồ sưu tầm, trang phục, trang theo chặng, lưu và đọc lại.
 func _test_journal() -> void:
-	# Cơ chế mặc/tháo thử khi mở khóa; phần khóa kiểm ở cuối _test_store.
+	# Cơ chế mặc/tháo thử khi mở khóa; phần bộ đồ cố định kiểm ở _test_gear_and_map.
 	JournalSim.gear_locked = false
 	var j := JournalSim.new()
 	_check(j.chapter_open(0) and not j.chapter_open(1) and not j.chapter_open(2), "lúc đầu chỉ mở trang Đồi Cỏ")
@@ -594,67 +594,32 @@ func _test_journal() -> void:
 	for q in JournalSim.QUESTS:
 		for key in q["reward"]:
 			_check(ResourceLoader.exists("res://art/kit/items/%s.png" % key), "thưởng nhiệm vụ có icon %s" % key)
-	for k in JournalSim.EQUIP + JournalSim.DECOR:
+	for k in JournalSim.EQUIP:
 		var ar := JournalSim.art_of(k)
 		var path := ("res://art/village/%s.png" if String(ar[0]).begins_with("props/") else "res://art/kit/%s.png") % ar[0]
 		_check(ResourceLoader.exists(path), "món %s có hình (%s)" % [k, path])
 
 
-## Cửa hàng ở chế độ thử: mua cấp đúng quyền lợi một lần, khôi phục, mặc cùng chỗ thì thay, đặt đồ trang trí, tắt chế độ thử thì không cấp.
-func _test_store() -> void:
+## Bộ đồ cố định (màn Trang bị chỉ để xem) và bản đồ hang phóng to. Game không có cửa hàng, quảng cáo hay món mua bằng tiền.
+func _test_gear_and_map() -> void:
+	_check(not ResourceLoader.exists("res://store.gd"), "không còn mã cửa hàng trong game")
 	var sv := SaveData.new()
 	sv.persist = false
-	# Các gói đang tạm khóa; phần dưới thử cơ chế mua khi mở, rồi kiểm khóa ở cuối.
-	_check(not Store.packs_enabled and Store.purchase(sv, "noel_combo") == "disabled" and sv.purchased.is_empty(), "gói Noel tạm khóa: không mua được")
-	Store.packs_enabled = true
-	_check(Store.test_mode, "mặc định cửa hàng ở chế độ thử (không tính tiền)")
-	_check(Store.price_text({"price": 59000}) == "59.000₫" and Store.price_text({"price": 1250000}) == "1.250.000₫", "định dạng giá")
-	var combo := 0
-	for q in Store.PRODUCTS:
-		if String(q["id"]) == "noel_combo":
-			combo = int(q["price"])
-	var parts := 0
-	for q in Store.PRODUCTS:
-		if String(q["id"]) != "noel_combo":
-			parts += int(q["price"])
-	_check(combo > 0 and combo < parts, "gói combo rẻ hơn mua lẻ")
-	Store.test_mode = false
-	_check(Store.purchase(sv, "noel_combo") == "unavailable" and sv.purchased.is_empty() and sv.decor_owned.is_empty(), "tắt chế độ thử thì không cấp gì")
-	Store.test_mode = true
-	_check(Store.purchase(sv, "nope") == "unknown", "mã sản phẩm lạ")
-	_check(Store.purchase(sv, "noel_combo") == "ok", "mua gói combo")
-	_check(sv.owned.has("noel_hat") and sv.owned.has("noel_scarf") and sv.owned.has("noel_boots") and sv.decor_owned.size() == 3, "combo có ba trang phục và ba đồ trang trí")
-	_check(Store.purchase(sv, "noel_combo") == "owned" and sv.decor_owned.size() == 3, "mua lại thì báo đã có, không nhân đôi")
-	var before := sv.owned.size()
-	Store.grant(sv, "noel_costume")
-	_check(sv.owned.size() == before and sv.purchased.has("noel_costume"), "cấp quyền lợi trùng không nhân đôi")
-	sv.owned.erase("noel_hat")
-	sv.decor_owned.clear()
-	_check(Store.restore(sv) == 2 and sv.owned.has("noel_hat") and sv.decor_owned.size() == 3, "khôi phục giao dịch cấp lại đồ đã mua")
 	var j := JournalSim.new()
 	j.save = sv
-	j.act("gear")
-	_check(j.gear and j.sub == "gear", "tab Trang bị")
-	_check(j.is_worn("hat") and j.toggle_worn("noel_hat") and j.is_worn("noel_hat") and not j.is_worn("hat"), "mặc nón Noel thì nón rơm được tháo (cùng chỗ)")
-	_check(j.is_worn("scarf") and j.toggle_worn("noel_scarf") and not j.is_worn("scarf") and j.is_worn("goggles"), "khăn Noel thay khăn đỏ, kính vẫn đeo")
-	j.act("decor")
-	_check(j.sub == "decor" and j.decor_items().size() == 3 and not j.is_placed("noel_tree"), "tab Trang trí hang có ba món, chưa đặt")
-	j.detail = "noel_tree"
-	_check(j.act("dp") == "click" and j.is_placed("noel_tree") and sv.decor_placed.has("noel_tree"), "đặt cây thông vào hang")
-	_check(j.act("dp") == "click" and not j.is_placed("noel_tree"), "cất cây thông đi")
-	Store.packs_enabled = false
-	# Đang khóa trang bị: không mặc, tháo, đổi được; bản lưu cũ có đổi thì đọc lại vẫn là bộ mặc định.
+	# Bộ đồ cố định: không mặc, tháo, đổi được; bản lưu cũ có đổi thì đọc lại vẫn là bộ mặc định.
 	JournalSim.gear_locked = true
 	j.act("gear")
+	_check(j.gear and j.sub == "gear", "tab Trang bị")
 	var worn0: Array[String] = sv.worn.duplicate()
-	_check(not j.toggle_worn("hat") and not j.toggle_worn("noel_hat") and sv.worn == worn0, "trang bị khóa: không mặc/tháo/đổi")
-	_check(j.act("slhead") == "click" and j.act("bw") == "" and sv.worn == worn0, "trang bị khóa: chạm ô hay nút Mặc không đổi gì")
+	_check(not j.toggle_worn("hat") and sv.worn == worn0, "bộ đồ cố định: không mặc/tháo/đổi")
+	_check(j.act("slhead") == "click" and j.detail == "hat", "chạm ô Đầu thì xem nón")
+	_check(j.act("slhead") == "click" and j.act("bw") == "" and sv.worn == worn0, "bộ đồ cố định: chạm ô hay nút Mặc không đổi gì")
 	var lk := SaveData.new()
 	lk.persist = false
-	lk.worn = ["noel_hat"]
+	lk.worn = ["bedroll"]
 	lk.enforce_gear_lock()
-	_check(lk.worn.size() == 7 and lk.worn.has("hat") and not lk.worn.has("noel_hat"), "đọc bản lưu cũ: luôn mặc bộ mặc định")
-	# Luồng mua trong sổ: chọn gói, hỏi xác nhận, mua.
+	_check(lk.worn.size() == 7 and lk.worn.has("hat") and not lk.worn.has("bedroll"), "đọc bản lưu cũ: luôn mặc bộ mặc định")
 	# Bản đồ hang phóng to: giới hạn, giữ điểm đứng yên khi phóng, kéo, về tab Bản đồ.
 	var mp := JournalSim.new()
 	mp.map_open(Vector2(100, 100), 2.0)
@@ -692,42 +657,15 @@ func _test_store() -> void:
 	vz.step(1.0, {})
 	vz.press("go-tea")
 	_check(vz.mode == "" and vz.room == "tea", "chạm chấm trên bản đồ phóng to thì đến phòng đó")
-	var j2 := JournalSim.new()
-	j2.act("sp2")
-	_check(j2.shop == 2 and not j2.shop_ask, "chọn gói trang trí")
-	j2.act("buy")
-	_check(not j2.shop_ask and j2.shop_note == "jr_buy_disabled", "gói tạm khóa: bấm Mua không hỏi")
-	Store.packs_enabled = true
-	j2.act("buy")
-	_check(j2.shop_ask, "bấm Mua thì hỏi xác nhận")
-	j2.act("buy_no")
-	_check(not j2.shop_ask and j2.save.purchased.is_empty(), "để sau thì không mua")
-	j2.act("buy")
-	_check(j2.act("buy_yes") == "reward" and j2.save.purchased.has("noel_decor") and j2.shop_done == "noel_decor", "xác nhận thì mua và báo xong")
-	_check(j2.act("ch1") == "" and j2.shop_done == "noel_decor", "đang báo xong thì chưa bấm được chỗ khác")
-	j2.act("sd")
-	_check(j2.shop_done == "", "đóng bảng đã mua")
-	j2.act("buy")
-	_check(not j2.shop_ask, "đã sở hữu thì không hỏi mua nữa")
-	Store.packs_enabled = false
-	# Gói đang khóa: không có cửa hàng (không bày giá cho món chưa mua được).
-	var vlock := _vs()
-	vlock.press("shop")
-	_check(vlock.mode == "", "gói khóa thì nút Cửa hàng không mở gì")
-	# Qua làng: nút Cửa hàng mở và đóng (khi các gói mở bán).
-	Store.packs_enabled = true
-	var v := _vs()
-	v.press("shop")
-	_check(v.mode == "shop" and not v.book_open() and not v.book_ready(), "nút Cửa hàng mở cửa hàng (không phải tab của sổ)")
-	v.step(VillageSim.BOOK_TIME, {})
-	_check(v.book_ready(), "cửa hàng mở xong thì nhận chạm")
-	v.press("jr-sp1")
-	_check(v.jr.shop == 1, "chọn gói trong cửa hàng qua làng")
-	v.press("close")
-	_check(v.mode == "", "đóng cửa hàng")
-	Store.packs_enabled = false
-	for k in ["nav/coin", "plates/title", "pages/book"]:
-		_check(ResourceLoader.exists("res://art/kit/%s.png" % k), "có file cửa hàng: %s" % k)
+	var vshop := _vs()
+	vshop.press("shop")
+	_check(vshop.mode == "", "không còn cửa hàng: lệnh shop không mở gì")
+	for h in ["jr-buy", "jr-buy_yes", "jr-restore", "jr-decor", "jr-dp"]:
+		vshop.press("bag")
+		vshop.step(VillageSim.BOOK_TIME, {})
+		vshop.press(h)
+		_check(vshop.mode == "bag" and vshop.jr.sub != "decor", "lệnh cũ %s không còn tác dụng" % h)
+		vshop.press("close")
 
 
 ## Tỷ lệ chung của các map 2,5D: cỡ Mèn theo độ sâu, tốc độ tính theo thân, cùng một nguồn ở Stage.
@@ -1112,33 +1050,23 @@ func _test_secret() -> void:
 
 
 func _test_gift() -> void:
+	# Thua trận đấu thì không mất cỏ, sương: phần đã trả được trả lại, không vượt sức chứa. Game không có quảng cáo hay chờ hồi sức.
 	var h := HomeSim.new()
-	_check(h.cap() == 12 and h.recover_goal() == 6, "cấp 1 chứa 12, hồi tối đa 6 (một nửa)")
-	h.grass = 3
-	h.dew = 2
-	_check(h.can_recover() and h.recover() and h.grass == 6 and h.dew == 6, "thua rồi, kho cạn thì hồi lên một nửa sức chứa")
-	_check(not h.can_recover() and not h.recover(), "kho đã đủ một nửa thì không hồi thêm")
-	h.grass = 9
-	h.dew = 1
-	_check(h.recover() and h.grass == 9 and h.dew == 6, "chỉ bù loại đang thiếu, không bớt loại đang nhiều")
-	h.pantry = 2
-	h.grass = 0
-	h.dew = 0
-	_check(h.recover() and h.grass == 15 and h.dew == 15, "kho lớn hơn thì một nửa sức chứa cũng lớn hơn (30/2)")
-	# Chờ: -1 chưa bấm, đếm ngược, 0 là đủ giờ.
-	_check(HomeSim.wait_left(0.0, 1000.0) == -1.0, "chưa bấm chờ thì chưa đếm")
-	_check(HomeSim.wait_left(1000.0, 1000.0 + 60.0) == HomeSim.RECOVER_WAIT - 60.0, "đang chờ thì còn lại số giây")
-	_check(HomeSim.wait_left(1000.0, 1000.0 + HomeSim.RECOVER_WAIT + 5.0) == 0.0, "đủ giờ thì nhận được")
-	# Bảng đấu: nút xem quảng cáo, chờ chỉ báo sự kiện khi còn hồi được và đang ở bảng kết quả hoặc sân.
+	h.grass = 5
+	h.dew = 3
+	var fee := HomeSim.duel_cost(1)
+	_check(h.pay(fee) and h.grass == 2 and h.dew == 1, "vào trận trả 3 cỏ, 2 sương")
+	h.refund(fee)
+	_check(h.grass == 5 and h.dew == 3, "thua thì được trả lại đúng phần đã trả")
+	h.grass = h.cap()
+	h.refund(fee)
+	_check(h.grass == h.cap(), "trả lại không vượt sức chứa")
 	var d := DuelSim.new()
 	d.press("ad")
-	_check(not d.events.has("ad"), "kho đủ thì nút quảng cáo không làm gì")
-	d.recover = {"can": true, "goal": 6, "cap": 12, "left": -1.0}
-	d.press("ad")
 	d.press("wait")
-	_check(d.events.has("ad") and d.events.has("wait"), "còn hồi được thì nút quảng cáo, nút chờ báo sự kiện")
-	var sv := SaveData.new()
-	_check(sv.recover_at == 0.0, "save mới: chưa chờ hồi sức")
+	_check(not d.events.has("ad") and not d.events.has("wait"), "không còn nút quảng cáo hay nút chờ")
+	for k in ["rec_ad", "rec_wait", "rec_left", "rec_claim", "rec_note"]:
+		_check(not Lang.has_key(k), "không còn chữ hồi sức %s" % k)
 
 
 func _test_pantry() -> void:

@@ -6,9 +6,9 @@ Nguồn: https://developer.apple.com/app-store/review/guidelines/ (bản "Last U
 
 | Điều | Vấn đề | Đã làm |
 |---|---|---|
-| 3.1.1, 2.3.1(b), 5.6 | Cửa hàng bày ba gói có giá tiền đồng nhưng không mua được và không dùng In-App Purchase. Bày giá cho nội dung số không bán qua IAP, hay quảng bá giá không có thật, là lý do từ chối | **Ẩn hẳn cửa hàng** khi các gói khóa (`Store.packs_enabled == false`): không còn nút đồng xu ở làng, phím tắt và lệnh `shop` không mở gì. Mở lại bằng đúng công tắc đó khi đã nối StoreKit |
-| 2.1(a) | Tab "Trang trí" trong Túi đồ chỉ có chữ mời "ghé Cửa hàng mua gói Noel" | Ẩn tab này khi cửa hàng đóng và chưa có đồ trang trí; bỏ chữ "cửa hàng" trong lời nhắc túi trang bị trống |
-| 2.1(a), 2.2 | Dòng "Chế độ thử: bấm mua KHÔNG tính tiền" | Chỉ nằm trong cửa hàng, nay không tới được |
+| 3.1.1, 2.3.1(b), 5.6 | Cửa hàng bày ba gói có giá tiền đồng nhưng không dùng In-App Purchase; nút "Xem quảng cáo (thử)" sau khi thua | **Gỡ hẳn** cửa hàng, gói Noel, đồ trang trí mua bằng tiền, nút xem quảng cáo và đồng hồ chờ hồi sức khỏi mã nguồn (`store.gd` đã xóa). Thua trận đấu thì cỏ, sương được trả lại, không còn cảnh hết cỏ sương vì thua |
+| 2.1(a) | Màn Trang bị có ổ khóa và dòng "tạm khoá"; tab "Trang trí" mời ghé cửa hàng | Màn Trang bị thành màn xem bộ đồ Mèn đang mặc (chạm một món để đọc), không còn ổ khóa hay chữ khóa; tab Trang trí đã gỡ |
+| 2.2 | Số phiên bản 0.1.0 và chữ "(thử)" | Đặt **1.0.0**; không còn chữ thử nào trong game |
 | 2.3.8, 5.1.4(b) | Từ khóa "trẻ em" / "kids" ngụ ý ứng dụng cho trẻ em trong khi không nằm trong Kids Category | Đã bỏ khỏi từ khóa ở `LISTING.md` |
 | 2.3.1(a), 2.5.19 | Phải khai các phần khóa và phím tắt trong ghi chú cho người duyệt | Đã viết lại ghi chú ở `COMPLIANCE.md` |
 
@@ -29,10 +29,8 @@ Nguồn: https://developer.apple.com/app-store/review/guidelines/ (bản "Last U
 
 ## Còn rủi ro, cần chủ studio quyết định
 
-1. **5.2.1 Sở hữu trí tuệ (rủi ro lớn nhất, không phải lỗi mã).** Game lấy cảm hứng từ "Dế Mèn phiêu lưu ký" của Tô Hoài; dòng chữ cuối game (`end_cr3`) và mô tả cửa hàng nêu tên tác phẩm và tác giả. Tác phẩm còn trong thời hạn bảo hộ. Apple yêu cầu có quyền với mọi tư liệu của bên thứ ba và có thể đòi giấy tờ nếu có khiếu nại. Nếu studio **đã có thỏa thuận** với người giữ quyền: giữ nguyên, chuẩn bị sẵn giấy tờ. Nếu **chưa có**: cần hỏi ý kiến pháp lý trước khi phát hành; việc bỏ tên tác phẩm khỏi mô tả không thay cho việc xin phép nếu nội dung được coi là phóng tác.
-2. **2.1(a) Màn Trang bị khóa.** Túi đồ > Trang bị hiện bộ đồ Mèn đang mặc kèm ổ khóa và dòng "Trang bị mặc định đang tạm khoá." Người duyệt có thể coi là nội dung chưa xong. Đã giữ theo yêu cầu của chủ studio và có khai trong ghi chú duyệt. Cách an toàn hơn: ẩn tab Trang bị cho tới khi có trang phục mới.
-3. **2.1(a) "Coming Soon — Part II"** ở cuối game. Lời giới thiệu phần sau là chuyện thường gặp và có khai trong ghi chú; rủi ro thấp.
-4. **2.2 Số phiên bản 0.1.0.** Apple không cấm, nhưng số dưới 1.0 dễ bị hiểu là bản thử. Nên đặt **1.0.0** cho bản lên cửa hàng (`version/name`, `short_version` trong `export_presets.cfg`).
-5. **1.3 Kids Category.** Không chọn Kids Category: game có liên kết ra ngoài (trang studio, chính sách) mà không có cổng phụ huynh. Nếu muốn vào Kids Category phải thêm cổng phụ huynh trước hai liên kết đó.
-6. **2.1 Chưa thử trên iPhone, iPad thật.** Lỗi treo, sập hay giao diện bị tai thỏ che là lý do từ chối hay gặp nhất. Phải thử qua TestFlight trước khi gửi duyệt.
-7. **2.3.3 Ảnh chụp.** Ảnh trong `store/apple/` là ảnh trong game (đạt). Ảnh có viền mờ hai bên vì game 16:9; nếu người duyệt phàn nàn thì làm ảnh đúng tỉ lệ máy.
+1. **5.2.1 Sở hữu trí tuệ.** Đã bỏ dòng chữ cuối game và mọi câu trong mô tả cửa hàng nhắc tên tác phẩm, tác giả khác. Nhân vật chính trong game vẫn tên **Dế Mèn** (cũng là tên loài dế), cùng các nhân vật côn trùng khác; nếu có khiếu nại, Apple xét trên nội dung chứ không chỉ trên lời ghi nguồn. Tài liệu nội bộ trong repo công khai (`README.md`, `docs/STORY.md`, `docs/ART_*.md`, `docs/GAME_DESIGN.md`) vẫn ghi nguồn cảm hứng; chủ studio quyết định có sửa hay không.
+2. **2.1(a) "Coming Soon — Part II"** ở cuối game. Lời giới thiệu phần sau là chuyện thường gặp và có khai trong ghi chú; rủi ro thấp.
+3. **1.3 Kids Category.** Không chọn Kids Category: game có liên kết ra ngoài (trang studio, chính sách) mà không có cổng phụ huynh. Nếu muốn vào Kids Category phải thêm cổng phụ huynh trước hai liên kết đó.
+4. **2.1 Chưa thử trên iPhone, iPad thật.** Lỗi treo, sập hay giao diện bị tai thỏ che là lý do từ chối hay gặp nhất. Phải thử qua TestFlight trước khi gửi duyệt.
+5. **2.3.3 Ảnh chụp.** Ảnh trong `store/apple/` là ảnh trong game (đạt). Ảnh có viền mờ hai bên vì game 16:9; nếu người duyệt phàn nàn thì làm ảnh đúng tỉ lệ máy.

@@ -255,51 +255,16 @@ func _process(delta: float) -> bool:
 		21:
 			if t > 0.1:
 				_ok(main.save.sound == _sound0 and v.mode == "", "bật lại âm thanh rồi Tiếp tục thì đóng bảng (%s)" % v.mode)
-				# Các gói đang khóa: màn làng không có nút Cửa hàng.
+				# Game không có cửa hàng: màn làng không có nút Cửa hàng.
 				var has_shop := false
 				for h in main._vhits:
 					has_shop = has_shop or String(h["id"]) == "shop"
-				_ok(not has_shop, "gói khóa thì không có nút Cửa hàng")
-				step = 28
-				t = 0.0
-		24:
-			if v.book_ready():
-				_ok(v.mode == "shop", "bấm Cửa hàng thì mở cửa hàng (%s)" % v.mode)
-				_touch(9, _at("jr-sp2"), true)
-				_touch(9, Vector2.ZERO, false)
-				step = 25
-				t = 0.0
-			elif t > 2.0:
-				_ok(false, "cửa hàng mở xong trong 2 giây")
-				step = 16
-		25:
-			if t > 0.1:
-				_ok(v.jr.shop == 2, "chọn gói trang trí")
-				_touch(9, _at("jr-buy"), true)
-				_touch(9, Vector2.ZERO, false)
-				step = 26
-				t = 0.0
-		26:
-			if t > 0.1:
-				_ok(not v.jr.shop_ask and main.save.purchased.is_empty() and v.jr.shop_note == "jr_buy_disabled", "gói Noel tạm khóa: bấm Mua không hỏi, không mua")
-				step = 29
-				t = 0.0
-		27:
-			if t > 0.1:
-				_ok(main.save.purchased.has("noel_decor") and v.jr.shop_done == "noel_decor", "xác nhận thì mua xong (chế độ thử)")
-				_touch(9, _at("jr-sd"), true)
-				_touch(9, Vector2.ZERO, false)
-				step = 29
-				t = 0.0
-		29:
-			if t > 0.1:
-				_touch(9, _at("close"), true)
-				_touch(9, Vector2.ZERO, false)
+				_ok(not has_shop, "không có nút Cửa hàng")
 				step = 28
 				t = 0.0
 		28:
 			if t > 0.1:
-				_ok(v.mode == "" and v.jr.shop_done == "", "đóng bảng mua rồi đóng cửa hàng (%s)" % v.mode)
+				_ok(v.mode == "", "không có bảng nào đang mở (%s)" % v.mode)
 				v.press("map")
 				step = 30
 				t = 0.0

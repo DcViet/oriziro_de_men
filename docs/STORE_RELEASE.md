@@ -6,13 +6,13 @@ Tài liệu này là danh sách việc từ lúc có bản build tới lúc bấ
 
 | Hạng mục | Tình trạng |
 |---|---|
-| Mã gói, tên, phiên bản (`com.orizirostudio.mengio`, 0.1.0) | Xong, trong `godot/export_presets.cfg` |
+| Mã gói, tên, phiên bản (`com.orizirostudio.mengio`, 1.0.0) | Xong, trong `godot/export_presets.cfg` |
 | Gói AAB cho Google Play | **Đã dựng và ký thật** trên máy này: `godot/build/android/MenGio.aab` (khoảng 116 MB, mã phiên bản 1, target SDK 36, minSdk 24, không xin quyền nào). Dựng lại: `.\tools\release_android.ps1 -Aab` |
 | Dự án Xcode / IPA | CI ra dự án chưa ký; ký thật cần chứng chỉ và hồ sơ từ tài khoản Apple (mục 3); khóa riêng và CSR đã tạo sẵn |
 | Chính sách quyền riêng tư (hai ngôn ngữ) | Đã viết: `docs/privacy/cuocphieuluucuamengio.html`. **Chưa đăng lên web** |
 | Mô tả, từ khóa, ghi chú duyệt, khai báo | Xong: `docs/store/` |
 | Ảnh chụp, ảnh đại diện Play | Xong: `store/` |
-| Mua trong ứng dụng | **Đã tắt** (gói Noel khóa), không cần khai báo thanh toán ở bản đầu |
+| Mua trong ứng dụng, quảng cáo | **Không có**: đã gỡ hẳn cửa hàng, gói Noel, nút xem quảng cáo và đồng hồ chờ hồi sức khỏi mã nguồn |
 | Icon ứng dụng | Xong: icon màu nước của họa sĩ (MenGio_PhanChieu_V2), dựng bằng `godot/tests/make_icons.gd` (iOS 1024, Android 192/512 và icon thích ứng 432, Windows .ico). Chưa có icon đơn sắc (themed) cho Android 13+, không bắt buộc |
 | Khóa ký Android thật | **Đã tạo** (mục 2.1); secret GitHub chưa đặt, bạn chạy `tools/set_github_secrets.ps1` |
 | Tài khoản nhà phát triển | **Việc của chủ studio** (bên dưới) |
@@ -95,8 +95,7 @@ Không cần Mac để ký: CI chạy trên máy macOS của GitHub. Mình đã 
 - [ ] Xem lại icon trên máy thật (Android có nhiều kiểu mặt nạ: tròn, vuông bo; chữ MÈN GIÓ nằm sát mép dưới nên đã thu nhỏ vào vùng an toàn).
 - [ ] Phiên bản: `version/name`, `version/code` (Android) và `short_version`, `version` (iOS) khớp và tăng.
 - [ ] Ảnh chụp đúng ngôn ngữ và không có chữ tạm, ví dụ nút "Cửa hàng".
-- [ ] Không còn nút nào dẫn vào tính năng khóa trông như lỗi (trang bị, gói Noel đều ghi "tạm khoá").
-- [ ] `Store.packs_enabled` vẫn là `false` và `JournalSim.gear_locked` vẫn là `true`, trừ khi bạn chủ định đổi và đã làm theo mục "mở lại mua trong ứng dụng" ở COMPLIANCE.md.
+- [ ] Game vẫn không có mua hàng hay quảng cáo; nếu thêm lại thì phải khai báo lại theo `docs/store/COMPLIANCE.md`.
 - [ ] Tên trên cửa hàng khớp `package/name` trong preset ("Cuộc phiêu lưu của Mèn Gió").
 
 ## 5. Làm ảnh chụp cửa hàng lại
