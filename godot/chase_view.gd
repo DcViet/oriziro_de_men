@@ -27,21 +27,27 @@ const SWING: Array[int] = [0, 0, 1, 2, 1, 3, 2, 1, 2, 3, 0, 2]
 const KNOT_X: Array[float] = [63.0, 41.0, 60.0, 40.0]
 
 ## Kích cỡ vẽ (điểm ảnh màn hình trên điểm ảnh gốc của ô 512): người chạy cao khoảng 150, ong rộng khoảng 137.
-const SPRINT_SCALE := 0.375
-const WASP_SCALE := 0.345
+## Dế Mèn cùng cỡ ở mọi màn 2D: ô 512 vẽ 0,5 (đứng cao khoảng 218), như ở Đồi cỏ; người chạy cao khoảng 195. Ong và gai nhân cùng hệ số.
+const SPRINT_SCALE := 0.5
+const WASP_SCALE := 0.345 * ChaseSim.RUN_K
+## Bề rộng gai trên đường và độ cao ong bay so với mặt đường.
+const BURR_W := 121.0 * ChaseSim.RUN_K
+const WASP_AT := 107.0 * ChaseSim.RUN_K
 ## Quãng đường (điểm ảnh) cho một vòng chân tám ô: 35 điểm ảnh mỗi ô, khoảng 11 tới 16 ô mỗi giây khi đường chạy tăng tốc (bản đầu 20 điểm ảnh mỗi ô nhanh quá, 15 tới 28 ô mỗi giây).
-const SPRINT_STRIDE := 280.0
+const SPRINT_STRIDE := 280.0 * ChaseSim.RUN_K
 ## Đứng nghỉ cao khoảng 465 điểm ảnh gốc (kể cả râu), nhỏ hơn một chút để cân với dáng chạy.
-const IDLE_SCALE := 0.35
+const IDLE_SCALE := 0.5
 ## Hạ người 85 ms, đứng lên 115 ms; chạy cúi đổi ô mỗi 24 đơn vị đường; ong cách dưới 300 thì khỏi hạ người.
 const DIP_DOWN := 0.085
 const DIP_UP := 0.115
-const LOW_STRIDE := 34.0
+const LOW_STRIDE := 34.0 * ChaseSim.RUN_K
 ## Nhịp vỗ cánh của Lão Chả và ong so với nhịp gốc của họa sĩ (24 và 30 ô mỗi giây): chậm lại cho đỡ rối mắt.
 const WING_SPEED := 0.75
 const BUZZ_SPEED := 0.65
 ## Chạy trong hang: cỡ vẽ ô sprint cho cân với dáng đi cũ (cao khoảng 116), quãng đường mỗi vòng chân tám ô.
 const CAVE_RUN_SCALE := 0.3
+## Trong hang leo bậc đá (bậc cao 141, hang chật) Dế Mèn đứng nhỏ hơn: giữ cỡ riêng của hang.
+const CAVE_IDLE_SCALE := 0.252
 const CAVE_STRIDE := 280.0
 const WASP_NEAR := 300.0
 
@@ -125,17 +131,17 @@ static func _obstacles(ci: CanvasItem, s: ChaseSim, d: float, right: float, bob:
 		if x > right or x < -80.0:
 			continue
 		if bob:
-			DuelView._ellipse(ci, x, GROUND_Y, 49, 9, Color("56371842"))
+			DuelView._ellipse(ci, x, GROUND_Y, 49.0 * ChaseSim.RUN_K, 9, Color("56371842"))
 		if ChaseSim.is_high(i):
-			Clip.draw_pos(ci, tex("buzz.png"), "buzz", Clip.pos_time("buzz", s.t + i * 0.13, BUZZ_SPEED), Vector2(x, 407.0 + (4.0 * sin(s.t * 8.0) if bob else 0.0)), WASP_SCALE)
+			Clip.draw_pos(ci, tex("buzz.png"), "buzz", Clip.pos_time("buzz", s.t + i * 0.13, BUZZ_SPEED), Vector2(x, GROUND_Y - WASP_AT + (4.0 * sin(s.t * 8.0) if bob else 0.0)), WASP_SCALE)
 		else:
-			_sprite(ci, "burr.png", x, 518.0, 121.0)
+			_sprite(ci, "burr.png", x, 518.0, BURR_W)
 
 
 static func _road(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hits: Array) -> void:
 	_scroll(ci, s, s.d + s.base)
 	_obstacles(ci, s, s.d, 1360.0, true)
-	DuelView._ellipse(ci, ChaseSim.HERO_X, GROUND_Y, 45, 9, Color("4e210d55"))
+	DuelView._ellipse(ci, ChaseSim.HERO_X, GROUND_Y, 55.0 * VillageView.HERO_W / VillageView.BASE_W, 8.0 * VillageView.HERO_W / VillageView.BASE_W, Color("4e210d55"))
 	# Lão Chả bay phía sau, mỗi lần vấp lại sát hơn.
 	var tip := 309.0 + mini(2, s.miss) * 37.0 + sin(s.t * 4.0) * 8.0
 	_bird(ci, s, tip, 336.0 + sin(s.t * 5.0) * 19.0, 284.0)
@@ -165,9 +171,9 @@ static func _road(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hit
 static func _prelude(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hits: Array) -> void:
 	_scroll(ci, s, s.base)
 	var at := Vector2(ChaseSim.HERO_X, GROUND_Y)
-	DuelView._ellipse(ci, at.x, GROUND_Y, 45, 9, Color("4e210d55"))
+	DuelView._ellipse(ci, at.x, GROUND_Y, 55.0 * VillageView.HERO_W / VillageView.BASE_W, 8.0 * VillageView.HERO_W / VillageView.BASE_W, Color("4e210d55"))
 	if s.moving:
-		_walker(ci, at, 160.0, s.odo, s.face)
+		_walker(ci, at, VillageView.HERO_W, s.odo, s.face)
 	else:
 		_idle(ci, at, IDLE_SCALE, s.t, s.face)
 	var b := _prelude_bird(s)
@@ -221,7 +227,7 @@ static func _escape(ci: CanvasItem, font: Font, s: ChaseSim) -> void:
 	var hx := lerpf(ChaseSim.HERO_X, ChaseSim.ESC_HOLE_STOP, go)
 	var at := Vector2(hx, GROUND_Y)
 	var fade := clampf(1.0 - (T - (ChaseSim.ESC_IN - 0.4)) / 0.4, 0.0, 1.0)
-	DuelView._ellipse(ci, at.x, GROUND_Y, 45, 9, Color(Color("4e210d"), 0.33 * fade))
+	DuelView._ellipse(ci, at.x, GROUND_Y, 55.0 * VillageView.HERO_W / VillageView.BASE_W, 8.0 * VillageView.HERO_W / VillageView.BASE_W, Color(Color("4e210d"), 0.33 * fade))
 	if fade > 0.0:
 		var tint := Color(1, 1, 1, fade)
 		if T < ChaseSim.ESC_DUCK:
@@ -254,7 +260,7 @@ static func _escape(ci: CanvasItem, font: Font, s: ChaseSim) -> void:
 
 
 # Ụ đất có hốc của họa sĩ (art/chase/mound.webp, nền trong suốt): Dế Mèn chạy vào hốc, Lão Chả không theo được.
-const MOUND_K := 0.75
+const MOUND_K := 0.9
 ## Tâm sàn hốc trong ảnh gốc (1180 x 410) và hình chữ nhật miệng hốc (vẽ đè lên Dế Mèn để khuất dần).
 const MOUND_FLOOR := Vector2(455.0, 352.0)
 const MOUND_MOUTH := Rect2(318.0, 150.0, 250.0, 225.0)
@@ -389,7 +395,7 @@ static func _cave(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hit
 		_throw(ci, s, hero)
 	else:
 		if s.ground and not s.moving:
-			_idle(ci, hero, IDLE_SCALE * 0.72, s.t, s.face)
+			_idle(ci, hero, CAVE_IDLE_SCALE, s.t, s.face)
 		else:
 			if s.ground:
 				# Hang đi nhanh (392 điểm ảnh mỗi giây): bước đi nhỏ phải đổi chân hơn sáu lần mỗi giây nên trượt; dùng dáng chạy.
@@ -595,8 +601,8 @@ static func _warn_bubble(ci: CanvasItem, font: Font, who: String, say: String, y
 ## Ong đã ở sát khi vừa bấm cúi thì vào thẳng thế thấp, khỏi chờ hạ người.
 static func _hero_run(ci: CanvasItem, s: ChaseSim, at: Vector2) -> void:
 	if not s.ground:
-		var frame := 1 if s.v > 400.0 else (2 if s.v > 0.0 else (3 if s.v > -460.0 else 4))
-		_runner(ci, at, 163.0, "jump", frame)
+		var frame := 1 if s.v > 400.0 * ChaseSim.RUN_K else (2 if s.v > 0.0 else (3 if s.v > -460.0 * ChaseSim.RUN_K else 4))
+		_runner(ci, at, VillageView.HERO_W, "jump", frame)
 	elif s.duck:
 		if s.duck_t < DIP_DOWN and not _wasp_close(s):
 			Clip.draw(ci, tex("dip.png"), "dip", mini(1, int(s.duck_t / DIP_DOWN * 2.0)), at, SPRINT_SCALE)

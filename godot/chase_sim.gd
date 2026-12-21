@@ -18,10 +18,13 @@ const FINISH := FIRST + SPACING * 16.0
 const HERO_X := 406.0
 const MISSES := 3
 const HIT_HALF := 54.0
-const HIGH_CLEAR := 165.0
-const LOW_CLEAR := 61.0
-const RUN_JUMP := 908.0
-const RUN_GRAVITY := 1940.0
+## Dế Mèn vẽ cùng cỡ với ở Đồi cỏ (cao khoảng 218, hồi trước chạy chỉ cao khoảng 146), nên mọi số đo theo chiều cao đều nhân RUN_K = 4/3;
+## nhảy thì nhân cả vận tốc lẫn trọng lực, thời gian bay giữ nguyên (độ khó không đổi).
+const RUN_K := 4.0 / 3.0
+const HIGH_CLEAR := 165.0 * RUN_K
+const LOW_CLEAR := 61.0 * RUN_K
+const RUN_JUMP := 908.0 * RUN_K
+const RUN_GRAVITY := 1940.0 * RUN_K
 ## Bậc đá trong hang: bậc i ở độ cao i * RISE, tâm ngang STEPS[i].
 const STEPS: Array[float] = [640.0, 853.0, 631.0, 412.0, 622.0, 840.0, 610.0, 397.0, 584.0, 804.0, 630.0, 425.0, 635.0]
 const RISE := 141.0

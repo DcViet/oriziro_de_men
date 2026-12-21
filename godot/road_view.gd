@@ -106,7 +106,7 @@ static func _walkers(ci: CanvasItem, r: RoadSim, spots: Array, size: float) -> v
 
 
 static func _market(ci: CanvasItem, font: Font, r: RoadSim, held: Dictionary, hits: Array) -> void:
-	_walkers(ci, r, [Vector2(311, 490), Vector2(565, 490), Vector2(915, 490), Vector2(1165, 490)], 121.0)
+	_walkers(ci, r, [Vector2(311, 490), Vector2(565, 490), Vector2(915, 490), Vector2(1165, 490)], 121.0 * VillageView.HERO_W / 184.0)
 	# Mép trái chợ dẫn về Cánh đồng.
 	var probe := Kit.sign(ci, VillageView.PEN, "left", Lang.t("room_field"), Vector2(-9999, -9999), 56.0, false, 26)
 	Kit.sign(ci, VillageView.PEN, "left", Lang.t("room_field"), Vector2(6.0 + probe.size.x * 0.5, 290.0), 56.0, false, 26)
@@ -356,7 +356,8 @@ static func _hero(ci: CanvasItem, r: RoadSim) -> void:
 	var u := r.pos
 	var fighting := r.mode in ["live", "pause", "lost"]
 	DuelView._ellipse(ci, u.x, u.y, 56, 16, Color("34181f55"), DuelView.MINT if r.mode == "live" else Color.TRANSPARENT, 3.0)
-	var k := Stage.sprite_scale(u.y)
+	# Chợ cùng cỡ Dế Mèn với Đồi cỏ (ô 230 nhân k cho ra HERO_W); dốc 2,5D vẫn theo độ sâu.
+	var k := VillageView.HERO_W / 230.0 if r.mode == "market" else Stage.sprite_scale(u.y)
 	var base := Transform2D(0.0, Vector2(-k if r.flipped() else k, k), 0.0, u)
 	if r.action >= 0 and r.action < 3 and fighting:
 		DuelView._set_local(ci, base * Transform2D(0.0, Vector2(0.74, 0.74), 0.0, Vector2.ZERO))
@@ -372,7 +373,7 @@ static func _hero(ci: CanvasItem, r: RoadSim) -> void:
 		var f := int(p[1])
 		if not fighting and not moving:
 			# Ở chợ, lúc hội thoại: đứng nghỉ (idle V4) thay cho thế đấm.
-			Clip.draw_idle(ci, ChaseView.tex("idle.png"), Vector2.ZERO, 0.5, r.elapsed)
+			Clip.draw_idle(ci, ChaseView.tex("idle.png"), Vector2.ZERO, VillageView.IDLE_SCALE / k, r.elapsed)
 		else:
 			var dest := Rect2(-115, -221.0 + 2.0 * sin(r.t * 4.0), 230, 230)
 			if String(p[0]) == "walk_right":
