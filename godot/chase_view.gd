@@ -223,22 +223,28 @@ static func _prelude_bird(s: ChaseSim) -> Array:
 static func _escape(ci: CanvasItem, font: Font, s: ChaseSim) -> void:
 	var T := s.time
 	_scroll(ci, s, s.d + s.base)
-	# Mèn chạy ở chỗ cũ, tới ESC_STOP thì nền dừng và Mèn chạy dần vào hốc.
+	# Nền cuối đường (hàng lúa xa, vệt bóng râm trên đất) hiện dần và trượt nhẹ vào, vòm lúa tiền cảnh phủ lên.
+	var arrive := _ease(T / ChaseSim.ESC_STOP)
+	_field_end(ci, arrive)
+	# Mèn chạy ở chỗ cũ, tới ESC_STOP thì nền dừng và Mèn chạy dần vào vòm lúa.
 	var go := _ease((T - ChaseSim.ESC_STOP) / (ChaseSim.ESC_IN - ChaseSim.ESC_STOP))
 	var hx := lerpf(ChaseSim.HERO_X, ChaseSim.ESC_HOLE_STOP, go)
 	var at := Vector2(hx, GROUND_Y)
 	var fade := clampf(1.0 - (T - (ChaseSim.ESC_IN - 0.4)) / 0.4, 0.0, 1.0)
 	DuelView._ellipse(ci, at.x, GROUND_Y, 55.0 * VillageView.HERO_W / VillageView.BASE_W, 8.0 * VillageView.HERO_W / VillageView.BASE_W, Color(Color("4e210d"), 0.33 * fade))
 	if fade > 0.0:
-		var tint := Color(1, 1, 1, fade)
+		# Vào bóng vòm lúa thì Mèn tối dần.
+		var shade := lerpf(1.0, 0.6, clampf((hx - 900.0) / 260.0, 0.0, 1.0))
+		var tint := Color(shade, shade, shade * 0.96, fade)
 		if T < ChaseSim.ESC_DUCK:
 			Clip.draw_pos(ci, tex("sprint.png"), "sprint", Clip.pos_phase("sprint", s.d / SPRINT_STRIDE), at, SPRINT_SCALE, false, tint)
 		elif T < ChaseSim.ESC_DUCK + DIP_DOWN:
 			Clip.draw(ci, tex("dip.png"), "dip", 0, at, SPRINT_SCALE, false, tint)
 		else:
 			Clip.draw_pos(ci, tex("low.png"), "low", Clip.pos_phase("low", (s.d + hx - ChaseSim.HERO_X) / LOW_STRIDE / 6.0), at, SPRINT_SCALE, false, tint)
-	# Vòm lúa tiền cảnh trượt vào từ mép phải, phủ lên Mèn: vào tới đâu khuất tới đó.
-	_vom(ci, 1.0 - _ease(T / ChaseSim.ESC_STOP))
+	# Bóng râm dưới vòm lúa (tối dần về phía gốc lúa), rồi vòm lúa tiền cảnh trượt vào từ mép phải, phủ lên Mèn: vào tới đâu khuất tới đó.
+	_vom_shade(ci, arrive)
+	_vom(ci, 1.0 - arrive)
 	# Lão Chả bám theo sau Mèn, rồi bay lên lượn vòng trên vòm lúa, nói lời đe, rồi bay đi.
 	var tip := Vector2(hx - 97.0 + sin(s.t * 4.0) * 8.0, 336.0 - BIRD_LIFT + sin(s.t * 5.0) * 19.0)
 	var flip := false
@@ -263,6 +269,21 @@ static func _escape(ci: CanvasItem, font: Font, s: ChaseSim) -> void:
 # Vòm lúa của họa sĩ (art/chase/vomlua.png, nền trong suốt, 740 x 740): lớp tiền cảnh neo góc dưới phải, cao bằng 740/793 chiều cao cảnh;
 # Dế Mèn chạy vào sau vòm lúa, Lão Chả không theo được.
 const VOM_H := 720.0 * 740.0 / 793.0
+## Nền cuối đường của họa sĩ (art/chase/donglua.webp, 1983 x 793): neo mép phải, cao bằng màn hình.
+const END_W := 1983.0 * 720.0 / 793.0
+
+
+## Nền cuối đường hiện dần (a 0..1) và trượt vào một quãng ngắn từ mép phải.
+static func _field_end(ci: CanvasItem, a: float) -> void:
+	ci.draw_texture_rect(tex("donglua.webp"), Rect2(W - END_W + (1.0 - a) * 170.0, 0.0, END_W, H), false, Color(1, 1, 1, a))
+
+
+## Bóng dưới vòm: vài lớp bầu dục xanh sẫm chồng nhau, đậm nhất ở góc dưới phải, và vệt bóng trên mặt đường.
+static func _vom_shade(ci: CanvasItem, a: float) -> void:
+	for i in 9:
+		var k := 1.0 - i * 0.1
+		DuelView._ellipse(ci, 1175.0, 470.0, 330.0 * k, 190.0 * k, Color(0.07, 0.16, 0.03, 0.055 * a))
+	DuelView._ellipse(ci, 1120.0, GROUND_Y + 6.0, 210.0, 22.0, Color(0.12, 0.1, 0.03, 0.26 * a))
 
 
 ## `off` (0..1): vòm còn cách chỗ cuối bao nhiêu (1 là nằm ngoài mép phải).
