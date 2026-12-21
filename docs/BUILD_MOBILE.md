@@ -22,7 +22,7 @@ Game là Godot 4.7.2, ngang màn hình (landscape), bộ dựng GL Compatibility
 
 Cài lên điện thoại: bật gỡ lỗi USB rồi `adb install -r godot\build\android\MenGio-debug.apk`, hoặc chép file sang điện thoại và mở.
 
-**Khóa ký thật (làm một lần, cất kỹ, mất là không cập nhật được bản đã đăng):**
+**Khóa ký thật** đã tạo (xem [STORE_RELEASE.md](STORE_RELEASE.md) mục 2.1; script `tools/release_android.ps1`). Cách tạo lại nếu cần (làm một lần, cất kỹ, mất là không cập nhật được bản đã đăng):
 
 ```powershell
 keytool -genkeypair -v -keystore C:\đường\dẫn\an\toàn\mengio-release.keystore -alias mengio -keyalg RSA -keysize 2048 -validity 10000

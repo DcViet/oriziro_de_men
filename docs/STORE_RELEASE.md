@@ -14,7 +14,7 @@ Tài liệu này là danh sách việc từ lúc có bản build tới lúc bấ
 | Ảnh chụp, ảnh đại diện Play | Xong: `store/` |
 | Mua trong ứng dụng | **Đã tắt** (gói Noel khóa), không cần khai báo thanh toán ở bản đầu |
 | Icon ứng dụng | Xong: icon màu nước của họa sĩ (MenGio_PhanChieu_V2), dựng bằng `godot/tests/make_icons.gd` (iOS 1024, Android 192/512 và icon thích ứng 432, Windows .ico). Chưa có icon đơn sắc (themed) cho Android 13+, không bắt buộc |
-| Khóa ký Android thật | **Chưa tạo** |
+| Khóa ký Android thật | **Đã tạo** (mục 2.1); secret GitHub chưa đặt, bạn chạy `tools/set_github_secrets.ps1` |
 | Tài khoản nhà phát triển | **Việc của chủ studio** (bên dưới) |
 
 ## 1. Việc chỉ chủ studio làm được
@@ -30,20 +30,20 @@ Tài liệu này là danh sách việc từ lúc có bản build tới lúc bấ
 
 ### 2.1 Khóa ký
 
-Dùng **Play App Signing** (mặc định): Google giữ khóa phát hành, bạn giữ *khóa tải lên (upload key)*. Mất khóa tải lên thì xin Google đặt lại được, nhẹ hơn nhiều so với mất khóa phát hành.
+**Đã tạo ngày 22/12/2026** (chủ studio đồng ý): khóa tải lên (upload key) cho **Play App Signing**, RSA 2048, alias `mengio`, chủ thể `CN=Oriziro Studio, O=Oriziro Studio, C=VN`, hiệu lực tới 2054.
 
-```powershell
-keytool -genkeypair -v -keystore C:\bao-mat\mengio-upload.keystore -alias mengio -keyalg RSA -keysize 2048 -validity 10000
-```
+- Nơi cất: `C:\Users\NAMDC\OriziroSigning\` (**ngoài repo**): `mengio-upload.keystore` và `THONG_TIN_KHOA_KY.txt` (có mật khẩu). **Sao lưu cả hai tệp ở ít nhất hai nơi.** Mất khóa tải lên thì phải xin Google đặt lại, còn mật khẩu thì không lấy lại được.
+- Dấu vân tay SHA-256 (công khai, dùng khi Google hay dịch vụ khác hỏi): `0B:97:1E:5A:6A:AF:03:E0:CB:21:8E:E6:6D:C0:DB:11:FB:F7:32:2B:5C:3C:66:06:A0:68:70:58:F1:87:5C:60`
+- Mật khẩu không nằm trong repo, trong `export_presets.cfg` hay trong lịch sử trò chuyện. Repo chỉ có hai script đọc khóa từ thư mục trên.
+- Đã thử: dựng APK release bằng khóa này, `apksigner verify` xác nhận đúng chữ ký Oriziro Studio, không xin quyền nào, target SDK 36.
 
-- Cất tệp **ngoài repo** (hoặc trong `signing/`, đã bị `.gitignore`), sao lưu ở hai nơi, mật khẩu cất trong trình quản lý mật khẩu.
-- Mật khẩu **không bao giờ** ghi vào `export_presets.cfg` hay commit (repo công khai).
+Khi tải AAB lần đầu lên Play Console, giữ nguyên lựa chọn **Play App Signing** (Google giữ khóa phát hành, bạn dùng khóa này để tải lên).
 
 ### 2.2 Dựng AAB
 
-**Cách A, trên GitHub (khuyên dùng):** đặt ba secret `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_USER`, `ANDROID_KEYSTORE_PASSWORD` (cách tạo base64 ở BUILD_MOBILE.md), rồi tab Actions > **Build mobile** > Run workflow. Lấy tệp `MenGio-Android-AAB-signed`. Nếu artifact có chữ `TEST-signed-KHONG-DANG-CUA-HANG` nghĩa là chưa có secret: **không nộp lên Play**.
+**Cách A, trên GitHub (khuyên dùng):** chạy một lần `.\tools\set_github_secrets.ps1` trên máy bạn (đặt ba secret từ khóa ở 2.1), tức là đặt ba secret `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_USER`, `ANDROID_KEYSTORE_PASSWORD` (cách tạo base64 ở BUILD_MOBILE.md), rồi tab Actions > **Build mobile** > Run workflow. Lấy tệp `MenGio-Android-AAB-signed`. Nếu artifact có chữ `TEST-signed-KHONG-DANG-CUA-HANG` nghĩa là chưa có secret: **không nộp lên Play**.
 
-**Cách B, trên máy Windows:** cài Android build template (Project > Install Android Build Template trong editor), đặt ba biến môi trường `GODOT_ANDROID_KEYSTORE_RELEASE_PATH/USER/PASSWORD`, rồi:
+**Cách B, trên máy Windows:** `.\tools\release_android.ps1` dựng APK ký thật (thử nhanh); muốn ra AAB thì cài Android build template (Project > Install Android Build Template trong editor), đặt ba biến môi trường `GODOT_ANDROID_KEYSTORE_RELEASE_PATH/USER/PASSWORD`, rồi:
 
 ```powershell
 cd godot
