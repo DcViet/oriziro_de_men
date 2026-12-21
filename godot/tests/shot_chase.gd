@@ -7,7 +7,7 @@ const STILL := 0.25
 
 var main: Node
 var out_dir := "."
-var names := ["market", "won", "free", "alert", "swoop", "run", "duck", "trip", "far", "dive", "grab", "lift", "away", "fade", "fall", "climb", "warn", "home", "crumble", "thrown", "pause", "esc1", "esc2", "esc3", "field"]
+var names := ["market", "won", "free", "alert", "swoop", "run", "duck", "trip", "far", "dive", "grab", "lift", "away", "fade", "fall", "climb", "warn", "home", "crumble", "thrown", "pause", "esc1", "esc2", "esc3", "esc4", "field"]
 var at := -1
 var t := 0.0
 
@@ -133,9 +133,11 @@ func _set_up(n: String) -> void:
 			c.time = 0.0
 			_run(1.0)
 		"esc2":
-			_run(1.15)
+			_run(1.2)
 		"esc3":
-			_run(0.95)
+			_run(1.4)
+		"esc4":
+			_run(ChaseSim.ESC_LINE)
 		"field":
 			c.first_win = true
 			_run(1.0)

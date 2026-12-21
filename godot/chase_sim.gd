@@ -57,14 +57,26 @@ const CIRCLE_TIME := 3.6
 const ALERT_TIME := 1.1
 const SWOOP_TIME := 1.3
 ## Hết chặng (đạt 100%) Dế Mèn tự cúi chạy vào hốc đất che dưới gốc cây, Lão Chả không theo được: nền chạy tiếp tới ESC_STOP giây, hốc đất trượt từ ESC_HOLE_FROM tới ESC_HOLE_STOP;
-## Mèn cúi từ ESC_DUCK, chạy vào hốc trong khoảng ESC_STOP tới ESC_IN; Lão bay đi từ ESC_BIRD tới ESCAPE_TIME, rồi sang cánh đồng.
+## Mèn cúi từ ESC_DUCK, chạy vào hốc trong khoảng ESC_STOP tới ESC_IN; từ ESC_BIRD Lão Chả bay lên lượn vòng trên ụ đất, từ ESC_TALK nói lần lượt
+## ESC_LINES (mỗi câu ESC_LINE giây), tới ESC_LEAVE thì bay đi; hết ESCAPE_TIME thì sang cánh đồng.
 const ESC_STOP := 1.3
-const ESC_HOLE_FROM := 1560.0
-const ESC_HOLE_STOP := 820.0
+const ESC_HOLE_FROM := 1500.0
+const ESC_HOLE_STOP := 760.0
 const ESC_DUCK := 0.8
 const ESC_IN := 2.5
-const ESC_BIRD := 2.3
-const ESCAPE_TIME := 3.8
+const ESC_BIRD := 2.0
+const ESC_TALK := 2.8
+const ESC_LINE := 2.2
+const ESC_LINES := [["chase_n_bird", "ch_esc1"], ["chase_n_bird", "ch_esc2"]]
+const ESC_LEAVE := ESC_TALK + 2.0 * ESC_LINE
+const ESCAPE_TIME := ESC_LEAVE + 0.9
+
+
+## Câu Lão Chả đang nói lúc lượn trên ụ đất: [khoá tên, khoá lời]; rỗng khi chưa tới hay đã hết.
+func esc_line() -> Array:
+	if mode != "escape" or time < ESC_TALK or time >= ESC_LEAVE:
+		return []
+	return ESC_LINES[mini(int((time - ESC_TALK) / ESC_LINE), ESC_LINES.size() - 1)]
 ## Cuộc chạy tăng tốc từ đứng yên lên hết tốc độ trong bấy nhiêu giây.
 const RUN_RAMP := 0.9
 const FREE_SPEED := 230.0

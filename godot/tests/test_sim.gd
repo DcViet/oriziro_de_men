@@ -1565,7 +1565,7 @@ func _chase_climb(s: ChaseSim) -> Dictionary:
 
 
 func _test_chase() -> void:
-	for n in ["hill.webp", "cave.webp", "field.webp", "up.png", "down.png", "dangle.png", "burr.png", "wasp.png", "platform.png"]:
+	for n in ["hill.webp", "cave.webp", "field.webp", "up.png", "down.png", "dangle.png", "burr.png", "wasp.png", "platform.png", "mound.webp"]:
 		_check(ResourceLoader.exists("res://art/chase/" + n), "có ảnh đoạn đuổi bắt %s" % n)
 
 	var s := ChaseSim.new()
@@ -1607,10 +1607,15 @@ func _test_chase() -> void:
 	var seen := _chase_run(s)
 	_check(s.miss == 0 and s.mode == "escape" and seen.has("won"), "né hết 16 vật cản thì tới đích (%s, vấp %d, %d)" % [s.mode, s.miss, int(s.d)])
 	var d0 := s.d
-	for i in 60 * 5:
+	var spoken: Array[String] = []
+	for i in 60 * 10:
 		s.step(1.0 / 60.0, {})
+		var ln := s.esc_line()
+		if not ln.is_empty() and (spoken.is_empty() or spoken[-1] != String(ln[1])):
+			spoken.append(String(ln[1]))
 		if s.mode == "field":
 			break
+	_check(spoken == ["ch_esc1", "ch_esc2"] and Lang.has_key("ch_esc1") and Lang.has_key("ch_esc2") and Lang.has_key("chase_n_bird"), "Lão Chả lượn trên ụ đất, nói hai câu rồi bay đi (%s)" % str(spoken))
 	_check(s.mode == "field" and s.playing() and s.d > d0, "hết chặng tự chui vào hốc đất rồi sang cánh đồng, không cần bấm (%s)" % s.mode)
 	s.open()
 	_check(s.mode == "free" and s.d == 0.0 and s.miss == 0, "chơi lại từ đầu")

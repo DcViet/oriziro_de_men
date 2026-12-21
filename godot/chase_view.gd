@@ -232,86 +232,49 @@ static func _escape(ci: CanvasItem, font: Font, s: ChaseSim) -> void:
 			Clip.draw_pos(ci, tex("low.png"), "low", Clip.pos_phase("low", (s.d + hx - ChaseSim.HERO_X) / LOW_STRIDE / 6.0), at, SPRINT_SCALE, false, tint)
 	# Miệng hốc phủ lên Mèn: vào tới đâu khuất tới đó.
 	_mound(ci, xh, 1.0, true)
-	# Lão Chả bám theo sau Mèn rồi bay vút lên khi Mèn chui vào hốc.
+	# Lão Chả bám theo sau Mèn, rồi bay lên lượn vòng trên ụ đất, nói lời đe, rồi bay đi.
 	var tip := Vector2(hx - 97.0 + sin(s.t * 4.0) * 8.0, 336.0 + sin(s.t * 5.0) * 19.0)
+	var flip := false
+	var wid := 284.0
 	if T > ChaseSim.ESC_BIRD:
-		var u := _ease((T - ChaseSim.ESC_BIRD) / (ChaseSim.ESCAPE_TIME - ChaseSim.ESC_BIRD))
-		var from := Vector2(ChaseSim.ESC_HOLE_STOP - 97.0, 336.0)
-		tip = from.lerp(Vector2(1560.0, -120.0), u)
-	_bird(ci, s, tip.x, tip.y, 284.0)
-	if T >= ChaseSim.ESC_IN:
-		_cap(ci, font, Lang.t("chase_escape"), 640, 150, 640)
+		var a := (minf(T, ChaseSim.ESC_LEAVE) - ChaseSim.ESC_BIRD) * 1.1 + 2.2
+		var orb := Vector2(ChaseSim.ESC_HOLE_STOP + 260.0 * cos(a), 175.0 + 32.0 * sin(a * 2.0))
+		var w := _ease((T - ChaseSim.ESC_BIRD) / 0.8)
+		tip = tip.lerp(orb, w)
+		flip = sin(a) > 0.0 and w > 0.6
+		wid = lerpf(284.0, 240.0, w)
+		if T > ChaseSim.ESC_LEAVE:
+			var u := _ease((T - ChaseSim.ESC_LEAVE) / (ChaseSim.ESCAPE_TIME - ChaseSim.ESC_LEAVE))
+			tip = orb.lerp(Vector2(1560.0, -120.0), u)
+			flip = false
+	_bird(ci, s, tip.x, tip.y, wid, flip)
+	var ln := s.esc_line()
+	if not ln.is_empty():
+		_warn_bubble(ci, font, Lang.t(String(ln[0])), Lang.t(String(ln[1])), 24.0)
 
 
-# Lớp đất che: gốc cây có hốc cắt từ ảnh nền (hill.webp, toạ độ gốc 1672 x 941), lật ngang để hốc nằm bên phải, Dế Mèn chạy từ trái vào.
-const MOUND_TOP := 300.0
-const MOUND_BOTTOM := 590.0
-const MOUND_W := 560.0
-const MOUND_FEATHER := 70.0
-const MOUND_K := 0.95
-const MOUND_HOLE := Vector2(140.0, 532.0)
-const MOUND_EDGE := [Vector2(300, 245), Vector2(400, 268), Vector2(455, 300), Vector2(505, 430), Vector2(540, 540), Vector2(590, 560)]
+# Ụ đất có hốc của họa sĩ (art/chase/mound.webp, nền trong suốt): Dế Mèn chạy vào hốc, Lão Chả không theo được.
+const MOUND_K := 0.75
+## Tâm sàn hốc trong ảnh gốc (1180 x 410) và hình chữ nhật miệng hốc (vẽ đè lên Dế Mèn để khuất dần).
+const MOUND_FLOOR := Vector2(455.0, 352.0)
+const MOUND_MOUTH := Rect2(318.0, 150.0, 250.0, 225.0)
 
 
-static func _mound_right(y: float) -> float:
-	var pts: Array = MOUND_EDGE
-	if y <= (pts[0] as Vector2).x:
-		return (pts[0] as Vector2).y
-	for i in range(1, pts.size()):
-		var a: Vector2 = pts[i - 1]
-		var b: Vector2 = pts[i]
-		if y <= b.x:
-			return lerpf(a.y, b.y, (y - a.x) / (b.x - a.x))
-	return (pts[pts.size() - 1] as Vector2).y
+## Chỗ trên màn hình của điểm `p` (toạ độ ảnh gốc) khi sàn hốc đặt ở xh trên mặt đường.
+static func _mound_at(xh: float, p: Vector2) -> Vector2:
+	return Vector2(xh, GROUND_Y) + (p - MOUND_FLOOR) * MOUND_K
 
 
-## Điểm (xs, ys) của ảnh gốc ra màn hình, hốc đặt ở xh trên mặt đường.
-static func _mound_at(xh: float, xs: float, ys: float) -> Vector2:
-	return Vector2(xh + ((MOUND_W - xs) - (MOUND_W - MOUND_HOLE.x)) * MOUND_K, GROUND_Y + (ys - 585.0) * MOUND_K)
-
-
+## `lip`: chỉ vẽ phần miệng hốc (đè lên Dế Mèn); không thì vẽ cả ụ đất.
 static func _mound(ci: CanvasItem, xh: float, alpha: float, lip: bool) -> void:
-	var t := tex("hill.webp")
-	var uv := func(xs: float, ys: float) -> Vector2: return Vector2(xs / 1672.0, ys / 941.0)
+	var t := tex("mound.webp")
+	var col := Color(1, 1, 1, alpha)
 	if lip:
-		# Chỉ phần miệng hốc (hình bầu dục), vẽ đè lên Dế Mèn.
-		var p := PackedVector2Array()
-		var u := PackedVector2Array()
-		for i in 28:
-			var a := TAU * float(i) / 28.0
-			var sx := MOUND_HOLE.x + 50.0 * cos(a)
-			var sy := MOUND_HOLE.y + 52.0 * sin(a)
-			p.append(_mound_at(xh, sx, sy))
-			u.append(uv.call(sx, sy))
-		ci.draw_polygon(p, PackedColorArray([Color(1, 1, 1, alpha)]), u, t)
+		var d := Rect2(_mound_at(xh, MOUND_MOUTH.position), MOUND_MOUTH.size * MOUND_K)
+		ci.draw_texture_rect_region(t, d, MOUND_MOUTH, col)
 		return
-	# Cả gốc cây: cắt thành dải ngang, mép trên và mép cụt bên trái ảnh mờ dần để không lộ đường cắt.
-	var n := 16
-	for k in n:
-		var ya := MOUND_TOP + (MOUND_BOTTOM - MOUND_TOP) * float(k) / float(n)
-		var yb := MOUND_TOP + (MOUND_BOTTOM - MOUND_TOP) * float(k + 1) / float(n)
-		var at := clampf((ya - MOUND_TOP) / 70.0, 0.0, 1.0) * alpha
-		var ab := clampf((yb - MOUND_TOP) / 70.0, 0.0, 1.0) * alpha
-		var xa := _mound_right(ya)
-		var xb := _mound_right(yb)
-		var fw := MOUND_FEATHER
-		var quads := [[[0.0, ya, 0.0], [fw, ya, at], [fw, yb, ab], [0.0, yb, 0.0]]]
-		if ya >= 440.0:
-			# Phần sườn cỏ ở chân gốc cây mờ dần ra mép (không lộ đường cắt), phần rễ thì giữ nét.
-			var sw := 100.0
-			quads.append([[fw, ya, at], [xa - sw, ya, at], [xb - sw, yb, ab], [fw, yb, ab]])
-			quads.append([[xa - sw, ya, at], [xa, ya, 0.0], [xb, yb, 0.0], [xb - sw, yb, ab]])
-		else:
-			quads.append([[fw, ya, at], [xa, ya, at], [xb, yb, ab], [fw, yb, ab]])
-		for q in quads:
-			var p := PackedVector2Array()
-			var u := PackedVector2Array()
-			var c := PackedColorArray()
-			for v in q:
-				p.append(_mound_at(xh, float(v[0]), float(v[1])))
-				u.append(uv.call(float(v[0]), float(v[1])))
-				c.append(Color(1, 1, 1, float(v[2])))
-			ci.draw_polygon(p, c, u, t)
+	var full := Rect2(_mound_at(xh, Vector2.ZERO), t.get_size() * MOUND_K)
+	ci.draw_texture_rect(t, full, false, col)
 
 
 ## Lão Chả bay vòng trên trời: [vị trí mỏ, quay mặt sang trái?]; lúc mới tới (tt = 0) bay vào từ mép phải màn hình.
@@ -614,13 +577,13 @@ static func _bird(ci: CanvasItem, s: ChaseSim, tip: float, y: float, w: float, f
 
 
 ## Lời người ở chợ cảnh báo: thẻ giấy kem có tên người nói, hiện trên trời giữa màn hình, không tối màn.
-static func _warn_bubble(ci: CanvasItem, font: Font, who: String, say: String) -> void:
+static func _warn_bubble(ci: CanvasItem, font: Font, who: String, say: String, y: float = 96.0) -> void:
 	var fs := 24
 	var bw := 620.0
 	var inner := bw - 64.0
 	var sz := font.get_multiline_string_size(say, HORIZONTAL_ALIGNMENT_LEFT, inner, fs)
 	var bh := sz.y + 78.0
-	var r := Rect2(640.0 - bw * 0.5, 96.0, bw, bh)
+	var r := Rect2(640.0 - bw * 0.5, y, bw, bh)
 	Kit.plate(ci, r)
 	ci.draw_string(font, Vector2(r.position.x + 32.0, r.position.y + 20.0 + font.get_ascent(20)), who, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.62, 0.3, 0.08))
 	ci.draw_multiline_string(font, Vector2(r.position.x + 32.0, r.position.y + 48.0 + font.get_ascent(fs)), say, HORIZONTAL_ALIGNMENT_LEFT, inner, fs, 4, Color(0.42, 0.25, 0.11))
