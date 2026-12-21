@@ -4,7 +4,7 @@ extends SceneTree
 
 var main: Node
 var out_dir := "."
-var rooms := ["home", "music", "workshop", "tea", "bedroom", "study", "pantry", "cellar", "meadow", "banyan"]
+var rooms := ["home", "music", "workshop", "tea", "private", "bedroom", "study", "pantry", "cellar", "meadow", "banyan"]
 var i := 0
 var phase := 0
 var t := 0.0

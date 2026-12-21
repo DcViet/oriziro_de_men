@@ -116,7 +116,7 @@ func _test_village() -> void:
 	var v := _vs()
 	var cfg: Dictionary = v.cfg
 	_check(v.room == "home" and v.mode == "", "làng bắt đầu ở Hang của tôi")
-	_check(cfg["rooms"].size() == 13, "mười ba phòng: tám trong hang, hai hang trống, ba ngoài hang (Đồi cỏ, Cánh đồng, Gốc Đa)")
+	_check(cfg["rooms"].size() == 14, "mười bốn phòng: chín trong hang, hai hang trống, ba ngoài hang (Đồi cỏ, Cánh đồng, Gốc Đa)")
 	for id in cfg["rooms"]:
 		var rm: Dictionary = cfg["rooms"][id]
 		for side in ["left", "right"]:
@@ -172,11 +172,11 @@ func _test_village() -> void:
 	var path: Array[String] = ["music"]
 	while String(cfg["rooms"][path[-1]]["right"]) != "" and path.size() < 12:
 		path.append(String(cfg["rooms"][path[-1]]["right"]))
-	_check(path == ["music", "workshop"], "chuỗi phòng trong hang bí mật (%s)" % str(path))
+	_check(path == ["music", "workshop", "bedroom", "study"], "chuỗi phòng trong hang bí mật (%s)" % str(path))
 	var priv: Array[String] = ["tea"]
 	while String(cfg["rooms"][priv[-1]]["right"]) != "" and priv.size() < 12:
 		priv.append(String(cfg["rooms"][priv[-1]]["right"]))
-	_check(priv == ["tea", "bedroom", "study"], "chuỗi phòng riêng từ Quán trà (%s)" % str(priv))
+	_check(priv == ["tea", "private"], "Quán trà chỉ có một lối sang Phòng riêng (%s)" % str(priv))
 	v.enter("study", 1200.0)
 	_walk(v, 0.5, {"right": true})
 	_check(v.room == "study" and v.x <= 1242.0, "tới vách thì dừng")
@@ -1059,7 +1059,7 @@ func _test_secret() -> void:
 	_check(v.room == "workshop" and v.events.has("room"), "vào lối ẩn ở Cánh đồng thì xuống Xưởng may")
 	_check(v.spot_near() == "" and absf(v.x - float(VillageSim.DOORS["secret"][1])) < 0.01, "vào xưởng may đứng ngoài tầm với cửa lên và cuộn chỉ")
 	var rm := v.cur()
-	_check(String(rm["right"]) == "" and String(rm["left"]) == "music", "Xưởng may: bên phải là vách, bên trái là Phòng nhạc")
+	_check(String(rm["right"]) == "bedroom" and String(rm["left"]) == "music", "Xưởng may: bên phải là Phòng ngủ, bên trái là Phòng nhạc")
 	v.beaten[0] = true
 	v.x = v.spot_x("leave_secret")
 	v.press("hand")
@@ -1070,11 +1070,11 @@ func _test_secret() -> void:
 	u.press("map")
 	u.press("go-workshop")
 	_check(u.room == "meadow" and u.jr.notice == "v_lock_secret", "chưa tìm ra lối ẩn thì chọn Xưởng may trên bản đồ vẫn khóa")
-	for id in ["workshop", "music", "cellar", "pantry"]:
+	for id in ["workshop", "music", "cellar", "pantry", "bedroom", "study"]:
 		_check(u.room_locked(id) == "secret" and v.room_locked(id) == "", "%s nằm sau lối ẩn" % id)
 	# Quán trà chỉ có một lối sang phòng riêng, không nối với hang bí mật.
 	var tea: Dictionary = VillageSim.EXTRA_ROOMS["tea"]
-	_check(String(tea["left"]) == "" and String(tea["right"]) == "bedroom", "Quán trà: một lối duy nhất sang Phòng ngủ")
+	_check(String(tea["left"]) == "" and String(tea["right"]) == "private", "Quán trà: một lối duy nhất sang Phòng riêng")
 	var w := VillageSim.new()
 	w.enter("meadow")
 	for i in 3:

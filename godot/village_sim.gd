@@ -38,15 +38,18 @@ const EXTRA_ROOMS := {
 		"left": "", "right": "", "bg": "plain",
 		"spots": [{"id": "exit", "x": 150}]},
 	"tea": {"name": "Quán trà", "floor": 494, "pin": [728, 292], "item": "", "label": "", "x": 0,
-		"left": "", "right": "bedroom", "bg": "plain",
+		"left": "", "right": "private", "bg": "plain",
 			"spots": [{"id": "leave_tea", "x": 200}, {"id": "duel2", "x": 1000}]},
+	# Phòng trà riêng tư: phòng mới ở cuối Quán trà (nền trống tạm, chờ họa sĩ vẽ).
+	"private": {"name": "Phòng riêng", "floor": 494, "pin": [930, 300], "item": "", "label": "", "x": 0,
+		"left": "tea", "right": "", "bg": "plain"},
 	# Hang giả từ Đồi cỏ: hai hang trống, Dế chũi đứng trong hang thứ hai, cuối hang là lối lên Bãi Cỏ Sương.
 	"tunnel1": {"name": "Hang trống", "floor": 494, "item": "", "label": "", "x": 0,
 		"left": "", "right": "tunnel2", "bg": "plain", "spots": [{"id": "out", "x": 200}]},
 	"tunnel2": {"name": "Hang trống", "floor": 494, "item": "", "label": "", "x": 0,
 		"left": "tunnel1", "right": "", "bg": "plain", "spots": [{"id": "duel1", "x": 560}, {"id": "pasture", "x": 1100}]},
 	"bedroom": {"name": "Phòng ngủ", "floor": 494, "pin": [1127, 405], "item": "dew", "label": "Giọt sương", "x": 640,
-		"left": "tea", "right": "study", "bg": "plain"},
+		"left": "workshop", "right": "study", "bg": "plain"},
 	"study": {"name": "Phòng đọc", "floor": 494, "pin": [1048, 554], "item": "", "label": "", "x": 0,
 		"left": "bedroom", "right": "", "bg": "plain", "spots": [{"id": "read", "x": 640}]},
 	"pantry": {"name": "Kho thức ăn", "floor": 494, "pin": [317, 584], "item": "", "label": "", "x": 0,
@@ -63,8 +66,8 @@ const EXTRA_ROOMS := {
 ## Đổi lối đi của bốn phòng gốc: đồi cỏ nằm ngoài hang, chỉ vào hang qua cửa hang.
 const LINKS := {
 	"music": {"left": ""},
-	# Xưởng may là cửa vào hang bí mật từ Cánh đồng: sát mép phải là lối lên lại Cánh đồng, bên trái nối Phòng nhạc, hầm đèn, kho thức ăn.
-	"workshop": {"right": "", "spots": [{"id": "leave_secret", "x": 1130}]},
+	# Xưởng may là cửa vào hang bí mật từ Cánh đồng: có cửa lên lại Cánh đồng; bên trái nối Phòng nhạc (rồi Hầm đèn, Kho thức ăn), bên phải nối Phòng ngủ, Phòng đọc.
+	"workshop": {"right": "bedroom", "spots": [{"id": "leave_secret", "x": 600}]},
 	# Đồi cỏ chật chỗ (năm chỗ bấm), nên giọt sương nhặt dời sang Quán trà.
 	# Đi hết mép phải Đồi cỏ là sang Cánh đồng (khóa tới khi thắng Dế đồng); biển Bãi Cỏ Sương dời vào giữa để chỗ vừa về từ Cánh đồng không chạm sẵn biển.
 	"meadow": {"left": "", "right": "field", "item": "", "label": "", "spots": [{"id": "cave", "x": 100}, {"id": "tea", "x": 370},
@@ -75,7 +78,7 @@ const LINKS := {
 ## cave là cửa thật (cây gốc, vào Hang của tôi); hole là lối giả ở Đồi cỏ (vào hang trống), out ra lại Đồi cỏ.
 ## Gốc Đa là chốn riêng, không có cửa nối với Quán trà hay Phòng đọc: tới đó bằng bản đồ (sổ tay) hoặc sau các đoạn truyện.
 const DOORS := {"exit": ["meadow", 225.0], "cave": ["home", 340.0], "hole": ["tunnel1", 350.0], "out": ["meadow", 1050.0], "tea": ["tea", 350.0], "leave_tea": ["meadow", 510.0],
-	"secret": ["workshop", 1000.0], "leave_secret": ["field", 800.0]}
+	"secret": ["workshop", 400.0], "leave_secret": ["field", 800.0]}
 ## Về từ màn riêng thì đứng cạnh cửa đã vào (cách cửa 140, ngoài tầm với): Bãi Cỏ Sương về Đồi cỏ, Chợ Lá (và hang đuổi bắt) về Gốc Đa.
 const RETURN_AT := {"pasture": ["tunnel2", 960.0], "road": ["field", 1130.0]}
 ## Dế đồng dẫn Mèn ra đứng cạnh Hang nhỏ ở Đồi cỏ (lối bí mật tới Bãi Cỏ Sương).
@@ -173,10 +176,10 @@ func tell(key: String, args: Array = []) -> void:
 ## (và Phòng ngủ, Phòng đọc), thắng Bọ ngựa mở đường tới võ đài Gốc Đa, thắng Xén tóc mở đường ra Chợ Lá.
 const GATES := {"pasture": 0, "tunnel": 1, "field": 0, "banyan": 2, "road": 0}
 ## Phòng nằm sau khóa nào.
-## Hang bí mật (Xưởng may, Phòng nhạc, Hầm đèn, Kho thức ăn) nằm sau khóa "secret": lối vào ẩn ở Cánh đồng, nhảy ba lần thì hiện ra.
-## Quán trà chỉ có một lối sang phòng riêng (Phòng ngủ, rồi Phòng đọc), không nối với hang bí mật.
+## Hang bí mật (Xưởng may, Phòng nhạc, Hầm đèn, Kho thức ăn, Phòng ngủ, Phòng đọc) nằm sau khóa "secret": lối vào ẩn ở Cánh đồng, nhảy ba lần thì hiện ra.
+## Quán trà chỉ có một lối duy nhất sang Phòng riêng (phòng trà riêng tư), không nối với hang bí mật.
 const ROOM_GATE := {"tunnel1": "pasture", "banyan": "banyan", "field": "field",
-	"workshop": "secret", "music": "secret", "cellar": "secret", "pantry": "secret"}
+	"workshop": "secret", "music": "secret", "cellar": "secret", "pantry": "secret", "bedroom": "secret", "study": "secret"}
 ## Lần nhảy gần nhất (ms) và số lần nhảy liên tiếp ở Cánh đồng.
 var _jump_at := -99999.0
 var _jumps := 0

@@ -83,6 +83,7 @@ const TEXT := {
 	"h_read": ["Xem huy hiệu", "View badges"],
 	"room_banyan": ["Gốc Đa", "Banyan roots"],
 	"room_tea": ["Quán trà", "Tea shop"],
+	"room_private": ["Phòng riêng", "Private tea room"],
 	"room_bedroom": ["Phòng ngủ", "Bedroom"],
 	"room_study": ["Phòng đọc", "Study"],
 	"room_pantry": ["Kho thức ăn", "Pantry"],

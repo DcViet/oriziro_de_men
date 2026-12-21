@@ -338,6 +338,7 @@ static func walk_draw(ci: CanvasItem, tx: Texture2D, steps: float, dest: Rect2) 
 const DECOR := {
 	"home": [["chair", 340, 170, false], ["lamp", 1085, 160, false]],
 	"tea": [["chair", 300, 190, false], ["tea", 470, 180, false], ["chair", 640, 190, true], ["vase", 880, 170, false]],
+	"private": [["chair", 420, 190, false], ["tea", 600, 180, false], ["chair", 780, 190, true], ["lamp", 1000, 150, false]],
 	"bedroom": [["vase", 340, 150, false], ["lamp", 790, 150, false], ["chair", 960, 190, true]],
 	"study": [["chair", 400, 190, false], ["book", 640, 130, false], ["vase", 830, 160, false], ["lamp", 970, 170, false]],
 	"pantry": [["rice", 320, 150, false], ["rice", 440, 140, false], ["lamp", 1040, 150, false]],
@@ -346,7 +347,7 @@ const DECOR := {
 const FOOT := {"book": 0.77, "chair": 0.854, "chest": 0.76, "lamp": 0.89, "rice": 0.823, "tea": 0.84, "vase": 0.92}
 ## Nhuộm nhẹ để các phòng dùng chung nền trống không giống hệt nhau.
 const TINTS := {
-	"tea": Color(0.93, 1.0, 0.9), "bedroom": Color(0.86, 0.9, 1.0), "study": Color(1.0, 0.93, 0.86), "pantry": Color(0.95, 0.9, 0.82),
+	"tea": Color(0.93, 1.0, 0.9), "private": Color(1.0, 0.9, 0.88), "bedroom": Color(0.86, 0.9, 1.0), "study": Color(1.0, 0.93, 0.86), "pantry": Color(0.95, 0.9, 0.82),
 }
 ## Cỡ ô vẽ đối thủ đứng ngoài hang (ô 480 của bảng khung, neo (240, 438)).
 const RIVAL_D := 300.0
