@@ -38,7 +38,7 @@ const EXTRA_ROOMS := {
 		"left": "", "right": "", "bg": "plain",
 		"spots": [{"id": "exit", "x": 150}]},
 	"tea": {"name": "Quán trà", "floor": 494, "pin": [728, 292], "item": "", "label": "", "x": 0,
-		"left": "workshop", "right": "bedroom", "bg": "plain",
+		"left": "", "right": "bedroom", "bg": "plain",
 			"spots": [{"id": "leave_tea", "x": 200}, {"id": "duel2", "x": 1000}]},
 	# Hang giả từ Đồi cỏ: hai hang trống, Dế chũi đứng trong hang thứ hai, cuối hang là lối lên Bãi Cỏ Sương.
 	"tunnel1": {"name": "Hang trống", "floor": 494, "item": "", "label": "", "x": 0,
@@ -63,7 +63,8 @@ const EXTRA_ROOMS := {
 ## Đổi lối đi của bốn phòng gốc: đồi cỏ nằm ngoài hang, chỉ vào hang qua cửa hang.
 const LINKS := {
 	"music": {"left": ""},
-	"workshop": {"right": "tea"},
+	# Xưởng may là cửa vào hang bí mật từ Cánh đồng: sát mép phải là lối lên lại Cánh đồng, bên trái nối Phòng nhạc, hầm đèn, kho thức ăn.
+	"workshop": {"right": "", "spots": [{"id": "leave_secret", "x": 1130}]},
 	# Đồi cỏ chật chỗ (năm chỗ bấm), nên giọt sương nhặt dời sang Quán trà.
 	# Đi hết mép phải Đồi cỏ là sang Cánh đồng (khóa tới khi thắng Dế đồng); biển Bãi Cỏ Sương dời vào giữa để chỗ vừa về từ Cánh đồng không chạm sẵn biển.
 	"meadow": {"left": "", "right": "field", "item": "", "label": "", "spots": [{"id": "cave", "x": 100}, {"id": "tea", "x": 370},
@@ -73,7 +74,8 @@ const LINKS := {
 ## Cửa hang: chỗ đứng sau khi đi qua.
 ## cave là cửa thật (cây gốc, vào Hang của tôi); hole là lối giả ở Đồi cỏ (vào hang trống), out ra lại Đồi cỏ.
 ## Gốc Đa là chốn riêng, không có cửa nối với Quán trà hay Phòng đọc: tới đó bằng bản đồ (sổ tay) hoặc sau các đoạn truyện.
-const DOORS := {"exit": ["meadow", 225.0], "cave": ["home", 340.0], "hole": ["tunnel1", 350.0], "out": ["meadow", 1050.0], "tea": ["tea", 350.0], "leave_tea": ["meadow", 510.0]}
+const DOORS := {"exit": ["meadow", 225.0], "cave": ["home", 340.0], "hole": ["tunnel1", 350.0], "out": ["meadow", 1050.0], "tea": ["tea", 350.0], "leave_tea": ["meadow", 510.0],
+	"secret": ["workshop", 1000.0], "leave_secret": ["field", 800.0]}
 ## Về từ màn riêng thì đứng cạnh cửa đã vào (cách cửa 140, ngoài tầm với): Bãi Cỏ Sương về Đồi cỏ, Chợ Lá (và hang đuổi bắt) về Gốc Đa.
 const RETURN_AT := {"pasture": ["tunnel2", 960.0], "road": ["field", 1130.0]}
 ## Dế đồng dẫn Mèn ra đứng cạnh Hang nhỏ ở Đồi cỏ (lối bí mật tới Bãi Cỏ Sương).
@@ -171,10 +173,10 @@ func tell(key: String, args: Array = []) -> void:
 ## (và Phòng ngủ, Phòng đọc), thắng Bọ ngựa mở đường tới võ đài Gốc Đa, thắng Xén tóc mở đường ra Chợ Lá.
 const GATES := {"pasture": 0, "tunnel": 1, "field": 0, "banyan": 2, "road": 0}
 ## Phòng nằm sau khóa nào.
-const ROOM_GATE := {"tunnel1": "pasture", "banyan": "banyan", "field": "field"}
-## Các phòng chưa làm (chưa đặt tên, để bản cập nhật sau) nằm sau khóa "soon": lối vào ẩn ở Cánh đồng, nhảy ba lần thì hiện ra.
-## Những phòng đã làm thì đi được. `later_open` chỉ để kiểm thử.
-var later_open := false
+## Hang bí mật (Xưởng may, Phòng nhạc, Hầm đèn, Kho thức ăn) nằm sau khóa "secret": lối vào ẩn ở Cánh đồng, nhảy ba lần thì hiện ra.
+## Quán trà chỉ có một lối sang phòng riêng (Phòng ngủ, rồi Phòng đọc), không nối với hang bí mật.
+const ROOM_GATE := {"tunnel1": "pasture", "banyan": "banyan", "field": "field",
+	"workshop": "secret", "music": "secret", "cellar": "secret", "pantry": "secret"}
 ## Lần nhảy gần nhất (ms) và số lần nhảy liên tiếp ở Cánh đồng.
 var _jump_at := -99999.0
 var _jumps := 0
@@ -191,8 +193,8 @@ func pasture_lock() -> String:
 
 
 func gate_open(g: String) -> bool:
-	if g == "soon":
-		return later_open
+	if g == "secret":
+		return secret_found()
 	return not GATES.has(g) or beaten[int(GATES[g])]
 
 
@@ -285,10 +287,6 @@ func _use_spot(spot: String) -> void:
 	elif spot.begins_with("duel"):
 		rival = int(spot.substr(4))
 		events.append("duel")
-	elif spot == "secret":
-		# Lối xuống các phòng còn khóa, chờ bản cập nhật sau.
-		_locked("soon")
-		return
 	elif spot == "pasture":
 		# Cuối hang giả: lên Bãi Cỏ Sương, sau khi thắng Dế chũi.
 		if pasture_lock() != "":

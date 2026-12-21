@@ -430,10 +430,10 @@ static func _spots(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 			# Cửa và biển chỉ đường có chữ để người chơi thấy lối đi.
 			# Mọi biển đứng yên: biển cắm đất cắm chân cột xuống mặt đường, biển vào hang treo cạnh cửa.
 			var tag_at := Vector2(clampf(sx, 90.0, W - 150.0), fl - 150.0)
-			var gate_of := {"pasture": "tunnel", "hole": "pasture", "road": "road", "secret": "soon"}
+			var gate_of := {"pasture": "tunnel", "hole": "pasture", "road": "road"}
 			var shut: bool = gate_of.has(id) and not s.gate_open(String(gate_of[id]))
 			# Cửa hang có biển "mũi tên xuống"; lối ra ngoài, Bãi Cỏ Sương, Chợ Lá là biển cắm đất (bản khóa có ổ khóa).
-			if id in ["exit", "cave", "hole", "out", "den", "tea", "leave_tea", "secret", "pasture"]:
+			if id in ["exit", "cave", "hole", "out", "den", "tea", "leave_tea", "secret", "leave_secret", "pasture"]:
 				Kit.sign(ci, PEN, "entrance", Lang.t(DOOR_TAGS[id]), tag_at, 76.0, shut, 26)
 			else:
 				# Cắm chân cột xuống đường, có bóng dưới chân; cột dài hơn để biển vẫn ở độ cao cũ.
@@ -452,7 +452,7 @@ static func _spots(ci: CanvasItem, font: Font, s: VillageSim) -> void:
 const BOB := 9.0
 const BOB_T := 170.0
 const DOOR_TAGS := {"exit": "h_out", "cave": "h_cave", "hole": "h_hole", "out": "h_back", "surface": "h_surface", "den": "h_den",
-	"pasture": "h_pasture", "road": "h_road", "tea": "h_den", "leave_tea": "h_back", "secret": "h_secret"}
+	"pasture": "h_pasture", "road": "h_road", "tea": "h_den", "leave_tea": "h_back", "secret": "h_secret", "leave_secret": "h_back_field"}
 
 
 static func _tag(ci: CanvasItem, font: Font, label: String, c: Vector2) -> void:

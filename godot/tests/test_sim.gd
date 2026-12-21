@@ -172,7 +172,11 @@ func _test_village() -> void:
 	var path: Array[String] = ["music"]
 	while String(cfg["rooms"][path[-1]]["right"]) != "" and path.size() < 12:
 		path.append(String(cfg["rooms"][path[-1]]["right"]))
-	_check(path == ["music", "workshop", "tea", "bedroom", "study"], "chuỗi phòng trong hang (%s)" % str(path))
+	_check(path == ["music", "workshop"], "chuỗi phòng trong hang bí mật (%s)" % str(path))
+	var priv: Array[String] = ["tea"]
+	while String(cfg["rooms"][priv[-1]]["right"]) != "" and priv.size() < 12:
+		priv.append(String(cfg["rooms"][priv[-1]]["right"]))
+	_check(priv == ["tea", "bedroom", "study"], "chuỗi phòng riêng từ Quán trà (%s)" % str(priv))
 	v.enter("study", 1200.0)
 	_walk(v, 0.5, {"right": true})
 	_check(v.room == "study" and v.x <= 1242.0, "tới vách thì dừng")
@@ -938,7 +942,7 @@ func _test_spots() -> void:
 				_check(absf(x - float(spots[j]["x"])) >= VillageSim.MIN_GAP, "%s: %s và %s đủ xa nhau" % [id, spots[i]["id"], spots[j]["id"]])
 			for ax in arrive[id]:
 				_check(absf(float(ax) - x) > reach, "%s: vừa tới x %.0f không chạm sẵn chỗ %s" % [id, ax, spots[i]["id"]])
-	_check(count == 13, "có 13 chỗ tương tác (%d)" % count)
+	_check(count == 14, "có 14 chỗ tương tác (%d)" % count)
 	# Cửa Bãi Cỏ Sương nằm ở Đồi cỏ, không còn chỗ hái trong làng; vật nhặt không đè lên chỗ bấm nào trong cùng phòng.
 	var has_gather := {}
 	for id in rooms:
@@ -974,7 +978,10 @@ func _test_gates() -> void:
 	v.press("go-pasture")
 	_check(v.mode == "map" and not v.events.has("pasture") and v.jr.notice == "v_lock_pasture", "chọn Bãi Cỏ Sương trên bản đồ khi còn khóa thì ở lại")
 	v.press("go-workshop")
-	_check(v.room == "workshop", "Xưởng may là phòng đã làm: chọn trên bản đồ thì đi được")
+	_check(v.room == "meadow" and v.jr.notice == "v_lock_secret", "Xưởng may nằm trong hang bí mật: chưa tìm ra lối ẩn thì khóa")
+	v.jr.visit("secret")
+	v.press("go-workshop")
+	_check(v.room == "workshop", "tìm ra lối ẩn rồi thì chọn Xưởng may trên bản đồ đi được")
 	v.enter("meadow")
 	v.press("map")
 	v.press("go-tea")
@@ -988,7 +995,7 @@ func _test_gates() -> void:
 	v.enter("tea", 150.0)
 	for i in 160:
 		v.step(1.0 / 60.0, {"left": true})
-	_check(v.room == "workshop", "Quán trà đi sang trái là tới Xưởng may (phòng đã làm)")
+	_check(v.room == "tea" and v.x <= 60.0, "Quán trà đi sang trái là vách, không có lối tới Xưởng may")
 	v.enter("field", 1100.0)
 	v.until = 0.0
 	var crossed := false
@@ -1049,7 +1056,25 @@ func _test_secret() -> void:
 	_check(v.spot_x("secret") > 0.0, "lối ẩn là một chỗ bấm ở Cánh đồng")
 	v.x = v.spot_x("secret")
 	v.press("hand")
-	_check(v.room == "field" and v.msg == "v_lock_soon", "vào lối ẩn thì báo phòng sẽ mở ở bản cập nhật sau")
+	_check(v.room == "workshop" and v.events.has("room"), "vào lối ẩn ở Cánh đồng thì xuống Xưởng may")
+	_check(v.spot_near() == "" and absf(v.x - float(VillageSim.DOORS["secret"][1])) < 0.01, "vào xưởng may đứng ngoài tầm với cửa lên và cuộn chỉ")
+	var rm := v.cur()
+	_check(String(rm["right"]) == "" and String(rm["left"]) == "music", "Xưởng may: bên phải là vách, bên trái là Phòng nhạc")
+	v.beaten[0] = true
+	v.x = v.spot_x("leave_secret")
+	v.press("hand")
+	_check(v.room == "field" and v.spot_near() == "", "cửa trong xưởng may đưa về Cánh đồng, đứng ngoài tầm với lối ẩn")
+	# Hang bí mật còn khóa tới khi tìm ra lối ẩn: bản đồ, đi bộ, cửa đều chặn.
+	var u := VillageSim.new()
+	u.enter("meadow")
+	u.press("map")
+	u.press("go-workshop")
+	_check(u.room == "meadow" and u.jr.notice == "v_lock_secret", "chưa tìm ra lối ẩn thì chọn Xưởng may trên bản đồ vẫn khóa")
+	for id in ["workshop", "music", "cellar", "pantry"]:
+		_check(u.room_locked(id) == "secret" and v.room_locked(id) == "", "%s nằm sau lối ẩn" % id)
+	# Quán trà chỉ có một lối sang phòng riêng, không nối với hang bí mật.
+	var tea: Dictionary = VillageSim.EXTRA_ROOMS["tea"]
+	_check(String(tea["left"]) == "" and String(tea["right"]) == "bedroom", "Quán trà: một lối duy nhất sang Phòng ngủ")
 	var w := VillageSim.new()
 	w.enter("meadow")
 	for i in 3:
@@ -2009,7 +2034,7 @@ func _test_siege() -> void:
 func _vs() -> VillageSim:
 	var v := VillageSim.new()
 	v.beaten.assign([true, true, true, true])
-	v.later_open = true
+	v.jr.visit("secret")
 	return v
 
 
