@@ -1867,7 +1867,7 @@ func _siege_play(s: SiegeSim, build: bool) -> String:
 func _test_ending() -> void:
 	for n in ["art/ending/city.webp", "art/ending/termite.png", "art/ui/loading.png"]:
 		_check(ResourceLoader.exists("res://" + n), "có ảnh %s" % n)
-	_check(ProjectSettings.get_setting("application/boot_splash/image") == "res://art/ui/loading.png", "nền tải game là ảnh riêng (bản cũ có logo)")
+	_check(ProjectSettings.get_setting("application/boot_splash/image") == "res://art/ui/loading.png", "nền tải game là ảnh riêng (bản cũ)")
 
 	var g := SiegeSim.new()
 	g.open()
