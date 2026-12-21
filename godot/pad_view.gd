@@ -21,6 +21,12 @@ static func draw(ci: CanvasItem, id: String, pressed: bool = false, a: float = 1
 	VillageView.kit_button(ci, id, AT[id], cell * (PRESS if pressed else 1.0), a, pressed)
 
 
+## Vẽ nút `id` vào chỗ của nút `slot` (màn chạy không có mũi tên trái phải nên nút cúi đứng ở chỗ ngón cái trái, ngay dưới ngón).
+static func draw_in(ci: CanvasItem, id: String, slot: String, pressed: bool = false) -> void:
+	var cell: float = CELL[slot]
+	VillageView.kit_button(ci, id, AT[slot], cell * (PRESS if pressed else 1.0), 1.0, pressed)
+
+
 ## Vùng chạm vuông quanh nút.
 static func rect(id: String) -> Rect2:
 	var cell: float = CELL[id]

@@ -57,6 +57,8 @@ const WARN_LINE := 2.4
 ## Chỗ Dế Mèn bước vào khi đi thẳng từ mép phải Chợ Lá sang (không tối màn).
 const ENTER_X := 40.0
 const SWOOP_TIME := 1.3
+## Cuộc chạy tăng tốc từ đứng yên lên hết tốc độ trong bấy nhiêu giây.
+const RUN_RAMP := 0.9
 const FREE_SPEED := 230.0
 const FREE_MIN := 40.0
 ## Đi tới HERO_X thì Dế Mèn đứng đó còn nền trượt tiếp (không bị chặn), nên lúc Lão Chả tới không phải lùi về chỗ chạy.
@@ -337,6 +339,7 @@ func _tick(dt: float, held: Dictionary) -> void:
 				face = 1
 				_change("run")
 				events.append("click")
+				events.append("run_start")
 		"run":
 			_run(dt, held)
 		"snatch":
@@ -392,7 +395,8 @@ func _walk_free(dt: float, held: Dictionary) -> void:
 
 
 func _run(dt: float, held: Dictionary) -> void:
-	d += dt * (390.0 + 183.0 * d / FINISH)
+	# Lúc mới vào chạy nền và chân tăng tốc dần từ đứng yên (không giật từ 0 lên hết tốc độ, đỡ trượt hình).
+	d += dt * (390.0 + 183.0 * d / FINISH) * smoothstep(0.0, 1.0, time / RUN_RAMP)
 	var was_duck := duck
 	duck = ground and bool(held.get("down", false))
 	if duck:

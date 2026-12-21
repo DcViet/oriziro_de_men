@@ -616,6 +616,9 @@ func _chase_events() -> void:
 				sfx.play("land")
 			"stumble", "respawn", "break":
 				sfx.play("hit")
+			"run_start":
+				# Vào chạy: ngón còn giữ mũi tên từ đoạn dạo không tính nữa, để chạm cúi hay nhảy là ăn ngay.
+				_touches.clear()
 			"bird_warn":
 				sfx.play("swing")
 			"bird_home":

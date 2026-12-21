@@ -151,7 +151,7 @@ static func _road(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hit
 		DuelView._ellipse(ci, 1028.0 + j * 39.0, 54, 13, 13, DuelView.RED if j < s.miss else DuelView.NAVY, DuelView.GOLD)
 	hits.append({"id": "duck", "rect": Rect2(0, 130, 580, 590)})
 	hits.append({"id": "jump", "rect": Rect2(580, 130, 700, 590)})
-	PadView.draw(ci, "down", s.duck or bool(held.get("down", false)))
+	PadView.draw_in(ci, "down", "left", s.duck or bool(held.get("down", false)))
 	PadView.draw(ci, "up", not s.ground)
 	var i := s.next_obstacle()
 	if i >= 0 and ChaseSim.obstacle_x(i) - s.d > 352.0 and ChaseSim.obstacle_x(i) - s.d < 815.0:
