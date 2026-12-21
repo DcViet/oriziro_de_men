@@ -161,10 +161,10 @@ First release of The Adventures of Mèn Gió. Enjoy the adventure!
 
 | Mục | Kích thước | Tệp |
 |---|---|---|
-| Icon Play (bắt buộc) | 512×512 PNG | `godot/icons/playstore_512.png` (tạm, chờ họa sĩ) |
+| Icon Play (bắt buộc) | 512×512 PNG | `godot/icons/playstore_512.png` |
 | Ảnh đại diện Play (feature graphic, bắt buộc) | 1024×500 | `store/play/feature_graphic_1024x500.jpg` |
 | Ảnh chụp điện thoại Play (tối thiểu 2, nên 8) | 1920×1080 JPG | `store/play/phone/` (8 ảnh) |
-| Icon App Store (bắt buộc) | 1024×1024, không trong suốt | `godot/icons/icon_1024.png` (tạm, chờ họa sĩ) |
+| Icon App Store (bắt buộc) | 1024×1024, không trong suốt | `godot/icons/icon_1024.png` |
 | iPhone 6.5 inch (bắt buộc, dùng chung cho cỡ nhỏ hơn) | 2778×1284 JPG | `store/apple/iphone_6.5/` (8 ảnh) |
 | iPad 13 inch (bắt buộc vì ứng dụng chạy trên iPad) | 2752×2064 JPG | `store/apple/ipad_13/` (8 ảnh) |
 

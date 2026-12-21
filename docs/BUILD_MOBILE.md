@@ -8,7 +8,7 @@ Game là Godot 4.7.2, ngang màn hình (landscape), bộ dựng GL Compatibility
 | Phiên bản | `0.1.0` (mã số tăng mỗi lần build CI) | `0.1.0` |
 | Kiến trúc | arm64-v8a | arm64 |
 | Quyền (permission) | không xin quyền nào | không xin quyền nào |
-| Icon | `godot/icons/icon_192.png` (tạm: cắt từ ảnh bìa) | `godot/icons/icon_1024.png` |
+| Icon | `godot/icons/icon_192.png` + icon thích ứng 432 (họa sĩ, dựng bằng `tests/make_icons.gd`) | `godot/icons/icon_1024.png` |
 | Build ở đâu | Windows hoặc Linux hoặc CI | **chỉ macOS** (Windows chỉ xuất được dự án Xcode) |
 
 ## Android (APK)
@@ -71,7 +71,7 @@ Kiểu xuất iOS khi chạy tay: 0 App Store, 1 Ad-hoc (cài lên máy đã đ�
 
 > Toàn bộ quy trình đăng cửa hàng (tài khoản, khóa ký, khai báo, ảnh, nội dung) nằm ở [STORE_RELEASE.md](STORE_RELEASE.md). Mục dưới đây là bản tóm tắt cũ.
 
-- Icon hiện là hình tạm cắt từ ảnh bìa; chờ họa sĩ vẽ icon (Android cần thêm icon thích ứng 432x432 nền và nổi, iOS 1024x1024 không trong suốt).
+- Icon: đã dùng bộ của họa sĩ (xem `tests/make_icons.gd`). Android còn thiếu icon đơn sắc cho biểu tượng theo chủ đề (không bắt buộc).
 - Chính sách quyền riêng tư: trang đầy đủ (song ngữ) nằm ở `docs/privacy/cuocphieuluucuamengio.html`, tự chứa, không tải gì từ ngoài. Đăng lên `https://orizirostudio.com/chinhsachriengtu/cuocphieuluucuamengio` rồi điền địa chỉ đó vào Google Play (Chính sách quyền riêng tư) và App Store Connect (Privacy Policy URL). Game mở đúng địa chỉ này từ Chính sách > Xem chính sách đầy đủ (`TitleView.POLICY_URL`). Nếu game đổi cách xử lý dữ liệu (quảng cáo, trực tuyến, thống kê) phải sửa trang này trước khi phát hành. Khi khai báo "Data safety" (Google) và "App Privacy" (Apple): không thu thập dữ liệu nào.
 - Thử trên máy thật: hiệu năng, độ nhạy nút cảm ứng, tai thỏ và thanh điều hướng (đã bật chế độ toàn màn hình).
 - **Cửa hàng (`godot/store.gd`) đang ở CHẾ ĐỘ THỬ: bấm Mua là nhận luôn, không tính tiền.** Trước khi phát hành công khai phải: (1) nối Google Play Billing và StoreKit (cần tài khoản nhà phát triển, khai báo sản phẩm có mã `com.orizirostudio.mengio.noel_combo`, `noel_costume`, `noel_decor` như trong `Store.PRODUCTS`, loại không tiêu thụ), thay thân `Store.purchase` bằng lời gọi plugin và lấy giá thật từ cửa hàng; (2) đặt `Store.test_mode := false`; (3) cập nhật trang chính sách quyền riêng tư và khai báo "Data safety"/"App Privacy" cho giao dịch trong ứng dụng; (4) nếu dùng cho trẻ em thì kiểm quy định mua hàng cho trẻ. Hình món Noel hiện là hình tạm nhuộm màu từ asset có sẵn (`JournalSim.ART`), chờ họa sĩ.
