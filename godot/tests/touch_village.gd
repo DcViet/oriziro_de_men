@@ -178,14 +178,14 @@ func _process(delta: float) -> bool:
 				t = 0.0
 		13:
 			if t > 0.1:
-				_ok(not v.jr.is_worn("hat"), "chạm ô Đầu thì nón được tháo vào túi")
+				_ok(v.jr.is_worn("hat"), "trang bị đang khóa: chạm ô Đầu không tháo nón")
 				_touch(7, _at("jr-bihat"), true)
 				_touch(7, Vector2.ZERO, false)
 				step = 40
 				t = 0.0
 		40:
 			if t > 0.1:
-				_ok(v.jr.is_worn("hat"), "chạm nón trong túi thì mặc lại vào ô Đầu")
+				_ok(v.jr.is_worn("hat"), "trang bị đang khóa: nón vẫn đội")
 				_touch(7, _at("quest"), true)
 				_touch(7, Vector2.ZERO, false)
 				step = 14

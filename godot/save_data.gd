@@ -88,6 +88,7 @@ func load_file() -> void:
 		_strings(d["owned"], owned)
 	if d.has("worn"):
 		_strings(d["worn"], worn)
+	enforce_gear_lock()
 	_strings(d.get("purchased", []), purchased)
 	_strings(d.get("decor_owned", []), decor_owned)
 	_strings(d.get("decor_placed", []), decor_placed)
@@ -98,6 +99,12 @@ func load_file() -> void:
 
 
 ## Đọc mảng chuỗi (bỏ phần tử sai kiểu, bỏ trùng) vào `out`.
+## Trang bị đang khóa: luôn mặc bộ mặc định, dù bản lưu cũ có đổi.
+func enforce_gear_lock() -> void:
+	if JournalSim.gear_locked:
+		worn = ["hat", "goggles", "boots", "scarf", "vest", "sash", "wings"]
+
+
 func _strings(v: Variant, out: Array[String]) -> void:
 	out.clear()
 	if typeof(v) != TYPE_ARRAY:

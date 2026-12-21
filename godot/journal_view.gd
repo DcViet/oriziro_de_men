@@ -425,7 +425,7 @@ static func _gear(ci: CanvasItem, font: Font, jr: JournalSim) -> void:
 				icon(ci, k, x + 11, y + 9, 66)
 			txt(ci, f, Lang.t("jr_slot_" + slot), x + 44, y + 98, 19, BROWN, 0, 104)
 			hit("jr-sl" + slot, x, y, 88, 104)
-	txt(ci, f, Lang.t("jr_gear_hint"), 441, 712, 21, BROWN, 0, 530)
+	txt(ci, f, Lang.t("jr_gear_locked" if JournalSim.gear_locked else "jr_gear_hint"), 441, 712, 21, RUST if JournalSim.gear_locked else BROWN, 0, 530)
 	head(ci, font, Lang.t("jr_gear_bag"))
 	var keys: Array[String] = jr.gear_bag()
 	for n in 12:

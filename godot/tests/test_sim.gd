@@ -535,6 +535,8 @@ func _test_book() -> void:
 
 ## Sổ Nhật ký V8: nhiệm vụ nhận thưởng một lần, đồ sưu tầm, trang phục, trang theo chặng, lưu và đọc lại.
 func _test_journal() -> void:
+	# Cơ chế mặc/tháo thử khi mở khóa; phần khóa kiểm ở cuối _test_store.
+	JournalSim.gear_locked = false
 	var j := JournalSim.new()
 	_check(j.chapter_open(0) and not j.chapter_open(1) and not j.chapter_open(2), "lúc đầu chỉ mở trang Đồi Cỏ")
 	j.act("ch1")
@@ -637,6 +639,17 @@ func _test_store() -> void:
 	j.detail = "noel_tree"
 	_check(j.act("dp") == "click" and j.is_placed("noel_tree") and sv.decor_placed.has("noel_tree"), "đặt cây thông vào hang")
 	_check(j.act("dp") == "click" and not j.is_placed("noel_tree"), "cất cây thông đi")
+	# Đang khóa trang bị: không mặc, tháo, đổi được; bản lưu cũ có đổi thì đọc lại vẫn là bộ mặc định.
+	JournalSim.gear_locked = true
+	j.act("gear")
+	var worn0: Array[String] = sv.worn.duplicate()
+	_check(not j.toggle_worn("hat") and not j.toggle_worn("noel_hat") and sv.worn == worn0, "trang bị khóa: không mặc/tháo/đổi")
+	_check(j.act("slhead") == "click" and j.act("bw") == "" and sv.worn == worn0, "trang bị khóa: chạm ô hay nút Mặc không đổi gì")
+	var lk := SaveData.new()
+	lk.persist = false
+	lk.worn = ["noel_hat"]
+	lk.enforce_gear_lock()
+	_check(lk.worn.size() == 7 and lk.worn.has("hat") and not lk.worn.has("noel_hat"), "đọc bản lưu cũ: luôn mặc bộ mặc định")
 	# Luồng mua trong sổ: chọn gói, hỏi xác nhận, mua.
 	# Bản đồ hang phóng to: giới hạn, giữ điểm đứng yên khi phóng, kéo, về tab Bản đồ.
 	var mp := JournalSim.new()

@@ -69,6 +69,8 @@ const PANTRY_COST := [
 	{"honey": 5, "strawberry": 5, "chestnut": 3, "lotus": 2},
 ]
 ## Món trang phục (có icon trong kit). Mèn đang mặc sẵn bảy món đầu trên sprite; túi ngủ là thưởng nhiệm vụ.
+## Tạm khóa trang bị: Mèn giữ bộ mặc định (chưa có thân dế và trang phục, phụ kiện thêm), không mặc/tháo/đổi được.
+static var gear_locked := true
 const EQUIP := ["hat", "goggles", "boots", "scarf", "vest", "sash", "wings", "bedroll", "noel_hat", "noel_scarf", "noel_boots"]
 ## Chỗ mặc của từng món: mặc món mới thì món cùng chỗ được tháo ra.
 const SLOT := {"hat": "head", "goggles": "eyes", "boots": "feet", "scarf": "neck", "vest": "body", "sash": "waist", "wings": "back",
@@ -348,7 +350,7 @@ func is_worn(k: String) -> bool:
 
 
 func toggle_worn(k: String) -> bool:
-	if not save.owned.has(k):
+	if gear_locked or not save.owned.has(k):
 		return false
 	if save.worn.has(k):
 		save.worn.erase(k)
@@ -486,10 +488,14 @@ func act(id: String) -> String:
 		if worn_k == "":
 			return ""
 		detail = worn_k
+		if gear_locked:
+			return "click"
 		toggle_worn(worn_k)
 		notice = "jr_unworn"
 		return "click"
 	if id == "bw":
+		if gear_locked:
+			return ""
 		if toggle_worn(detail):
 			notice = "jr_worn" if is_worn(detail) else "jr_unworn"
 			return "click"
