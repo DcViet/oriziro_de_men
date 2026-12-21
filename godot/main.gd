@@ -20,6 +20,9 @@ var _load_p := 0.0
 ## Phần thanh đã chạy trước khi vào game (bản web tải tệp ở trang HTML); thanh trong game chạy tiếp từ đó đến 100%.
 var _load_base := 0.0
 var _load_t := 0.0
+## Mờ dần từ ảnh tải sang ảnh bìa màn mở đầu: 1 là còn nguyên ảnh tải, 0 là xong.
+var _load_xfade := 0.0
+const LOAD_XFADE_TIME := 1.0
 var _loaded: Array = []
 var _thits: Array = []
 
@@ -145,8 +148,10 @@ func _update_load(delta: float) -> void:
 		_load_i += 1
 	var goal := 1.0 if _load_files.is_empty() else float(_load_i) / float(_load_files.size())
 	_load_p = minf(goal, _load_p + LoadView.MAX_SPEED * delta / maxf(0.05, 1.0 - _load_base))
-	if _load_p >= 1.0 and _fade_phase == 0:
-		_transition(func(): screen = Scr.TITLE)
+	if _load_p >= 1.0:
+		# Tải xong thì ảnh tải mờ dần để lộ ảnh bìa (không tối màn).
+		screen = Scr.TITLE
+		_load_xfade = 1.0
 
 
 func _notification(what: int) -> void:
@@ -187,6 +192,9 @@ func _process(delta: float) -> void:
 			return
 	chat.step(minf(delta, 0.06))
 	ChatView.active = chat.is_open()
+	if _load_xfade > 0.0:
+		_load_xfade = maxf(0.0, _load_xfade - delta / LOAD_XFADE_TIME)
+		_load_t += delta
 	match screen:
 		Scr.LOAD:
 			_update_load(minf(delta, 0.1))
@@ -1469,7 +1477,11 @@ func _draw() -> void:
 			var th := {}
 			for k in _touches:
 				th[_touches[k]] = true
+			# Ảnh tải mờ đi trước, logo và nút của bìa hiện sau (hai đoạn gối nhau một chút).
+			TitleView.intro = 1.0 - smoothstep(0.0, 0.7, _load_xfade) if _load_xfade > 0.0 else 1.0
 			TitleView.draw(self, font, title, th, _thits, save.sound, Badges.earned(save))
+			if _load_xfade > 0.0:
+				LoadView.draw(self, 1.0, _load_t, smoothstep(0.3, 1.0, _load_xfade))
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			_draw_letterbox(tf)
 		Scr.VILLAGE:

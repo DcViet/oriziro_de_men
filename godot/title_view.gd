@@ -20,10 +20,12 @@ const STUDIO_URL := "https://orizirostudio.com"
 ## Trang chính sách riêng tư đầy đủ (nằm trên trang chủ studio).
 const POLICY_URL := "https://orizirostudio.com/chinhsachriengtu/cuocphieuluucuamengio"
 ## Ảnh nền được kéo sang trái bấy nhiêu khi trang mở, để Dế Mèn và giọt sương vẫn lọt trong phần còn thấy.
-const PAN := 300.0
+const PAN := 440.0
 
 
 static var _cover: Texture2D
+## Độ hiện của logo, nút và dòng studio (lúc ảnh tải mờ sang bìa thì hiện dần để khỏi chồng hai logo): 1 là hiện hết.
+static var intro := 1.0
 
 ## Bố cục theo bộ giao diện màn mở đầu của họa sĩ (art/title, khung 1280 x 720): logo, nút chính và hai nút phụ. Ảnh nút đã có chữ và biểu tượng.
 const LOGO_RECT := Rect2(29, 59, 477, 209)
@@ -177,8 +179,9 @@ static func draw(ci: CanvasItem, font: Font, s: TitleSim, held: Dictionary, hits
 	ci.draw_texture_rect(tex_cover(), Rect2(Vector2(-pan, 0.0) - (zoom - 1.0) * Vector2(W, H) * 0.5, Vector2(W, H) * zoom), false)
 	ci.draw_rect(Rect2(0, 0, W, H), Color(0.08, 0.06, 0.02, 0.12 * s.eased()))
 	if s.eased() < 0.99:
-		_menu(ci, hits, held, s, 1.0 - s.eased())
-	_shadow_text(ci, hand, "Oriziro Studio · orizirostudio.com", Vector2(246.0, 682.0), 20, Color("fff3ca"), 5)
+		_menu(ci, hits, held, s, (1.0 - s.eased()) * intro)
+	if intro >= 0.99:
+		_shadow_text(ci, hand, "Oriziro Studio · orizirostudio.com", Vector2(246.0, 682.0), 20, Color("fff3ca"), 5)
 	if s.slide <= 0.0:
 		return
 	var x := _ease_x(s)
