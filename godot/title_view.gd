@@ -78,7 +78,7 @@ static func _label(ci: CanvasItem, f: Font, text: String, c: Vector2, size: int,
 
 
 ## Logo, nút chính (Tiếp tục) và hai nút phụ (Nhật ký, Cài đặt): ảnh của họa sĩ, vị trí theo khung 1280 x 720.
-## Họa sĩ mới giao nút "Tiếp tục"; khi chưa có tiến trình thì vẫn dùng tấm khăn cũ với chữ "Bắt đầu" cho đến khi có nút "Bắt đầu".
+## Họa sĩ mới giao nút "Tiếp tục"; khi chưa có tiến trình thì dùng cùng tấm khối đỏ đó (bỏ chữ) và viết "Bắt đầu" lên, cho đến khi có nút "Bắt đầu".
 static func _menu(ci: CanvasItem, hits: Array, held: Dictionary, s: TitleSim, a: float) -> void:
 	var live := s.page == "menu" and s.ready()
 	var white := Color(1, 1, 1, a)
@@ -88,15 +88,15 @@ static func _menu(ci: CanvasItem, hits: Array, held: Dictionary, s: TitleSim, a:
 	if s.has_progress:
 		ci.draw_texture_rect(tex("continue_pressed.png" if on else "continue.png"), pr, false, white)
 	else:
-		var pt := VillageView.kit("plates/primary_pressed" if on else "plates/primary")
-		ci.draw_texture_rect(pt, pr, false, white)
+		# Tấm khối đỏ của họa sĩ (đã xoá chữ "Tiếp tục", xem tests/make_start_plate.gd) với chữ "Bắt đầu" viết lên.
+		ci.draw_texture_rect(tex("continue_pressed_blank.png" if on else "continue_blank.png"), pr, false, white)
 		var text := Lang.t("t_start").to_upper()
-		var size := 54
+		var size := 52
 		var tw := head.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 		var isz := 56.0
 		var group := isz + 12.0 + tw
-		var cx := pr.position.x + pr.size.x * 0.42
-		var cy := pr.position.y + pr.size.y * 0.42
+		var cx := pr.position.x + pr.size.x * 0.5
+		var cy := pr.position.y + pr.size.y * 0.4
 		VillageView.ico_kit(ci, "actions/play", Vector2(cx - group * 0.5 + isz * 0.5, cy), isz, white)
 		_label(ci, head, text, Vector2(cx - group * 0.5 + isz + 12.0 + tw * 0.5, cy), size, a)
 	if live:
