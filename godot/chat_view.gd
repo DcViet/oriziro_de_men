@@ -12,6 +12,8 @@ static func draw(ci: CanvasItem, font: Font, c: ChatSim, head: Vector2, hits: Ar
 	if not c.is_open():
 		return
 	var cs := c.choices()
+	# Chạm ra ngoài (chỗ trống) là huỷ lời, không chọn gì; nút chọn và dấu ✕ nằm trên nên được ưu tiên.
+	hits.append({"id": "close", "rect": Rect2(0, 0, 1280, 720)})
 	var k := clampf(c.t / 0.18, 0.0, 1.0)
 	k = 1.0 - (1.0 - k) * (1.0 - k)
 	var fo := DuelView._font(font)
@@ -41,3 +43,7 @@ static func draw(ci: CanvasItem, font: Font, c: ChatSim, head: Vector2, hits: Ar
 	Kit.plate(ci, r, k)
 	ci.draw_multiline_string(font, Vector2(bx + 28.0, by + (bh - sz.y) * 0.5 + font.get_ascent(fs)), c.say(), HORIZONTAL_ALIGNMENT_LEFT, inner, fs, 4, Color(0.42, 0.25, 0.11, k))
 	Kit.on_button = false
+	# Nút ✕ ở góc bong bóng: huỷ lời (cùng việc với Esc hay chạm ra ngoài).
+	var xc := Vector2(r.end.x - 4.0, r.position.y + 4.0)
+	VillageView.kit_button(ci, "close", xc, 62.0, k)
+	hits.append({"id": "close", "rect": Rect2(xc - Vector2(40, 40), Vector2(80, 80))})

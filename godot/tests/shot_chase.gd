@@ -7,7 +7,7 @@ const STILL := 0.25
 
 var main: Node
 var out_dir := "."
-var names := ["market", "won", "free", "alert", "swoop", "run", "duck", "trip", "far", "dive", "grab", "lift", "away", "fade", "fall", "climb", "warn", "home", "crumble", "thrown", "pause", "sunrise", "field"]
+var names := ["market", "won", "free", "alert", "swoop", "run", "duck", "trip", "far", "dive", "grab", "lift", "away", "fade", "fall", "climb", "warn", "home", "crumble", "thrown", "pause", "esc1", "esc2", "esc3", "field"]
 var at := -1
 var t := 0.0
 
@@ -40,13 +40,13 @@ func _set_up(n: String) -> void:
 			r.mode = "won"
 			r.pos = Vector2(1180, 110)
 		"free":
-			c.open(true, "market_end")
+			c.open("market_end")
 			main.screen = main.Scr.CHASE
 			_run(1.5, {"right": true})
 		"alert":
-			_run(ChaseSim.FREE_TIME - 1.5 + 0.55 + ChaseSim.WARN_LINE)
+			_run(c.free_time() - 1.5 + 0.3)
 		"swoop":
-			_run(c.alert_time() - 0.55 + 0.7)
+			_run(ChaseSim.ALERT_TIME - 0.55 + 0.7)
 		"run":
 			c.press("run")
 			c.d = 640.0
@@ -125,12 +125,17 @@ func _set_up(n: String) -> void:
 			c.mode = "climb"
 			c.ground = true
 			c.press("pause")
-		"sunrise":
+		"esc1":
 			c.press("resume")
-			c.mode = "sunrise"
+			c.mode = "escape"
 			c.from_cave = false
+			c.d = ChaseSim.FINISH
 			c.time = 0.0
-			_run(0.7)
+			_run(1.0)
+		"esc2":
+			_run(1.15)
+		"esc3":
+			_run(0.95)
 		"field":
 			c.first_win = true
 			_run(1.0)

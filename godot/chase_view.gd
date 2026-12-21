@@ -72,6 +72,8 @@ static func draw(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hits
 			_field(ci, font, s, held, hits)
 		"free", "alert", "swoop":
 			_prelude(ci, font, s, held, hits)
+		"escape":
+			_escape(ci, font, s)
 		_:
 			_road(ci, font, s, held, hits)
 	if not s.playing():
@@ -158,37 +160,166 @@ static func _road(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hit
 		_cap(ci, font, Lang.t("chase_hint_duck" if ChaseSim.is_high(i) else "chase_hint_jump"), 640, 632, 207)
 
 
-## Đoạn mở đầu: Dế Mèn dạo tự do, màn hình nhấp nháy báo Lão Chả sắp về, Lão bay tới rồi cuộc chạy bắt đầu.
+## Đoạn mở đầu: Dế Mèn đứng một chỗ trên màn hình còn nền trượt theo bước chân (như lúc chạy). Người ở chợ nói vọng theo, rồi
+## Lão Chả mới xuất hiện, bay vòng trên trời; thấy Dế Mèn thì sững lại, rồi sà xuống và cuộc chạy bắt đầu.
 static func _prelude(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hits: Array) -> void:
-	# Nền trượt nhẹ theo chỗ Dế Mèn đứng; lúc Lão tới Mèn về HERO_X thì nền về đúng chỗ bắt đầu chạy.
-	_scroll(ci, s, s.base + (s.x - ChaseSim.HERO_X) * 0.5)
-	var at := Vector2(s.x, GROUND_Y)
+	_scroll(ci, s, s.base)
+	var at := Vector2(ChaseSim.HERO_X, GROUND_Y)
 	DuelView._ellipse(ci, at.x, GROUND_Y, 45, 9, Color("4e210d55"))
 	if s.moving:
 		_walker(ci, at, 160.0, s.odo, s.face)
 	else:
 		_idle(ci, at, IDLE_SCALE, s.t, s.face)
-	match s.mode:
-		"free", "alert":
-			# Lão Chả bay lượn vòng trên trời; người ở chợ nói vọng theo từng câu cảnh báo.
-			var o := _orbit(s.t)
-			_bird(ci, s, o[0].x, o[0].y, 230.0, o[1])
-			if s.mode == "alert":
-				var ln := s.warn_line()
-				if ln.is_empty():
-					_cap(ci, font, Lang.t("chase_bird_warn"), 640, 150, 340)
-				else:
-					_warn_bubble(ci, font, Lang.t(String(ln[0])), Lang.t(String(ln[1])))
-		"swoop":
-			# Lão bay từ chỗ đang lượn xuống chỗ Dế Mèn chạy.
-			var e := _ease(s.time / ChaseSim.SWOOP_TIME)
-			var from: Vector2 = _orbit(s.t - s.time)[0]
-			var to := Vector2(309.0, 336.0)
-			_bird(ci, s, lerpf(from.x, to.x, e), lerpf(from.y, to.y, e) + sin(s.t * 5.0) * 10.0 * e, lerpf(230.0, 284.0, e))
-	if s.mode == "free":
+	var b := _prelude_bird(s)
+	if b[0]:
+		_bird(ci, s, (b[1] as Vector2).x, (b[1] as Vector2).y, float(b[2]), bool(b[3]))
+		if s.mode == "alert":
+			# Lão thấy Dế Mèn: dấu chấm than trên đầu Lão.
+			var bob := 5.0 * sin(s.t * 14.0)
+			var m := (b[1] as Vector2) + Vector2(130.0 if bool(b[3]) else -130.0, -96.0 + bob)
+			DuelView._ellipse(ci, m.x, m.y, 22, 22, Color("ffda46"), Color("5a3a12"), 3.0)
+			DuelView._text(ci, font, "!", m.x, m.y, 28, Color("4a2a08"))
+	var ln := s.warn_line()
+	if not ln.is_empty():
+		_warn_bubble(ci, font, Lang.t(String(ln[0])), Lang.t(String(ln[1])))
+	elif s.mode == "free" and s.warn.is_empty():
 		_cap(ci, font, Lang.t("chase_free"), 640, 150, 520)
 	_cap(ci, font, Lang.t("chase_road"), 208, 55, 342)
 	_walk_buttons(ci, held, hits)
+
+
+## Lão Chả ở đoạn mở đầu: [có hiện không, vị trí mỏ, bề rộng, quay mặt sang trái?]. Chưa tới giờ thì chưa hiện.
+static func _prelude_bird(s: ChaseSim) -> Array:
+	var hover := Vector2(260.0, 190.0)
+	match s.mode:
+		"free":
+			var tt := s.time - s.bird_in()
+			if tt < 0.0:
+				return [false, Vector2.ZERO, 230.0, false]
+			var o := _orbit_in(tt)
+			return [true, o[0], 230.0, o[1]]
+		"alert":
+			var tt := s.free_time() - s.bird_in()
+			var o := _orbit_in(tt)
+			var e := _ease(s.time / ChaseSim.ALERT_TIME)
+			return [true, (o[0] as Vector2).lerp(hover, e), 230.0, bool(o[1]) and e < 0.5]
+		_:
+			# Lão sà xuống chỗ Dế Mèn chạy.
+			var e := _ease(s.time / ChaseSim.SWOOP_TIME)
+			var to := Vector2(309.0, 336.0)
+			return [true, Vector2(lerpf(hover.x, to.x, e), lerpf(hover.y, to.y, e) + sin(s.t * 5.0) * 10.0 * e), lerpf(230.0, 284.0, e), false]
+
+
+## Hết chặng: Dế Mèn tự cúi chạy vào hốc đất dưới gốc cây (lớp đất che), Lão Chả không theo được, bay đi; rồi sang cánh đồng.
+static func _escape(ci: CanvasItem, font: Font, s: ChaseSim) -> void:
+	var T := s.time
+	_scroll(ci, s, s.d + s.base)
+	var xh := lerpf(ChaseSim.ESC_HOLE_FROM, ChaseSim.ESC_HOLE_STOP, clampf(T / ChaseSim.ESC_STOP, 0.0, 1.0))
+	_mound(ci, xh, 1.0, false)
+	# Mèn chạy ở chỗ cũ, tới ESC_STOP thì nền dừng và Mèn chạy dần vào hốc.
+	var go := _ease((T - ChaseSim.ESC_STOP) / (ChaseSim.ESC_IN - ChaseSim.ESC_STOP))
+	var hx := lerpf(ChaseSim.HERO_X, ChaseSim.ESC_HOLE_STOP, go)
+	var at := Vector2(hx, GROUND_Y)
+	var fade := clampf(1.0 - (T - (ChaseSim.ESC_IN - 0.4)) / 0.4, 0.0, 1.0)
+	DuelView._ellipse(ci, at.x, GROUND_Y, 45, 9, Color(Color("4e210d"), 0.33 * fade))
+	if fade > 0.0:
+		var tint := Color(1, 1, 1, fade)
+		if T < ChaseSim.ESC_DUCK:
+			Clip.draw_pos(ci, tex("sprint.png"), "sprint", Clip.pos_phase("sprint", s.d / SPRINT_STRIDE), at, SPRINT_SCALE, false, tint)
+		elif T < ChaseSim.ESC_DUCK + DIP_DOWN:
+			Clip.draw(ci, tex("dip.png"), "dip", 0, at, SPRINT_SCALE, false, tint)
+		else:
+			Clip.draw_pos(ci, tex("low.png"), "low", Clip.pos_phase("low", (s.d + hx - ChaseSim.HERO_X) / LOW_STRIDE / 6.0), at, SPRINT_SCALE, false, tint)
+	# Miệng hốc phủ lên Mèn: vào tới đâu khuất tới đó.
+	_mound(ci, xh, 1.0, true)
+	# Lão Chả bám theo sau Mèn rồi bay vút lên khi Mèn chui vào hốc.
+	var tip := Vector2(hx - 97.0 + sin(s.t * 4.0) * 8.0, 336.0 + sin(s.t * 5.0) * 19.0)
+	if T > ChaseSim.ESC_BIRD:
+		var u := _ease((T - ChaseSim.ESC_BIRD) / (ChaseSim.ESCAPE_TIME - ChaseSim.ESC_BIRD))
+		var from := Vector2(ChaseSim.ESC_HOLE_STOP - 97.0, 336.0)
+		tip = from.lerp(Vector2(1560.0, -120.0), u)
+	_bird(ci, s, tip.x, tip.y, 284.0)
+	if T >= ChaseSim.ESC_IN:
+		_cap(ci, font, Lang.t("chase_escape"), 640, 150, 640)
+
+
+# Lớp đất che: gốc cây có hốc cắt từ ảnh nền (hill.webp, toạ độ gốc 1672 x 941), lật ngang để hốc nằm bên phải, Dế Mèn chạy từ trái vào.
+const MOUND_TOP := 300.0
+const MOUND_BOTTOM := 590.0
+const MOUND_W := 560.0
+const MOUND_FEATHER := 70.0
+const MOUND_K := 0.95
+const MOUND_HOLE := Vector2(140.0, 532.0)
+const MOUND_EDGE := [Vector2(300, 245), Vector2(400, 268), Vector2(455, 300), Vector2(505, 430), Vector2(540, 540), Vector2(590, 560)]
+
+
+static func _mound_right(y: float) -> float:
+	var pts: Array = MOUND_EDGE
+	if y <= (pts[0] as Vector2).x:
+		return (pts[0] as Vector2).y
+	for i in range(1, pts.size()):
+		var a: Vector2 = pts[i - 1]
+		var b: Vector2 = pts[i]
+		if y <= b.x:
+			return lerpf(a.y, b.y, (y - a.x) / (b.x - a.x))
+	return (pts[pts.size() - 1] as Vector2).y
+
+
+## Điểm (xs, ys) của ảnh gốc ra màn hình, hốc đặt ở xh trên mặt đường.
+static func _mound_at(xh: float, xs: float, ys: float) -> Vector2:
+	return Vector2(xh + ((MOUND_W - xs) - (MOUND_W - MOUND_HOLE.x)) * MOUND_K, GROUND_Y + (ys - 585.0) * MOUND_K)
+
+
+static func _mound(ci: CanvasItem, xh: float, alpha: float, lip: bool) -> void:
+	var t := tex("hill.webp")
+	var uv := func(xs: float, ys: float) -> Vector2: return Vector2(xs / 1672.0, ys / 941.0)
+	if lip:
+		# Chỉ phần miệng hốc (hình bầu dục), vẽ đè lên Dế Mèn.
+		var p := PackedVector2Array()
+		var u := PackedVector2Array()
+		for i in 28:
+			var a := TAU * float(i) / 28.0
+			var sx := MOUND_HOLE.x + 50.0 * cos(a)
+			var sy := MOUND_HOLE.y + 52.0 * sin(a)
+			p.append(_mound_at(xh, sx, sy))
+			u.append(uv.call(sx, sy))
+		ci.draw_polygon(p, PackedColorArray([Color(1, 1, 1, alpha)]), u, t)
+		return
+	# Cả gốc cây: cắt thành dải ngang, mép trên và mép cụt bên trái ảnh mờ dần để không lộ đường cắt.
+	var n := 16
+	for k in n:
+		var ya := MOUND_TOP + (MOUND_BOTTOM - MOUND_TOP) * float(k) / float(n)
+		var yb := MOUND_TOP + (MOUND_BOTTOM - MOUND_TOP) * float(k + 1) / float(n)
+		var at := clampf((ya - MOUND_TOP) / 70.0, 0.0, 1.0) * alpha
+		var ab := clampf((yb - MOUND_TOP) / 70.0, 0.0, 1.0) * alpha
+		var xa := _mound_right(ya)
+		var xb := _mound_right(yb)
+		var fw := MOUND_FEATHER
+		var quads := [[[0.0, ya, 0.0], [fw, ya, at], [fw, yb, ab], [0.0, yb, 0.0]]]
+		if ya >= 440.0:
+			# Phần sườn cỏ ở chân gốc cây mờ dần ra mép (không lộ đường cắt), phần rễ thì giữ nét.
+			var sw := 100.0
+			quads.append([[fw, ya, at], [xa - sw, ya, at], [xb - sw, yb, ab], [fw, yb, ab]])
+			quads.append([[xa - sw, ya, at], [xa, ya, 0.0], [xb, yb, 0.0], [xb - sw, yb, ab]])
+		else:
+			quads.append([[fw, ya, at], [xa, ya, at], [xb, yb, ab], [fw, yb, ab]])
+		for q in quads:
+			var p := PackedVector2Array()
+			var u := PackedVector2Array()
+			var c := PackedColorArray()
+			for v in q:
+				p.append(_mound_at(xh, float(v[0]), float(v[1])))
+				u.append(uv.call(float(v[0]), float(v[1])))
+				c.append(Color(1, 1, 1, float(v[2])))
+			ci.draw_polygon(p, c, u, t)
+
+
+## Lão Chả bay vòng trên trời: [vị trí mỏ, quay mặt sang trái?]; lúc mới tới (tt = 0) bay vào từ mép phải màn hình.
+static func _orbit_in(tt: float) -> Array:
+	var a := tt * 0.95 + 3.6
+	var p := Vector2(640.0 + 470.0 * cos(a), 270.0 + 40.0 * sin(a * 2.0) + 25.0 * sin(a))
+	var w := _ease(tt / 1.6)
+	return [Vector2(1560.0, 230.0).lerp(p, w), sin(a) > 0.0 and w > 0.6]
 
 
 # ---------------------------------------------------------------- cảnh gắp
@@ -480,13 +611,6 @@ static func _sprite(ci: CanvasItem, file: String, x: float, y: float, w: float) 
 static func _bird(ci: CanvasItem, s: ChaseSim, tip: float, y: float, w: float, flip: bool = false) -> void:
 	# Atlas wing: mỏ ở điểm neo, cả thân dài khoảng 463 điểm ảnh gốc (kit cũ: 727 / 744 bề rộng ô).
 	Clip.draw_pos(ci, tex("wing.png"), "wing", Clip.pos_time("wing", s.t, WING_SPEED), Vector2(tip, y), w * 0.977 / 463.0, flip)
-
-
-## Lão Chả bay vòng bầu dục trên trời: [vị trí mỏ, quay mặt sang trái?].
-static func _orbit(t: float) -> Array:
-	var a := t * 0.95 + 3.6
-	var p := Vector2(640.0 + 470.0 * cos(a), 270.0 + 40.0 * sin(a * 2.0) + 25.0 * sin(a))
-	return [p, sin(a) > 0.0]
 
 
 ## Lời người ở chợ cảnh báo: thẻ giấy kem có tên người nói, hiện trên trời giữa màn hình, không tối màn.

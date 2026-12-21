@@ -305,6 +305,7 @@ const TEXT := {
 	"td_xp": ["Thưởng lần đầu  ·  +60 XP", "First time bonus  ·  +60 XP"],
 	"td_again": ["Đấu lại", "Play again"],
 	"chase_skip_to": ["Đuổi bắt  ›", "The chase  ›"],
+	"chase_escape": ["Mèn chui vào hốc đất, Lão Chả không theo được!", "Mèn slips into the burrow, Old Cha cannot follow!"],
 	"chase_free": ["Dế Mèn dạo trên đường Gốc Đa…", "Mèn strolls down Banyan Road…"],
 	"chase_title": ["Lão Chả đuổi tới!", "Old Cha is after you!"],
 	"chase_rule1": ["Nhảy qua quả gai  ·  Giữ cúi để tránh ong", "Jump over the burrs  ·  Hold duck under the wasps"],

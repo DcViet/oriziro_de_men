@@ -546,9 +546,9 @@ func _road_events() -> void:
 				var scene := "market_end" if (road.mode == "won" or road.passed) else "market_flee"
 				if road.mode == "won":
 					# Từ dốc nhện (2,5D) sang đường đuổi bắt (2D): có tối màn.
-					_transition(func() -> void: _open_chase(true, scene))
+					_transition(func() -> void: _open_chase(scene))
 				else:
-					_open_chase(true, scene)
+					_open_chase(scene)
 			"leave":
 				# Chỉ rời từ dốc nhện (2,5D) mới tối màn; ở chợ (2D) về cánh đồng thì đi thẳng.
 				_back_to_field(road.mode not in ["market", "exit"])
@@ -584,12 +584,13 @@ func _back_to_banyan() -> void:
 		screen = Scr.VILLAGE)
 
 
-func _open_chase(entering: bool = false, warn_scene: String = "") -> void:
+func _open_chase(warn_scene: String = "") -> void:
 	sfx.play("click")
-	if not entering:
+	# Ngón đang giữ mũi tên từ Chợ Lá vẫn tính (đi qua mép chợ là bước tiếp, không tối màn); vào từ chỗ khác thì bỏ.
+	if warn_scene == "":
 		_touches.clear()
 	_chits.clear()
-	chase.open(entering, warn_scene)
+	chase.open(warn_scene)
 	village.jr.visit("chase")
 	screen = Scr.CHASE
 

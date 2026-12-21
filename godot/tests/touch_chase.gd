@@ -148,9 +148,9 @@ func _process(delta: float) -> bool:
 			_ok(main.screen == main.Scr.CHASE and c.mode == "free", "từ chợ sang đoạn đuổi bắt, dạo tự do (%s)" % c.mode)
 			# Không có bảng bắt đầu: giữ mũi tên phải một lúc, Dế Mèn đi theo.
 			if _walk_x0 < 0.0:
-				_walk_x0 = c.x
+				_walk_x0 = c.base
 				_touch(0, _at("right", main._chits), true)
-			if not _until(c.x > _walk_x0 + 80.0, delta, 3.0, "đi phải bằng cảm ứng"):
+			if not _until(c.base > _walk_x0 + 80.0, delta, 3.0, "đi phải bằng cảm ứng (nền trượt, Mèn đứng một chỗ)"):
 				return false
 			_touch(0, Vector2.ZERO, false)
 		3:

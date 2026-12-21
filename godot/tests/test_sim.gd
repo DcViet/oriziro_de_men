@@ -1573,49 +1573,45 @@ func _test_chase() -> void:
 	_check(s.mode == "free" and s.prelude(), "mở màn là Dế Mèn dạo tự do, không có bảng chọn")
 	s.press("jump")
 	_check(s.ground and s.mode == "free", "dạo tự do thì chưa nhảy")
-	# Đi phải một lúc: chỉ dịch ngang trong khung, quãng chạy d vẫn 0.
+	# Đi phải một lúc: Mèn đứng yên một chỗ, nền trượt, quãng chạy d vẫn 0.
 	for i in 30:
 		s.step(1.0 / 60.0, {"right": true})
-	_check(s.x > ChaseSim.FREE_START + 100.0 and s.d == 0.0 and s.moving, "dạo tự do bằng mũi tên (x %.0f)" % s.x)
-	# Đi hết cỡ về bên phải: Mèn đứng ở chỗ chạy còn nền trượt tiếp (không bị chặn), nên Lão Chả tới cũng không phải lùi.
-	for i in 60 * 3:
-		s.step(1.0 / 60.0, {"right": true})
-	_check(absf(s.x - ChaseSim.HERO_X) < 0.5 and s.base > 100.0 and s.mode == "free", "đi tới cuối thì nền trượt tiếp thay vì chặn (x %.0f, nền %.0f)" % [s.x, s.base])
-	var back := false
-	var xs := s.x
-	var bs := s.base
-	var jump := 0.0
-	for i in 60 * 8:
-		s.step(1.0 / 60.0, {"right": true} if s.mode == "free" else {})
-		if s.x < xs - 0.01:
-			back = true
-		jump = maxf(jump, absf(s.x - xs))
-		xs = s.x
-		if s.mode == "run":
-			break
-	_check(not back and jump < 8.0 and s.base >= bs, "Lão Chả tới thì Mèn không bị giật lùi (bước lớn nhất %.1f)" % jump)
-	s.open()
-	for i in 30:
-		s.step(1.0 / 60.0, {"right": true})
-	# Tự chuyển: dạo -> nhấp nháy -> Lão bay tới -> chạy, không cần bấm gì.
+	_check(is_equal_approx(s.x, ChaseSim.HERO_X) and s.base > 100.0 and s.d == 0.0 and s.moving, "dạo tự do: Mèn đứng một chỗ, nền trượt (x %.0f, nền %.0f)" % [s.x, s.base])
+	# Tự chuyển: lời cảnh báo -> Lão xuất hiện, bay vòng -> thấy Mèn -> sà xuống -> chạy, không cần bấm gì.
+	s.open("market_flee")
+	var bird_seen := -1.0
 	var phases: Array[String] = []
 	var warned := false
-	for i in 60 * 12:
-		s.step(1.0 / 60.0, {})
+	var said := 0
+	var base_at_run := -1.0
+	for i in 60 * 20:
+		s.step(1.0 / 60.0, {"right": true} if s.mode == "free" else {})
 		warned = warned or s.events.has("bird_warn")
+		if s.mode == "free" and not s.warn_line().is_empty():
+			said = maxi(said, int((s.time - ChaseSim.WARN_START) / ChaseSim.WARN_LINE) + 1)
 		if phases.is_empty() or phases[-1] != s.mode:
 			phases.append(s.mode)
+		if s.mode == "free" and bird_seen < 0.0 and ChaseView._prelude_bird(s)[0]:
+			bird_seen = s.time
 		if s.mode == "run":
+			base_at_run = s.base
 			break
-	_check(phases == ["free", "alert", "swoop", "run"] and warned, "dạo, nhấp nháy, Lão tới rồi chạy (%s)" % str(phases))
-	_check(absf(s.x - ChaseSim.HERO_X) < 0.5 and s.d < 1.0, "vào cuộc chạy đúng chỗ (x %.0f)" % s.x)
+	_check(phases == ["free", "alert", "swoop", "run"] and warned, "dạo, Lão thấy Mèn, sà xuống rồi chạy (%s)" % str(phases))
+	_check(said == 2 and bird_seen >= s.bird_in() - 0.02 and bird_seen < s.bird_in() + 0.5, "nói đủ hai câu cảnh báo rồi Lão mới xuất hiện (%d câu, Lão hiện lúc %.1f giây)" % [said, bird_seen])
+	_check(is_equal_approx(s.x, ChaseSim.HERO_X) and s.d < 1.0 and base_at_run > 100.0, "vào cuộc chạy đúng chỗ, nền liền mạch (x %.0f)" % s.x)
+	var first := ChaseSim.new()
+	first.open("market_flee")
+	_check(not ChaseView._prelude_bird(first)[0], "mới vào thì Lão Chả chưa xuất hiện")
 	s.open()
 	s.press("run")
 	var seen := _chase_run(s)
-	_check(s.miss == 0 and s.mode == "sunrise" and seen.has("won"), "né hết 16 vật cản thì tới đích (%s, vấp %d, %d)" % [s.mode, s.miss, int(s.d)])
-	for i in 110:
+	_check(s.miss == 0 and s.mode == "escape" and seen.has("won"), "né hết 16 vật cản thì tới đích (%s, vấp %d, %d)" % [s.mode, s.miss, int(s.d)])
+	var d0 := s.d
+	for i in 60 * 5:
 		s.step(1.0 / 60.0, {})
-	_check(s.mode == "field" and s.playing(), "tối dần rồi tự sang cánh đồng, không cần bấm")
+		if s.mode == "field":
+			break
+	_check(s.mode == "field" and s.playing() and s.d > d0, "hết chặng tự chui vào hốc đất rồi sang cánh đồng, không cần bấm (%s)" % s.mode)
 	s.open()
 	_check(s.mode == "free" and s.d == 0.0 and s.miss == 0, "chơi lại từ đầu")
 	s.press("run")

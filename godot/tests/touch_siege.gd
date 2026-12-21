@@ -129,7 +129,7 @@ func _process(delta: float) -> bool:
 				2:
 					if not _until(main.chat.is_open() and main.chat.t > 0.4, delta, 10.0, "Dế đồng nói trên đầu"):
 						return false
-					_ok(main.screen == main.Scr.CHASE and main._chathits.size() == 2, "lời hiện ngay trên bản đồ, không đổi màn, hai nút chọn (%d)" % main._chathits.size())
+					_ok(main.screen == main.Scr.CHASE and main._chathits.filter(func(h: Dictionary) -> bool: return String(h["id"]) in ["c0", "c1", "c2"]).size() == 2, "lời hiện ngay trên bản đồ, không đổi màn, hai nút chọn (%d)" % main._chathits.size())
 					_tap("c1", main._chathits)
 					_sub = 3
 					return false

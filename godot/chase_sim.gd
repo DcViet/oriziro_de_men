@@ -49,21 +49,25 @@ const BIRD_WARN := 1.3
 ## Cảnh bị ném: tới THROW_GRAB thì mỏ kẹp khăn, tới THROW_TIME thì nhả trên mốc lưu.
 const THROW_GRAB := 0.45
 const THROW_TIME := 1.35
-## Dế Mèn dạo tự do trên đường FREE_TIME giây, rồi màn hình nhấp nháy ALERT_TIME giây (Lão Chả sắp về), rồi Lão bay tới SWOOP_TIME giây và cuộc chạy bắt đầu.
-const FREE_TIME := 5.0
-const ALERT_TIME := 1.8
-## Lời cảnh báo của người ở chợ hiện lần lượt, mỗi câu bấy nhiêu giây (đoạn báo động dài bằng số câu).
+## Đoạn mở đầu: Dế Mèn đứng yên một chỗ trên màn hình (như màn chạy) còn nền trượt khi đi. Người ở chợ nói vọng theo (mỗi câu WARN_LINE giây, câu đầu
+## sau WARN_START giây), rồi Lão Chả mới xuất hiện và bay vòng CIRCLE_TIME giây; thấy Dế Mèn thì ALERT_TIME giây sững lại, rồi bay tới SWOOP_TIME giây và cuộc chạy bắt đầu.
 const WARN_LINE := 2.4
-## Chỗ Dế Mèn bước vào khi đi thẳng từ mép phải Chợ Lá sang (không tối màn).
-const ENTER_X := 40.0
+const WARN_START := 0.5
+const CIRCLE_TIME := 3.6
+const ALERT_TIME := 1.1
 const SWOOP_TIME := 1.3
+## Hết chặng (đạt 100%) Dế Mèn tự cúi chạy vào hốc đất che dưới gốc cây, Lão Chả không theo được: nền chạy tiếp tới ESC_STOP giây, hốc đất trượt từ ESC_HOLE_FROM tới ESC_HOLE_STOP;
+## Mèn cúi từ ESC_DUCK, chạy vào hốc trong khoảng ESC_STOP tới ESC_IN; Lão bay đi từ ESC_BIRD tới ESCAPE_TIME, rồi sang cánh đồng.
+const ESC_STOP := 1.3
+const ESC_HOLE_FROM := 1560.0
+const ESC_HOLE_STOP := 820.0
+const ESC_DUCK := 0.8
+const ESC_IN := 2.5
+const ESC_BIRD := 2.3
+const ESCAPE_TIME := 3.8
 ## Cuộc chạy tăng tốc từ đứng yên lên hết tốc độ trong bấy nhiêu giây.
 const RUN_RAMP := 0.9
 const FREE_SPEED := 230.0
-const FREE_MIN := 40.0
-## Đi tới HERO_X thì Dế Mèn đứng đó còn nền trượt tiếp (không bị chặn), nên lúc Lão Chả tới không phải lùi về chỗ chạy.
-const FREE_MAX := HERO_X
-const FREE_START := 250.0
 ## Về đích (chạy xong hay leo hết hang) thì màn tối dần SUNRISE_TIME giây rồi sang cánh đồng.
 const SUNRISE_TIME := 0.6
 ## Cánh đồng: chỗ Dế Mèn bắt đầu, chỗ tới cửa Gốc Đa (hệ thế giới) và tốc độ đi.
@@ -74,7 +78,7 @@ const FIELD_SPEED := 280.0
 const FIELD_LEAVE := 1.2
 const TICK := 1.0 / 120.0
 
-## "free", "alert", "swoop", "run", "snatch", "fall", "climb", "thrown", "sunrise" (tối dần sau khi về đích), "field".
+## "free", "alert", "swoop", "run", "escape" (hết chặng: chui vào hốc đất), "snatch", "fall", "climb", "thrown", "sunrise" (nhịp ngắn sau khi leo hết hang), "field".
 var mode := "free"
 ## Về đích từ trong hang (để màn tối dần vẽ đúng cảnh).
 var from_cave := false
@@ -128,36 +132,40 @@ var _entered := false
 var events: Array[String] = []
 
 
-## `entering`: Dế Mèn vừa đi qua mép phải Chợ Lá nên bước vào từ mép trái. `warn_scene`: đoạn lời (StorySim) mà người ở chợ cảnh báo.
-func open(entering: bool = false, warn_scene: String = "") -> void:
+## `warn_scene`: đoạn lời (StorySim) mà người ở chợ nói vọng theo lúc Dế Mèn bước đi (rỗng thì không có lời).
+func open(warn_scene: String = "") -> void:
 	_reset()
 	mode = "free"
 	warn = []
 	if warn_scene != "" and StorySim.SCENES.has(warn_scene):
 		warn = (StorySim.SCENES[warn_scene]["lines"] as Array).duplicate()
-	if entering:
-		x = ENTER_X
-		moving = true
 
 
-## Lời cảnh báo đang nói: [khoá tên người nói, khoá lời]; rỗng nếu không có.
+## Lời cảnh báo: [khoá tên người nói, khoá lời] từng câu.
 var warn: Array = []
 
 
-func alert_time() -> float:
-	return maxf(ALERT_TIME, float(warn.size()) * WARN_LINE)
+## Giây (từ lúc mở) Lão Chả bắt đầu xuất hiện, và giây Lão thấy Dế Mèn (hết đoạn dạo).
+func bird_in() -> float:
+	return (WARN_START + float(warn.size()) * WARN_LINE + 0.6) if not warn.is_empty() else 1.2
 
 
+func free_time() -> float:
+	return bird_in() + CIRCLE_TIME
+
+
+## Câu đang nói lúc dạo: [khoá tên người nói, khoá lời]; rỗng khi chưa tới lượt hay đã hết.
 func warn_line() -> Array:
-	if warn.is_empty():
+	if mode != "free" or time < WARN_START:
 		return []
-	return warn[mini(int(time / WARN_LINE), warn.size() - 1)]
+	var i := int((time - WARN_START) / WARN_LINE)
+	return warn[i] if i < warn.size() else []
 
 
 func _reset() -> void:
 	paused = false
 	time = 0.0
-	x = FREE_START
+	x = HERO_X
 	base = 0.0
 	y = 0.0
 	v = 0.0
@@ -318,12 +326,12 @@ func _tick(dt: float, held: Dictionary) -> void:
 	match mode:
 		"free":
 			_walk_free(dt, held)
-			if time >= FREE_TIME:
+			if time >= free_time():
 				_change("alert")
 				events.append("bird_warn")
 		"alert":
 			_walk_free(dt, held)
-			if time >= alert_time():
+			if time >= ALERT_TIME:
 				_change("swoop")
 				events.append("bird_home")
 		"swoop":
@@ -367,15 +375,25 @@ func _tick(dt: float, held: Dictionary) -> void:
 			_field(dt, held)
 		"sunrise":
 			if time > SUNRISE_TIME:
-				x = FIELD_START
-				field_done = 0.0
-				news = false
-				_reached = false
-				_entered = false
-				face = 1
-				moving = false
-				ground = true
-				_change("field")
+				_to_field()
+		"escape":
+			# Nền chạy tiếp một quãng rồi dừng, sau đó Mèn tự chạy vào hốc đất.
+			if time < ESC_STOP:
+				d += (ESC_HOLE_FROM - ESC_HOLE_STOP) / ESC_STOP * dt
+			if time > ESCAPE_TIME:
+				_to_field()
+
+
+func _to_field() -> void:
+	x = FIELD_START
+	field_done = 0.0
+	news = false
+	_reached = false
+	_entered = false
+	face = 1
+	moving = false
+	ground = true
+	_change("field")
 
 
 ## Dạo tự do trên màn hình trước khi Lão Chả tới.
@@ -384,14 +402,9 @@ func _walk_free(dt: float, held: Dictionary) -> void:
 	moving = dir != 0
 	if moving:
 		face = dir
-	var x0 := x
-	x = clampf(x + dir * dt * FREE_SPEED, FREE_MIN, FREE_MAX)
-	odo += absf(x - x0)
-	# Chạm FREE_MAX mà vẫn bước tới thì nền trượt thay cho Dế Mèn.
-	if dir > 0 and x >= FREE_MAX:
-		var step := dt * FREE_SPEED - (x - x0)
-		base += step
-		odo += step
+	# Dế Mèn đứng yên một chỗ, nền trượt theo bước chân.
+	base = maxf(-300.0, base + dir * dt * FREE_SPEED)
+	odo += absf(dir) * dt * FREE_SPEED
 
 
 func _run(dt: float, held: Dictionary) -> void:
@@ -574,6 +587,6 @@ func _field(dt: float, held: Dictionary) -> void:
 
 func _finish() -> void:
 	from_cave = mode == "climb"
-	_change("sunrise")
+	_change("sunrise" if from_cave else "escape")
 	duck = false
 	events.append("won")
