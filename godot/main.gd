@@ -71,7 +71,7 @@ var _chat_next := Callable()
 var _shits: Array = []
 ## Sau cảnh hội thoại thì làm gì (Callable), gọi giữa lúc màn tối.
 var _story_next := Callable()
-var _lead_pasture := false
+var _lead_scene := ""
 var _ehits: Array = []
 ## Cần điều khiển ở võ đài và ở Lối về Chợ Lá (-1..1).
 var _djoy := Vector2.ZERO
@@ -313,9 +313,10 @@ func _duel_events() -> void:
 				sfx.play("click")
 				_touches.clear()
 				village.mode = ""
-				if _lead_pasture:
-					_lead_pasture = false
-					_tell("pasture_lead", _lead_to_pasture)
+				if _lead_scene != "":
+					var sc := _lead_scene
+					_lead_scene = ""
+					_tell(sc, _lead_to_pasture if sc == "pasture_lead" else _back_to_village)
 				else:
 					screen = Scr.VILLAGE
 	duel.events.clear()
@@ -351,7 +352,9 @@ func _recover_now() -> void:
 func _duel_over(victory: bool) -> void:
 	sfx.play("win" if victory else "lost")
 	# Lần đầu thắng Dế đồng: Dế đồng dẫn Mèn ra biển Bãi Cỏ Sương (kể sau khi rời bảng kết quả).
-	_lead_pasture = victory and duel.sel == 0 and not bool(save.duel_won[0])
+	_lead_scene = ""
+	if victory and duel.sel >= 0 and duel.sel < 4 and not bool(save.duel_won[duel.sel]):
+		_lead_scene = ["pasture_lead", "mole_won", "mantis_won", "cutter_won"][duel.sel]
 	_touches.clear()
 	var hm := village.home
 	var grass0 := hm.grass
@@ -388,8 +391,13 @@ func _after_meadow_talk() -> void:
 		"pasture":
 			_open_pasture()
 		_:
-			if not save.duel_won[0]:
+			if village.rival == 0 and not save.duel_won[0]:
 				village.tell("v_cricket_scoff")
+
+
+## Xong cảnh thoại sau trận: về lại màn Làng Dế.
+func _back_to_village() -> void:
+	screen = Scr.VILLAGE
 
 
 ## Sau lời Dế đồng: Mèn đứng ở Đồi cỏ, cách biển Bãi Cỏ Sương một quãng (đi tới rồi chọn vào).
@@ -1028,8 +1036,11 @@ func _village_events() -> void:
 				sfx.play("land")
 			"dew":
 				sfx.play("dew")
-			"level", "secret":
+			"level":
 				sfx.play("win")
+			"secret":
+				sfx.play("win")
+				_tell("secret_letter", _back_to_village)
 			"full":
 				sfx.play("hit")
 			"pasture":
@@ -1086,7 +1097,10 @@ func _title_events() -> void:
 	for e in title.events:
 		match e:
 			"play":
-				_transition(_leave_title)
+				if save.intro_seen:
+					_transition(_leave_title)
+				else:
+					_tell("prologue", _after_prologue)
 			"lang", "sound":
 				_on_button(e)
 			"studio":
@@ -1094,6 +1108,13 @@ func _title_events() -> void:
 			"policy_web":
 				OS.shell_open(TitleView.POLICY_URL)
 	title.events.clear()
+
+
+## Xem xong đoạn mở đầu thì vào làng, lần sau không chiếu lại.
+func _after_prologue() -> void:
+	save.intro_seen = true
+	save.save()
+	_leave_title()
 
 
 func _leave_title() -> void:
@@ -1491,7 +1512,7 @@ func _draw() -> void:
 			_vhits.clear()
 			JournalView.screen = Transform2D(0.0, Vector2(f[0], f[0]), 0.0, f[1])
 			VillageView.draw(self, font, village, _vheld, _vhits, save.sound)
-			_draw_chat(Transform2D(0.0, Vector2(f[0], f[0]), 0.0, f[1]), VillageView.rival_head(village, 0) if village.room == "meadow" else Vector2.ZERO)
+			_draw_chat(Transform2D(0.0, Vector2(f[0], f[0]), 0.0, f[1]), VillageView.rival_head(village, village.rival) if chat.is_open() and village.talk_id != "" and village.spot_x("duel%d" % village.rival) > -1000.0 else Vector2.ZERO)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		Scr.DUEL:
 			var df := VillageView.fit(Vector2(W, H))

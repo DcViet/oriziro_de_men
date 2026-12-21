@@ -7,6 +7,12 @@ extends RefCounted
 const CHATS := {
 	"cricket_taunt": {"say": "ch_taunt", "choices": [["ch_duel", "duel"], ["ch_ignore", "none"]]},
 	"cricket_friend": {"say": "ch_friend", "choices": [["ch_pasture", "pasture"], ["ch_rematch", "duel"], ["ch_bye", "none"]]},
+	"mole_taunt": {"say": "ch_mole", "choices": [["ch_polite", "duel"], ["ch_sorry", "none"]]},
+	"mole_friend": {"say": "ch_mole_friend", "choices": [["ch_rematch", "duel"], ["ch_bye", "none"]]},
+	"mantis_taunt": {"say": "ch_mantis", "choices": [["ch_learn", "duel"], ["ch_later", "none"]]},
+	"mantis_friend": {"say": "ch_mantis_friend", "choices": [["ch_rematch", "duel"], ["ch_bye", "none"]]},
+	"cutter_taunt": {"say": "ch_cutter", "choices": [["ch_duel", "duel"], ["ch_later", "none"]]},
+	"cutter_friend": {"say": "ch_cutter_friend", "choices": [["ch_rematch", "duel"], ["ch_bye", "none"]]},
 	"cricket_news": {"say": "ch_news", "choices": [["ch_fight", "siege"], ["ch_ignore", "none"]]},
 	"cricket_again": {"say": "ch_again", "choices": [["ch_fight", "siege"], ["ch_ignore", "none"]]},
 }

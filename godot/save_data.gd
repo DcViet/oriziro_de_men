@@ -26,6 +26,8 @@ var recover_at := 0.0
 var chase_done := false
 ## Đã thắng trận thủ thành Gốc Đa (huy chương Vệ binh Gốc Đa).
 var siege_won := false
+## Đã xem đoạn mở đầu (ông Gió, chiếc khăn đỏ).
+var intro_seen := false
 ## Sổ Nhật ký: nơi đã đến (pasture, road, slope, chase), bộ đếm (nhặt cỏ, hứng sương), nhiệm vụ đã nhận thưởng,
 ## vật phẩm sưu tầm (khóa: số lượng), trang phục đã có và đang mặc.
 var visited: Array[String] = []
@@ -69,6 +71,7 @@ func load_file() -> void:
 	recover_at = maxf(0.0, float(d.get("recover_at", 0.0)))
 	chase_done = bool(d.get("chase_done", false))
 	siege_won = bool(d.get("siege_won", false))
+	intro_seen = bool(d.get("intro_seen", false))
 	_strings(d.get("visited", []), visited)
 	_strings(d.get("claimed", []), claimed)
 	var st: Variant = d.get("stats", {})
@@ -124,6 +127,7 @@ func save() -> void:
 		"recover_at": recover_at,
 		"chase_done": chase_done,
 		"siege_won": siege_won,
+		"intro_seen": intro_seen,
 		"visited": visited,
 		"stats": stats,
 		"claimed": claimed,

@@ -288,8 +288,10 @@ func _use_spot(spot: String) -> void:
 		talk_id = "cricket_friend" if beaten[0] else "cricket_taunt"
 		events.append("talk")
 	elif spot.begins_with("duel"):
+		# Dế chũi, Bọ ngựa, Xén tóc: chào hỏi một câu (xin phép, mời trà, khoe võ đài) rồi mới chọn đấu.
 		rival = int(spot.substr(4))
-		events.append("duel")
+		talk_id = "%s_%s" % [["cricket", "mole", "mantis", "cutter"][rival], "friend" if beaten[rival] else "taunt"]
+		events.append("talk")
 	elif spot == "pasture":
 		# Cuối hang giả: lên Bãi Cỏ Sương, sau khi thắng Dế chũi.
 		if pasture_lock() != "":

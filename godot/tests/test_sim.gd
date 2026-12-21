@@ -153,7 +153,7 @@ func _test_village() -> void:
 	_check(vv.room == "tunnel2" and steps > 150, "đi hết hang trống thứ nhất sang hang thứ hai (%d bước)" % steps)
 	vv.x = vv.spot_x("duel1")
 	vv.press("hand")
-	_check(vv.events.has("duel") and vv.rival == 1, "Dế chũi đứng trong hang trống thứ hai")
+	_check(vv.events.has("talk") and vv.talk_id.begins_with("mole_") and vv.rival == 1, "Dế chũi đứng trong hang trống thứ hai, nói trước khi đấu")
 	vv.x = vv.spot_x("pasture")
 	vv.press("hand")
 	_check(vv.events.has("pasture"), "cuối hang trống là lối lên Bãi Cỏ Sương")
@@ -1394,8 +1394,14 @@ func _test_duel() -> void:
 	# Gặp đối thủ ngoài hang thì vào võ đài với đúng đối thủ đó.
 	var v := _vs()
 	v.enter("banyan", 740.0)
+	v.beaten[3] = false
 	v.press("hand")
-	_check(v.events.has("duel") and v.rival == 3, "đứng trước Xén tóc bấm E thì thách đấu")
+	_check(v.events.has("talk") and v.talk_id == "cutter_taunt" and v.rival == 3, "đứng trước Xén tóc bấm E thì Xén tóc nói rồi mới thách đấu")
+	v.beaten[3] = true
+	v.events.clear()
+	v.press("hand")
+	_check(v.talk_id == "cutter_friend", "thắng Xén tóc rồi thì cậu chào như bạn")
+	v.beaten[3] = false
 	var e := DuelSim.new()
 	e.won = [false, false, false, true]
 	e.open_arena(v.rival)

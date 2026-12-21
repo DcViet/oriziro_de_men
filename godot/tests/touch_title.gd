@@ -106,7 +106,12 @@ func _process(delta: float) -> bool:
 				_ok(false, "bấm vào game mà không tối dần")
 				quit(1)
 		5:
-			if main.screen == main.Scr.VILLAGE:
+			# Lần đầu chơi có đoạn mở đầu (ông Gió, chiếc khăn đỏ): bỏ qua để vào làng.
+			if main.screen == main.Scr.STORY and main.story.id == "prologue" and main._fade_phase == 0:
+				main.story.press("skip")
+				main._story_events()
+				t = 0.0
+			elif main.screen == main.Scr.VILLAGE:
 				print("Cảm ứng màn mở đầu: ", "OK" if fails == 0 else "%d SAI" % fails)
 				quit(1 if fails > 0 else 0)
 			elif t > 2.0:
