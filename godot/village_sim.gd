@@ -438,6 +438,9 @@ func press(k: String) -> void:
 	if k == "book":
 		k = last_tab
 	if k == "shop":
+		# Các gói đang khóa thì không có cửa hàng (bản phát hành không bày giá cho món chưa mua được).
+		if not Store.packs_enabled:
+			return
 		mode = "shop"
 		jr.shop_ask = false
 		jr.shop_note = ""

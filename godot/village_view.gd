@@ -534,7 +534,8 @@ static func _hud(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hi
 	ci.draw_texture_rect(kit("hud/clover"), Rect2(687, 34, 43, 43), false)
 	pen(ci, "%d/%d" % [s.collected(), VillageSim.NEED], 765, 56, 34, 76)
 	hits.append({"rect": Rect2(567, 18, 256, 74), "id": "map"})
-	_chip(ci, hits, held, "shop", Vector2(1081, 50), 62.0, "nav/coin", false)
+	if Store.packs_enabled:
+		_chip(ci, hits, held, "shop", Vector2(1081, 50), 62.0, "nav/coin", false)
 	_chip(ci, hits, held, "book", Vector2(1159.5, 50.5), 75.0, "nav/journal", true)
 	PadView.button(ci, hits, held, "pause")
 	PadView.button(ci, hits, held, "left")

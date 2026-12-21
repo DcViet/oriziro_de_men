@@ -46,7 +46,15 @@ Các câu hỏi của cửa hàng đổi theo thời gian: dưới đây là đ�
 **Ghi chú cho người duyệt (App Review Notes):**
 
 ```
-Cuộc phiêu lưu của Mèn Gió is a single-player, fully offline adventure game. No account, login, ads, tracking or in-app purchases. The game starts with a short story intro (tap to continue, or Skip). Please tap "Bắt đầu" / Play on the title screen. Language can be switched in Settings (Vietnamese / English). The only external link is the privacy policy and studio website, opened in the browser from the Policy button on the title screen.
+Cuộc phiêu lưu của Mèn Gió is a single-player, fully offline adventure game. There is no account, login, ads, tracking or in-app purchase in this version, and no purchase UI.
+
+How to play: on the title screen tap "Bắt đầu" (Play). A short story intro follows (tap to continue, or Skip). Language can be switched in Settings (Vietnamese / English).
+
+Things you may notice:
+- Journal > Bag > Outfit shows the character's default outfit with lock icons. Outfit changing is not part of this version; nothing can be purchased or unlocked there.
+- After the final battle the ending shows a short teaser for a future Part II ("Coming Soon"). The current version is a complete story with its own ending.
+- Keyboard shortcuts (for iPad keyboards) only mirror on-screen buttons; there are no hidden features.
+- The only external links are the studio website and the privacy policy, opened in the browser from the Policy button on the title screen.
 ```
 
 **Privacy manifest:** Godot sinh `PrivacyInfo.xcprivacy` khi xuất iOS. Sau lần xuất đầu, mở dự án Xcode kiểm tra tệp này tồn tại (Apple từ chối bản thiếu khai báo API lý do bắt buộc).

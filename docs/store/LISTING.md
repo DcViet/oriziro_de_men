@@ -37,10 +37,10 @@ Dế Mèn phiêu lưu ký, tranh màu
 Theo chân Dế Mèn rời hang, đấu võ đài, mở đường về Chợ Lá, chạy khỏi Lão Chả và giữ Gốc Đa. Tranh vẽ tay màu nước, chơi một ngón, không quảng cáo.
 ```
 
-**Từ khóa (Apple, tối đa 100 ký tự, ngăn bằng dấu phẩy, không dấu cách)** — 96 ký tự
+**Từ khóa (Apple, tối đa 100 ký tự, ngăn bằng dấu phẩy, không dấu cách)** — 90 ký tự. Không dùng "trẻ em" (chỉ ứng dụng trong Kids Category mới được ngụ ý dành cho trẻ) và không dùng tên tác giả làm từ khóa
 
 ```
-dế mèn,phiêu lưu,tô hoài,côn trùng,võ đài,thủ thành,chạy,offline,việt nam,truyện,trẻ em,màu nước
+dế mèn,phiêu lưu,côn trùng,võ đài,thủ thành,chạy,offline,việt nam,truyện,dân gian,màu nước
 ```
 
 **Mô tả đầy đủ (tối đa 4000 ký tự)**
@@ -107,10 +107,10 @@ A hand-painted cricket tale
 Follow Mèn out of his burrow: duel rivals, open the road to Leaf Market, outrun a hungry bird and defend the old banyan. Hand-painted, one-touch, no ads.
 ```
 
-**Keywords (Apple, max 100)** — 99 chars
+**Keywords (Apple, max 100)** — 94 chars
 
 ```
-cricket,adventure,vietnam,insect,folk tale,arena,tower defense,runner,offline,kids,watercolor,story
+cricket,adventure,vietnam,insect,folk tale,arena,tower defense,runner,offline,watercolor,story
 ```
 
 **Full description (max 4000)**

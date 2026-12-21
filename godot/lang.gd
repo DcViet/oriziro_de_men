@@ -460,7 +460,7 @@ const TEXT := {
 	"jr_gear_hint": ["Chạm món trong túi để mặc, chạm ô để tháo", "Tap a bag item to wear it, tap a slot to take it off"],
 	"jr_gear_locked": ["Trang bị mặc định đang tạm khoá.", "Default outfit is temporarily locked."],
 	"jr_gear_bag": ["Túi trang bị", "Outfit bag"],
-	"jr_gear_none": ["Chưa có món nào trong túi. Nhận thêm từ nhiệm vụ và cửa hàng.", "Nothing in the bag. Earn more from quests and the shop."],
+	"jr_gear_none": ["Chưa có món nào trong túi.", "Nothing in the bag."],
 	"jr_slot_head": ["Đầu", "Head"], "jr_slot_neck": ["Cổ", "Neck"], "jr_slot_body": ["Thân", "Body"], "jr_slot_waist": ["Eo", "Waist"],
 	"jr_slot_eyes": ["Mắt", "Eyes"], "jr_slot_back": ["Lưng", "Back"], "jr_slot_feet": ["Chân", "Feet"], "jr_slot_bed": ["Phụ kiện", "Extra"],
 	"jr_on": ["Đang trang bị", "Equipped"],

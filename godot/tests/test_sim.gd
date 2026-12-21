@@ -710,7 +710,12 @@ func _test_store() -> void:
 	j2.act("buy")
 	_check(not j2.shop_ask, "đã sở hữu thì không hỏi mua nữa")
 	Store.packs_enabled = false
-	# Qua làng: nút Cửa hàng mở và đóng.
+	# Gói đang khóa: không có cửa hàng (không bày giá cho món chưa mua được).
+	var vlock := _vs()
+	vlock.press("shop")
+	_check(vlock.mode == "", "gói khóa thì nút Cửa hàng không mở gì")
+	# Qua làng: nút Cửa hàng mở và đóng (khi các gói mở bán).
+	Store.packs_enabled = true
 	var v := _vs()
 	v.press("shop")
 	_check(v.mode == "shop" and not v.book_open() and not v.book_ready(), "nút Cửa hàng mở cửa hàng (không phải tab của sổ)")
@@ -720,6 +725,7 @@ func _test_store() -> void:
 	_check(v.jr.shop == 1, "chọn gói trong cửa hàng qua làng")
 	v.press("close")
 	_check(v.mode == "", "đóng cửa hàng")
+	Store.packs_enabled = false
 	for k in ["nav/coin", "plates/title", "pages/book"]:
 		_check(ResourceLoader.exists("res://art/kit/%s.png" % k), "có file cửa hàng: %s" % k)
 

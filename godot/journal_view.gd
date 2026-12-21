@@ -362,7 +362,11 @@ static func _bag(ci: CanvasItem, font: Font, jr: JournalSim) -> void:
 	var f := DuelView._font(font)
 	btn(ci, font, Lang.t("jr_items"), 172, 170, 170, "jr-items", jr.sub == "items")
 	btn(ci, font, Lang.t("jr_gear"), 350, 170, 170, "jr-gear", jr.sub == "gear")
-	btn(ci, font, Lang.t("jr_decor"), 528, 170, 170, "jr-decor", jr.sub == "decor")
+	# Tab Trang trí chỉ hiện khi cửa hàng mở hoặc đã có đồ trang trí (đồ chỉ có từ gói mua).
+	if Store.packs_enabled or not jr.save.decor_owned.is_empty():
+		btn(ci, font, Lang.t("jr_decor"), 528, 170, 170, "jr-decor", jr.sub == "decor")
+	elif jr.sub == "decor":
+		jr.sub = "items"
 	if jr.sub == "gear":
 		_gear(ci, font, jr)
 		return

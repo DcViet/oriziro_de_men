@@ -255,9 +255,12 @@ func _process(delta: float) -> bool:
 		21:
 			if t > 0.1:
 				_ok(main.save.sound == _sound0 and v.mode == "", "bật lại âm thanh rồi Tiếp tục thì đóng bảng (%s)" % v.mode)
-				_touch(9, _at("shop"), true)
-				_touch(9, Vector2.ZERO, false)
-				step = 24
+				# Các gói đang khóa: màn làng không có nút Cửa hàng.
+				var has_shop := false
+				for h in main._vhits:
+					has_shop = has_shop or String(h["id"]) == "shop"
+				_ok(not has_shop, "gói khóa thì không có nút Cửa hàng")
+				step = 28
 				t = 0.0
 		24:
 			if v.book_ready():
