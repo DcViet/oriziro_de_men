@@ -9,7 +9,8 @@ const DIR := "res://art/village/"
 ## Bề rộng vẽ ô hoạt ảnh của Dế Mèn trong cảnh 1280 x 720. Bộ asset gốc vẽ 286 (BASE_W) nên nhân vật
 ## cao hơn cả tủ sách; thu còn khoảng 0,83 để cân với đồ trong phòng (ghế, tủ, thang).
 const BASE_W := 286.0
-const HERO_W := 236.0
+## Cỡ chuẩn của Dế Mèn ở mọi màn 2D (đứng cao khoảng 197): 0,45 trên ô 512 của bộ idle, tương ứng ô 320 vẽ rộng 212.
+const HERO_W := 212.0
 const CELL := 320.0
 const GOLD := Color("e7b762")
 
@@ -289,7 +290,7 @@ static func draw(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hi
 
 
 ## Cỡ vẽ ô đứng nghỉ V4 (ô 512, cao khoảng 437 kể cả râu): 0,5 cho cao bằng dáng đi, ngồi, nhảy (khoảng 220), để đổi tư thế không bị nhảy cỡ.
-const IDLE_SCALE := 0.5
+const IDLE_SCALE := 0.45
 
 
 static func _hero(ci: CanvasItem, s: VillageSim) -> void:

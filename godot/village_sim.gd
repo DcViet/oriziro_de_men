@@ -11,9 +11,9 @@ extends RefCounted
 const MANIFEST := "res://art/village/manifest.json"
 const NEED := 3
 ## Tốc độ đi trong làng (điểm ảnh mỗi giây; bộ asset gốc 340, chậm lại để bước chân không dồn dập) và độ dài một
-## bước: nhịp chân tính theo quãng đường nên 280 / 118 = 2,4 bước mỗi giây, chân gần như không trượt.
-const WALK_SPEED := 280.0
-const STEP_LEN := 118.0
+## bước: nhịp chân tính theo quãng đường nên 252 / 106 = 2,4 bước mỗi giây, chân gần như không trượt.
+const WALK_SPEED := 252.0
+const STEP_LEN := 106.0
 ## Khoảng cách tối thiểu giữa hai chỗ tương tác cùng phòng, và từ chỗ tương tác tới mép phòng (theo x).
 const MIN_GAP := 200.0
 const EDGE_GAP := 100.0

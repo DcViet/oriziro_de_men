@@ -27,8 +27,8 @@ const SWING: Array[int] = [0, 0, 1, 2, 1, 3, 2, 1, 2, 3, 0, 2]
 const KNOT_X: Array[float] = [63.0, 41.0, 60.0, 40.0]
 
 ## Kích cỡ vẽ (điểm ảnh màn hình trên điểm ảnh gốc của ô 512): người chạy cao khoảng 150, ong rộng khoảng 137.
-## Dế Mèn cùng cỡ ở mọi màn 2D: ô 512 vẽ 0,5 (đứng cao khoảng 218), như ở Đồi cỏ; người chạy cao khoảng 195. Ong và gai nhân cùng hệ số.
-const SPRINT_SCALE := 0.5
+## Dế Mèn cùng cỡ ở mọi màn 2D: ô 512 vẽ 0,45 (đứng cao khoảng 197), như ở Đồi cỏ; người chạy cao khoảng 176. Ong và gai nhân cùng hệ số.
+const SPRINT_SCALE := 0.45
 const WASP_SCALE := 0.345 * ChaseSim.RUN_K
 ## Bề rộng gai trên đường và độ cao ong bay so với mặt đường.
 const BURR_W := 121.0 * ChaseSim.RUN_K
@@ -36,7 +36,7 @@ const WASP_AT := 107.0 * ChaseSim.RUN_K
 ## Quãng đường (điểm ảnh) cho một vòng chân tám ô: 35 điểm ảnh mỗi ô, khoảng 11 tới 16 ô mỗi giây khi đường chạy tăng tốc (bản đầu 20 điểm ảnh mỗi ô nhanh quá, 15 tới 28 ô mỗi giây).
 const SPRINT_STRIDE := 280.0 * ChaseSim.RUN_K
 ## Đứng nghỉ cao khoảng 465 điểm ảnh gốc (kể cả râu), nhỏ hơn một chút để cân với dáng chạy.
-const IDLE_SCALE := 0.5
+const IDLE_SCALE := 0.45
 ## Hạ người 85 ms, đứng lên 115 ms; chạy cúi đổi ô mỗi 24 đơn vị đường; ong cách dưới 300 thì khỏi hạ người.
 const DIP_DOWN := 0.085
 const DIP_UP := 0.115
@@ -45,10 +45,8 @@ const LOW_STRIDE := 34.0 * ChaseSim.RUN_K
 const WING_SPEED := 0.75
 const BUZZ_SPEED := 0.65
 ## Chạy trong hang: cỡ vẽ ô sprint cho cân với dáng đi cũ (cao khoảng 116), quãng đường mỗi vòng chân tám ô.
-const CAVE_RUN_SCALE := 0.3
-## Trong hang leo bậc đá (bậc cao 141, hang chật) Dế Mèn đứng nhỏ hơn: giữ cỡ riêng của hang.
-const CAVE_IDLE_SCALE := 0.252
-const CAVE_STRIDE := 280.0
+const CAVE_RUN_SCALE := 0.45
+const CAVE_STRIDE := 280.0 * 0.45 / 0.3
 const WASP_NEAR := 300.0
 
 static var _cache := {}
@@ -260,7 +258,7 @@ static func _escape(ci: CanvasItem, font: Font, s: ChaseSim) -> void:
 
 
 # Ụ đất có hốc của họa sĩ (art/chase/mound.webp, nền trong suốt): Dế Mèn chạy vào hốc, Lão Chả không theo được.
-const MOUND_K := 0.9
+const MOUND_K := 0.85
 ## Tâm sàn hốc trong ảnh gốc (1180 x 410) và hình chữ nhật miệng hốc (vẽ đè lên Dế Mèn để khuất dần).
 const MOUND_FLOOR := Vector2(455.0, 352.0)
 const MOUND_MOUTH := Rect2(318.0, 150.0, 250.0, 225.0)
@@ -395,13 +393,13 @@ static func _cave(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hit
 		_throw(ci, s, hero)
 	else:
 		if s.ground and not s.moving:
-			_idle(ci, hero, CAVE_IDLE_SCALE, s.t, s.face)
+			_idle(ci, hero, IDLE_SCALE, s.t, s.face)
 		else:
 			if s.ground:
 				# Hang đi nhanh (392 điểm ảnh mỗi giây): bước đi nhỏ phải đổi chân hơn sáu lần mỗi giây nên trượt; dùng dáng chạy.
 				Clip.draw(ci, tex("sprint.png"), "sprint", Clip.at_phase("sprint", s.odo / CAVE_STRIDE), hero, CAVE_RUN_SCALE, s.face < 0)
 			else:
-				_runner(ci, hero, 116.0, "jump", 2 if s.v > 0.0 else 4, s.face)
+				_runner(ci, hero, VillageView.HERO_W, "jump", 2 if s.v > 0.0 else 4, s.face)
 	if falling:
 		# Lão Chả nhả khăn rồi bay đi.
 		var away := Vector2(570.0 - 300.0 * s.time, 150.0 - 420.0 * s.time)
@@ -489,13 +487,13 @@ static func _bird_clock(ci: CanvasItem, font: Font, s: ChaseSim) -> void:
 
 ## Bị tóm: Lão sà xuống kẹp khăn rồi tha Dế Mèn về mốc lưu.
 static func _throw(ci: CanvasItem, s: ChaseSim, hero: Vector2) -> void:
-	var knot := hero + Vector2(-32, -96)
+	var knot := hero + Vector2(-32, -96) * (VillageView.HERO_W / 116.0)
 	var time := s.time
 	var grabbed := time >= ChaseSim.THROW_GRAB
 	var at := knot
 	if not grabbed:
 		at = Vector2(150, -90).lerp(knot, _ease(time / ChaseSim.THROW_GRAB))
-		_runner(ci, hero, 116.0, "jump", 4, s.face)
+		_runner(ci, hero, VillageView.HERO_W, "jump", 4, s.face)
 	var opening := 0.54 * _ease((time - 0.05) / 0.2) * (1.0 - _ease((time - 0.36) / 0.12))
 	_grip(ci, at, 270.0, 0.3 * sin(PI * clampf(time / ChaseSim.THROW_GRAB, 0.0, 1.0)), opening, s.t, grabbed, 0.72)
 

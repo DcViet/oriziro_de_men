@@ -18,9 +18,9 @@ const FINISH := FIRST + SPACING * 16.0
 const HERO_X := 406.0
 const MISSES := 3
 const HIT_HALF := 54.0
-## Dế Mèn vẽ cùng cỡ với ở Đồi cỏ (cao khoảng 218, hồi trước chạy chỉ cao khoảng 146), nên mọi số đo theo chiều cao đều nhân RUN_K = 4/3;
+## Dế Mèn vẽ cùng cỡ chuẩn ở mọi màn 2D (ô 512 vẽ 0,45; bản đầu của màn rượt vẽ 0,375), nên mọi số đo theo chiều cao nhân RUN_K = 0,45 / 0,375;
 ## nhảy thì nhân cả vận tốc lẫn trọng lực, thời gian bay giữ nguyên (độ khó không đổi).
-const RUN_K := 4.0 / 3.0
+const RUN_K := 0.45 / 0.375
 const HIGH_CLEAR := 165.0 * RUN_K
 const LOW_CLEAR := 61.0 * RUN_K
 const RUN_JUMP := 908.0 * RUN_K
@@ -82,13 +82,13 @@ func esc_line() -> Array:
 	return ESC_LINES[mini(int((time - ESC_TALK) / ESC_LINE), ESC_LINES.size() - 1)]
 ## Cuộc chạy tăng tốc từ đứng yên lên hết tốc độ trong bấy nhiêu giây.
 const RUN_RAMP := 0.9
-const FREE_SPEED := 230.0
+const FREE_SPEED := 207.0
 ## Về đích (chạy xong hay leo hết hang) thì màn tối dần SUNRISE_TIME giây rồi sang cánh đồng.
 const SUNRISE_TIME := 0.6
 ## Cánh đồng: chỗ Dế Mèn bắt đầu, chỗ tới cửa Gốc Đa (hệ thế giới) và tốc độ đi.
 const FIELD_START := 200.0
 const FIELD_END := 2800.0
-const FIELD_SPEED := 280.0
+const FIELD_SPEED := 252.0
 ## Bấm vào lối Gốc Đa thì màn tối dần trong bấy nhiêu giây rồi chuyển sang trận thủ thành.
 const FIELD_LEAVE := 1.2
 const TICK := 1.0 / 120.0
