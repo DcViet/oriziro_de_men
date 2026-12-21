@@ -41,8 +41,8 @@ Cảm hứng từ "Dế Mèn phiêu lưu ký" của Tô Hoài: nhân vật, tìn
 | 3 | Hang trống | Mèn xông vào nhà Dế chũi. Học xin phép, tôn trọng nhà người khác. | `mole`, `win1` |
 | 4 | Quán trà | Bọ ngựa mời trà trước khi đấu: "nhanh chưa phải là mạnh". Mở đường tới Gốc Đa. | `mantis`, `win2` |
 | 5 | Gốc Đa (võ đài) | Xén tóc bướng bỉnh; sau trận thành bạn. | `cutter`, `win3` |
-| 6 | Chợ Lá | Chị Phấn nhờ; Mèn tháo tơ, gọi cả chợ cùng đánh Mụ Tơ Sắt. Cụ Kiến nhận ra khăn đỏ của ông Gió. | `market_start`, trận Dốc nhện, `market_end` |
-| 7 | Đuổi bắt | Lão Chả sà xuống. Mèn biết lánh: chui hốc đất. Lão đe "lần sau". | `market_flee`, lời Lão Chả |
+| 6 | Chợ Lá | Chị Phấn nhờ (không bắt buộc); Mèn tháo tơ, gọi cả chợ cùng đánh Mụ Tơ Sắt, dân chợ mang ơn ở trận này. | `market_start`, trận Dốc nhện, `market_end` |
+| 7 | Đuổi bắt | Cụ Kiến (nếu đã giúp) hoặc chị Phấn (nếu bỏ qua) chỉ nhắc: coi chừng Lão Chả, thấy hốc đất thì chui, không có cảnh cảm ơn. Lão Chả sà xuống. Mèn biết lánh: chui hốc đất. Lão đe "lần sau". | `market_flee`, lời Lão Chả |
 | 8 | Cánh đồng Lúa Vàng | Qua đàn kiến đỏ đang chạy vội; Dế đồng báo tin. | `ch_news` |
 | 9 | Thủ thành Gốc Đa | Cả xóm cùng giữ cửa hang. | `td_*` |
 | 10 | Sau trận | Mèn thấy Kiến Vương cõng kiến bị thương: chúng chạy nạn. Cụ Kiến dặn: hỏi cho rõ rồi hãy ra tay. Đêm mở hội. | `siege_won` |
