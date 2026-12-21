@@ -45,8 +45,10 @@ const LOW_STRIDE := 34.0 * ChaseSim.RUN_K
 const WING_SPEED := 0.75
 const BUZZ_SPEED := 0.65
 ## Chạy trong hang: cỡ vẽ ô sprint cho cân với dáng đi cũ (cao khoảng 116), quãng đường mỗi vòng chân tám ô.
-const CAVE_RUN_SCALE := 0.45
-const CAVE_STRIDE := 280.0 * 0.45 / 0.3
+const CAVE_RUN_SCALE := 0.3
+const CAVE_IDLE_SCALE := 0.252
+const CAVE_HERO_W := 116.0
+const CAVE_STRIDE := 280.0
 const WASP_NEAR := 300.0
 
 static var _cache := {}
@@ -393,13 +395,13 @@ static func _cave(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hit
 		_throw(ci, s, hero)
 	else:
 		if s.ground and not s.moving:
-			_idle(ci, hero, IDLE_SCALE, s.t, s.face)
+			_idle(ci, hero, CAVE_IDLE_SCALE, s.t, s.face)
 		else:
 			if s.ground:
 				# Hang đi nhanh (392 điểm ảnh mỗi giây): bước đi nhỏ phải đổi chân hơn sáu lần mỗi giây nên trượt; dùng dáng chạy.
 				Clip.draw(ci, tex("sprint.png"), "sprint", Clip.at_phase("sprint", s.odo / CAVE_STRIDE), hero, CAVE_RUN_SCALE, s.face < 0)
 			else:
-				_runner(ci, hero, VillageView.HERO_W, "jump", 2 if s.v > 0.0 else 4, s.face)
+				_runner(ci, hero, CAVE_HERO_W, "jump", 2 if s.v > 0.0 else 4, s.face)
 	if falling:
 		# Lão Chả nhả khăn rồi bay đi.
 		var away := Vector2(570.0 - 300.0 * s.time, 150.0 - 420.0 * s.time)
@@ -487,13 +489,13 @@ static func _bird_clock(ci: CanvasItem, font: Font, s: ChaseSim) -> void:
 
 ## Bị tóm: Lão sà xuống kẹp khăn rồi tha Dế Mèn về mốc lưu.
 static func _throw(ci: CanvasItem, s: ChaseSim, hero: Vector2) -> void:
-	var knot := hero + Vector2(-32, -96) * (VillageView.HERO_W / 116.0)
+	var knot := hero + Vector2(-32, -96)
 	var time := s.time
 	var grabbed := time >= ChaseSim.THROW_GRAB
 	var at := knot
 	if not grabbed:
 		at = Vector2(150, -90).lerp(knot, _ease(time / ChaseSim.THROW_GRAB))
-		_runner(ci, hero, VillageView.HERO_W, "jump", 4, s.face)
+		_runner(ci, hero, CAVE_HERO_W, "jump", 4, s.face)
 	var opening := 0.54 * _ease((time - 0.05) / 0.2) * (1.0 - _ease((time - 0.36) / 0.12))
 	_grip(ci, at, 270.0, 0.3 * sin(PI * clampf(time / ChaseSim.THROW_GRAB, 0.0, 1.0)), opening, s.t, grabbed, 0.72)
 
