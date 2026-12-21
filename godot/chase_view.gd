@@ -513,7 +513,7 @@ static func cricket_pos(s: ChaseSim) -> Vector2:
 ## Đỉnh đầu Dế đồng, chỗ bong bóng trò chuyện nằm trên.
 static func cricket_head(s: ChaseSim) -> Vector2:
 	var p := cricket_pos(s)
-	return Vector2(p.x, p.y - 225.0)
+	return Vector2(p.x, p.y - 215.0)
 
 
 static func _field(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hits: Array) -> void:

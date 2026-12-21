@@ -356,12 +356,18 @@ static func _buttons(ci: CanvasItem, font: Font, cd: Array, charge: int, energy:
 
 # ---------------------------------------------------------------- hai đấu thủ
 
+## Trong trận đấu cả hai cao khoảng 220: Dế Mèn ô 320 vẽ 238 (cao 295 nên được 219), đối thủ ô 480 vẽ 318 (cao khoảng 332 nên được 220).
+const FIGHT_HERO_W := 238.0
+const FIGHT_FOE_W := 318.0
+
+
 static func _foe(ci: CanvasItem, d: DuelSim) -> void:
 	var u := d.foe
 	_ellipse(ci, u.x, u.y, 79, 23, Color("31192244"), RED, 3.0)
 	var f := d.foe_frame()
 	_set_local(ci, Transform2D(0.0, Vector2(-1.0 if d.flipped() else 1.0, 1.0), 0.0, u))
-	ci.draw_texture_rect_region(VillageView.tex_duel("anim%d.webp" % d.sel), Rect2(-145, -265, 290, 290), Rect2(480.0 * float(f % 4), 480.0 * float(f / 4), 480, 480))
+	var fw := FIGHT_FOE_W
+	ci.draw_texture_rect_region(VillageView.tex_duel("anim%d.webp" % d.sel), Rect2(-fw * 0.5, -fw * 438.0 / 480.0, fw, fw), Rect2(480.0 * float(f % 4), 480.0 * float(f / 4), 480, 480))
 	_set_local(ci, Transform2D.IDENTITY)
 	if d.shield > 0.0:
 		_ellipse(ci, u.x, u.y - 100.0, 91, 111, Color("5addff35"), Color("c3ffff"), 4.0)
@@ -372,13 +378,14 @@ static func _hero(ci: CanvasItem, d: DuelSim) -> void:
 	_ellipse(ci, u.x, u.y, 79, 23, Color("31192244"), MINT, 3.0)
 	var base := Transform2D(0.0, Vector2(-1.0 if d.flipped() else 1.0, 1.0), 0.0, u)
 	if d.action >= 0 and d.action < 3:
-		_set_local(ci, base * Transform2D(0.0, Vector2(0.74, 0.74), 0.0, Vector2.ZERO))
+		_set_local(ci, base * Transform2D(0.0, Vector2(0.74, 0.74) * FIGHT_HERO_W / 230.0, 0.0, Vector2.ZERO))
 		_skill(ci, d.action, d.action_ms)
 	else:
 		_set_local(ci, base)
 		var p := d.hero_pose()
 		var f := int(p[1])
-		ci.draw_texture_rect_region(VillageView.tex("hero/%s.webp" % p[0]), Rect2(-115, -221.0 + 2.0 * sin(d.t * 4.0), 230, 230), Rect2(320.0 * float(f % 3), 320.0 * float(f / 3), 320, 320))
+		var hw := FIGHT_HERO_W
+		ci.draw_texture_rect_region(VillageView.tex("hero/%s.webp" % p[0]), Rect2(-hw * 0.5, -hw * 221.0 / 230.0 + 2.0 * sin(d.t * 4.0), hw, hw), Rect2(320.0 * float(f % 3), 320.0 * float(f / 3), 320, 320))
 	_set_local(ci, Transform2D.IDENTITY)
 	if d.guard:
 		_ellipse(ci, u.x, u.y - 100.0, 91, 111, Color("5addff35"), Color("c3ffff"), 4.0)

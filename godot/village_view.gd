@@ -351,7 +351,8 @@ const TINTS := {
 	"tea": Color(0.93, 1.0, 0.9), "private": Color(1.0, 0.9, 0.88), "bedroom": Color(0.86, 0.9, 1.0), "study": Color(1.0, 0.93, 0.86), "pantry": Color(0.95, 0.9, 0.82),
 }
 ## Cỡ ô vẽ đối thủ đứng ngoài hang (ô 480 của bảng khung, neo (240, 438)).
-const RIVAL_D := 300.0
+## Bốn đối thủ ngoài hang cao bằng Dế Mèn (khoảng 197): ô 480 vẽ 282; trong trận đấu thì cả hai cao khoảng 220 (DuelView.FIGHT_H).
+const RIVAL_D := 282.0
 
 
 ## Giữ được Gốc Đa: bạn bè tụ về đấu trường, đứng hàng sau, nhún nhẹ mừng chiến thắng.
@@ -463,7 +464,7 @@ static func _tag(ci: CanvasItem, font: Font, label: String, c: Vector2) -> void:
 
 ## Đỉnh đầu đối thủ thứ i (trên biển tên) để bong bóng trò chuyện nằm ngay trên đầu.
 static func rival_head(s: VillageSim, i: int) -> Vector2:
-	return Vector2(s.spot_x("duel%d" % i), float(s.cur()["floor"]) - 215.0)
+	return Vector2(s.spot_x("duel%d" % i), float(s.cur()["floor"]) - 205.0)
 
 
 ## Đối thủ đứng chờ ngoài hang: quay mặt về phía Dế Mèn, có biển tên; đã thắng thì kèm huy chương.
@@ -473,7 +474,7 @@ static func _rival(ci: CanvasItem, font: Font, s: VillageSim, i: int, x: float, 
 	# Ảnh gốc quay mặt sang trái; bề rộng âm là lật ngang.
 	var w := -RIVAL_D if s.x > x else RIVAL_D
 	ci.draw_texture_rect_region(tex_duel("anim%d.webp" % i), Rect2(x - RIVAL_D * 0.5, fl - RIVAL_D * 438.0 / 480.0, w, RIVAL_D), Rect2(480.0 * f, 0, 480, 480))
-	var y := fl - 252.0
+	var y := fl - 242.0
 	# Tên đối thủ là chữ viết tay có viền kem (đọc được cả trên nền tối) và mũi tên vàng chỉ xuống đầu.
 	var nm := "%s · %s" % [Lang.t("duel_n%d" % i), Lang.tf("h_level", [DuelSim.LEVELS[i]])]
 	var nw := PEN.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 32).x
