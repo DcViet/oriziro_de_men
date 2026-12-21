@@ -175,13 +175,17 @@ static func _prelude(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, 
 	_scroll(ci, s, s.base)
 	var at := Vector2(ChaseSim.HERO_X, GROUND_Y)
 	DuelView._ellipse(ci, at.x, GROUND_Y, 55.0 * VillageView.HERO_W / VillageView.BASE_W, 8.0 * VillageView.HERO_W / VillageView.BASE_W, Color("4e210d55"))
+	var b := _prelude_bird(s)
+	# Đứng yên thì Mèn quay mặt theo hướng Lão Chả bay.
+	var gaze := s.face
+	if b[0] and absf((b[1] as Vector2).x - at.x) > 40.0:
+		gaze = 1 if (b[1] as Vector2).x > at.x else -1
 	if s.moving:
 		_walker(ci, at, VillageView.HERO_W, s.odo, s.face)
 	else:
-		_idle(ci, at, IDLE_SCALE, s.t, s.face)
-	var b := _prelude_bird(s)
+		_idle(ci, at, IDLE_SCALE, s.t, gaze)
 	if b[0]:
-		_bird(ci, s, (b[1] as Vector2).x, (b[1] as Vector2).y, float(b[2]), bool(b[3]))
+		_bird(ci, s, (b[1] as Vector2).x, (b[1] as Vector2).y, float(b[2]), bool(b[3]), at + Vector2(0.0, -130.0))
 		if s.mode == "alert":
 			# Lão thấy Dế Mèn: dấu chấm than trên đầu Lão.
 			var bob := 5.0 * sin(s.t * 14.0)
@@ -260,7 +264,9 @@ static func _escape(ci: CanvasItem, font: Font, s: ChaseSim, hits: Array) -> voi
 			var u := _ease((T - ChaseSim.ESC_LEAVE) / (ChaseSim.ESCAPE_TIME - ChaseSim.ESC_LEAVE))
 			tip = orb.lerp(Vector2(1560.0, -120.0), u)
 			flip = false
-	_bird(ci, s, tip.x, tip.y, wid, flip)
+	# Lão dõi theo Mèn (rồi dõi theo chỗ Mèn vừa chui vào) cho tới khi bay đi.
+	var eye := Vector2(hx, GROUND_Y - 100.0)
+	_bird(ci, s, tip.x, tip.y, wid, flip, eye if T <= ChaseSim.ESC_LEAVE else Vector2.INF)
 	var ln := s.esc_line()
 	if not ln.is_empty():
 		_line_hits(ci, font, hits, _warn_bubble(ci, font, Lang.t(String(ln[0])), Lang.t(String(ln[1])), 24.0))
@@ -585,9 +591,20 @@ static func _sprite(ci: CanvasItem, file: String, x: float, y: float, w: float) 
 
 
 ## Lão Chả, neo theo đầu mỏ (727, 306 trên ô 744 x 608 của kit).
-static func _bird(ci: CanvasItem, s: ChaseSim, tip: float, y: float, w: float, flip: bool = false) -> void:
+static func _bird(ci: CanvasItem, s: ChaseSim, tip: float, y: float, w: float, flip: bool = false, look: Vector2 = Vector2.INF) -> void:
 	# Atlas wing: mỏ ở điểm neo, cả thân dài khoảng 463 điểm ảnh gốc (kit cũ: 727 / 744 bề rộng ô).
-	Clip.draw_pos(ci, tex("wing.png"), "wing", Clip.pos_time("wing", s.t, WING_SPEED), Vector2(tip, y), w * 0.977 / 463.0, flip)
+	var at := Vector2(tip, y)
+	var scale := w * 0.977 / 463.0
+	if look.is_finite():
+		# Lão dõi theo Dế Mèn: quay mặt về phía Mèn, ngoẹo đầu (xoay quanh mỏ) cho mỏ chĩa đúng hướng Mèn.
+		flip = at.x > look.x
+		var d := look - at
+		var ang := clampf(atan2(d.y, absf(d.x)), -0.6, 0.6)
+		DuelView._set_local(ci, Transform2D(-ang if flip else ang, at))
+		Clip.draw_pos(ci, tex("wing.png"), "wing", Clip.pos_time("wing", s.t, WING_SPEED), Vector2.ZERO, scale, flip)
+		DuelView._set_local(ci, Transform2D.IDENTITY)
+		return
+	Clip.draw_pos(ci, tex("wing.png"), "wing", Clip.pos_time("wing", s.t, WING_SPEED), at, scale, flip)
 
 
 ## Lời chờ người chơi: chạm thẻ thoại (hay Enter, Space) để sang câu sau, kèm nút Bỏ qua.
