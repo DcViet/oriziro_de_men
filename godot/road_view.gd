@@ -12,8 +12,6 @@ const ROAD_STEPS := 2.6
 const PEOPLE := ["moth", "bee", "ant", "lady"]
 const BOX := Color("102630f7")
 const NAME_BOX := Color("83362c")
-## Nút bàn tay, cùng chỗ với nút đánh.
-const HAND := Vector2(1157, 592)
 
 static var _cache := {}
 
@@ -67,23 +65,18 @@ static func _walk_controls(ci: CanvasItem, font: Font, r: RoadSim, held: Diction
 	if r.mode != "trap" and r.mode != "free":
 		return
 	var what := r.target()
-	VillageView.kit_button(ci, "hand", HAND, 190.0, 1.0 if what != "" else 0.45)
+	VillageView.hand_button(ci, hits, held, "use", what != "")
 	if what != "":
-		DuelView._ellipse(ci, HAND.x, HAND.y, 82, 82, Color.TRANSPARENT, Color("ffda46"), 4.0)
 		var hint := Lang.t("road_use_report" if what == "report" else "road_use_knot")
 		DuelView._rect(ci, 640, 662, 420, 46, 22)
 		DuelView._text(ci, font, hint, 640, 662, 20)
-	hits.append({"id": "use", "circle": HAND, "r": 90.0})
 
 
 ## Nút bàn tay và khung gợi ý như ở Đồi cỏ khi đứng cạnh người để trò chuyện: gần thì nút sáng viền vàng và hiện khung (chạm khung cũng như bấm nút), xa thì nút mờ.
 static func talk_prompt(ci: CanvasItem, font: Font, hits: Array, held: Dictionary, near: bool, hint: String) -> void:
-	var down: bool = held.get("talk", false)
-	VillageView.kit_button(ci, "hand", HAND, 190.0 * (0.95 if down else 1.0), 1.0 if near else 0.45, down)
-	hits.append({"id": "talk", "rect": Rect2(HAND - Vector2(95.0, 95.0), Vector2(190.0, 190.0))})
+	VillageView.hand_button(ci, hits, held, "talk", near)
 	if not near:
 		return
-	DuelView._ellipse(ci, HAND.x, HAND.y, 82, 82, Color.TRANSPARENT, Color("ffda46"), 4.0)
 	var box := Rect2(398, 520, 400, 190)
 	VillageView.speech(ci, font, box, hint)
 	hits.append({"id": "talk", "rect": Rect2(box.position.x, box.end.y - 160.0, box.size.x, 160.0)})

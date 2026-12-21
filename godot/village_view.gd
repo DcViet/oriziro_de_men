@@ -230,6 +230,20 @@ static func _chip(ci: CanvasItem, hits: Array, held: Dictionary, id: String, c: 
 	hits.append({"rect": r, "id": id})
 
 
+## Nút bàn tay dùng chung cho mọi bản đồ 2D (hang, đồi cỏ, chợ, lối về, cánh đồng): cùng chỗ, cùng cỡ, cùng kiểu nhấn.
+## Có thứ để bấm (near) thì nút sáng, viền vàng; không có thì mờ đi. `hit_id` là tên lệnh gửi về màn chơi.
+const HAND_AT := Vector2(1062, 638)
+const HAND_CELL := 150.0
+
+
+static func hand_button(ci: CanvasItem, hits: Array, held: Dictionary, hit_id: String, near: bool) -> void:
+	var down: bool = held.get(hit_id, false)
+	kit_button(ci, "hand", HAND_AT, HAND_CELL * (0.95 if down else 1.0), 1.0 if near else 0.45, down)
+	if near:
+		ci.draw_arc(HAND_AT, HAND_CELL * 0.43, 0.0, TAU, 48, Color("ffda46"), 4.0, true)
+	hits.append({"rect": Rect2(HAND_AT - Vector2(HAND_CELL, HAND_CELL) * 0.5, Vector2(HAND_CELL, HAND_CELL)), "id": hit_id})
+
+
 static func _button(ci: CanvasItem, hits: Array, held: Dictionary, id: String, c: Vector2, w: float) -> void:
 	kit_button(ci, id, c, w * (0.95 if held.get(id, false) else 1.0), 1.0, held.get(id, false))
 	hits.append({"rect": Rect2(c - Vector2(w, w) * 0.5, Vector2(w, w)), "id": id})
@@ -539,7 +553,6 @@ static func _hud(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hi
 	_button(ci, hits, held, "down", Vector2(337, 638), 111.0)
 	# Chỉ năm nút: đi trái phải, ngồi (cụm trái), bàn tay và nhảy (cụm phải). Đấm đá ở làng chỉ là hoạt ảnh nên bỏ khỏi màn hình
 	# (vẫn bấm được bằng phím J, K trên máy tính); leo thang và vào cửa đã có bàn tay.
-	_button(ci, hits, held, "hand", Vector2(1062, 638), 150.0)
 	_button(ci, hits, held, "up", Vector2(1213, 638), 150.0)
 	var r := s.cur()
 	var hint := ""
@@ -561,6 +574,7 @@ static func _hud(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionary, hi
 			hint += "  (" + Lang.tf("cost_short", [c[0], c[1]]) + ")"
 	elif s.item_visible() and s.near_item():
 		hint = Lang.tf("v_take", [Lang.t("item_%s" % r["item"])])
+	hand_button(ci, hits, held, "hand", (spot != "" or s.near_ladder() or (s.item_visible() and s.near_item())) and s.home.busy == "" and not ChatView.active)
 	if hint != "" and s.climb == 0 and not ChatView.active:
 		var box := Rect2(398, 520, 400, 190)
 		speech(ci, font, box, hint)
