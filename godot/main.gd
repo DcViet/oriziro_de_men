@@ -492,6 +492,7 @@ func _update_road(delta: float) -> void:
 		var right := _has_role("right") or Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)
 		_rheld["left"] = left
 		_rheld["right"] = right
+		_rheld["down"] = _has_role("down") or Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)
 		_rheld["dir"] = Vector2(int(right) - int(left), 0)
 	road.level = village.home.level()
 	road.step(minf(delta, 0.06), _rheld)
@@ -540,10 +541,9 @@ func _road_events() -> void:
 				_touches.clear()
 				_tell("market_start", _accept_market)
 			"onward":
-				sfx.play("click")
-				_touches.clear()
-				# Đã dẹp nhện (hoặc vừa thắng dốc) thì cụ Kiến cảm ơn; đi thẳng qua chợ thì chỉ có tiếng báo động.
-				_tell("market_end" if (road.mode == "won" or road.passed) else "market_flee", _open_chase)
+				# Đi qua mép phải chợ thì sang luôn đoạn đuổi bắt, không tối màn: Dế Mèn cứ bước tiếp (ngón đang giữ mũi tên vẫn tính),
+				# Lão Chả lượn trên trời, rồi người ở chợ cảnh báo (cụ Kiến nếu đã dẹp nhện, còn không là chị Phấn) và vào chạy.
+				_open_chase(true, "market_end" if (road.mode == "won" or road.passed) else "market_flee")
 			"leave":
 				_back_to_field()
 	road.events.clear()
@@ -575,11 +575,12 @@ func _back_to_banyan() -> void:
 		screen = Scr.VILLAGE)
 
 
-func _open_chase() -> void:
+func _open_chase(entering: bool = false, warn_scene: String = "") -> void:
 	sfx.play("click")
-	_touches.clear()
+	if not entering:
+		_touches.clear()
 	_chits.clear()
-	chase.open()
+	chase.open(entering, warn_scene)
 	village.jr.visit("chase")
 	screen = Scr.CHASE
 
@@ -960,7 +961,7 @@ func _fight_press(hits: Array, index: int, pos: Vector2) -> String:
 			_touches[index] = "joy"
 			_djoy = _joy_begin(p)
 			return ""
-		if id in ["punch", "guard", "s0", "s1", "s2", "left", "right"]:
+		if id in ["punch", "guard", "s0", "s1", "s2", "left", "right", "down"]:
 			_touches[index] = id
 		if id == "pause":
 			_touches.clear()
@@ -1342,6 +1343,8 @@ func _road_key(code: Key) -> void:
 		"market":
 			if confirm or code == KEY_E:
 				k = "enter" if road.asked else "talk"
+			elif code == KEY_W or code == KEY_UP:
+				k = "up"
 		"trap", "free":
 			if confirm or code == KEY_E or code == KEY_J:
 				k = "use"

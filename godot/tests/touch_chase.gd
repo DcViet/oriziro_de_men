@@ -154,7 +154,7 @@ func _process(delta: float) -> bool:
 				return false
 			_touch(0, Vector2.ZERO, false)
 		3:
-			if not _until(c.mode == "run", delta, 12.0, "nhấp nháy, Lão Chả tới rồi tự chạy"):
+			if not _until(c.mode == "run", delta, 20.0, "Lão Chả lượn, người ở chợ cảnh báo, rồi tự chạy"):
 				return false
 			_ok(c.d < 60.0, "vào chạy không cần bấm gì (%s)" % c.mode)
 			_tap("pause", main._chits)

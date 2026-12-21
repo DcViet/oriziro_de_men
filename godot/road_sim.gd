@@ -64,6 +64,9 @@ var level := 1
 
 var pos := Vector2(215, 542)
 var walking := false
+## Ở chợ Dế Mèn nhảy tại chỗ (nút nhảy) và ngồi (giữ nút cúi) như ở Làng Dế: ms từ lúc bắt đầu, -1 là không có.
+var hop := -1.0
+var sit_t := -1.0
 ## Đang quay mặt sang trái khi đi tự do.
 var face_left := false
 ## Đoàn khách đứng đâu (cùng thứ tự với WAIT_SPOTS).
@@ -109,6 +112,8 @@ func open(from_x: float = MARKET_START.x) -> void:
 	first_win = false
 	pos = Vector2(from_x, MARKET_Y)
 	walking = false
+	hop = -1.0
+	sit_t = -1.0
 	face_left = false
 	followers = WAIT_SPOTS.duplicate()
 	enemies.clear()
@@ -212,6 +217,9 @@ func accept() -> void:
 
 func press(k: String) -> void:
 	match k:
+		"up":
+			if mode == "market" and hop < 0.0 and sit_t < 0.0:
+				hop = 0.0
 		"use":
 			var what := target()
 			if what.begins_with("knot"):
@@ -343,11 +351,33 @@ func step(dt: float, held: Dictionary) -> void:
 	elapsed += dt
 	match mode:
 		"market", "road", "trap", "free", "cross":
+			if mode == "market":
+				_hop_sit(dt, held)
 			_stroll(dt, held.get("dir", Vector2.ZERO))
 		"rush":
 			_rush(dt)
 		"live":
 			_fight(dt, held)
+
+
+## Thời gian một cú nhảy (ms), bằng hoạt ảnh nhảy của Làng Dế.
+static func hop_ms() -> float:
+	var total := 0.0
+	for v in (VillageSim.data()["animations"]["jump_right"]["ms"] as Array):
+		total += float(v)
+	return total
+
+
+## Nhảy tại chỗ: cao lên theo vòng cung giữa hoạt ảnh, vẫn đi được khi đang nhảy.
+func _hop_sit(dt: float, held: Dictionary) -> void:
+	if hop >= 0.0:
+		hop += dt * 1000.0
+		if hop >= hop_ms():
+			hop = -1.0
+	if held.get("down", false) and hop < 0.0:
+		sit_t = maxf(sit_t, 0.0) + dt * 1000.0
+	else:
+		sit_t = -1.0
 
 
 ## Điểm gần nhất nằm trong đa giác: đi vào mép thì trượt dọc theo mép.
@@ -367,9 +397,11 @@ static func keep_inside(p: Vector2, poly: Array[Vector2]) -> Vector2:
 ## Đi tự do: qua chợ, lại bẫy tơ, lại chỗ đoàn khách, rồi dẫn đoàn ra khỏi dốc.
 func _stroll(dt: float, dir: Vector2) -> void:
 	t += dt
-	# Ở chợ chỉ đi trái phải.
+	# Ở chợ chỉ đi trái phải (đang ngồi thì đứng yên).
 	if mode == "market":
 		dir = Vector2(signf(dir.x) if absf(dir.x) > 0.15 else 0.0, 0.0)
+		if sit_t >= 0.0:
+			dir = Vector2.ZERO
 	walking = dir != Vector2.ZERO
 	if walking:
 		var d := dir / maxf(1.0, dir.length())

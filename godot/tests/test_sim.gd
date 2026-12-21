@@ -22,6 +22,7 @@ func _init() -> void:
 	_test_gift()
 	_test_story()
 	_test_chat()
+	_test_market_pad()
 	_test_gates()
 	_test_spots()
 	_test_clips()
@@ -2035,6 +2036,29 @@ func _test_story() -> void:
 
 
 ## Lời NPC nói ngắn trên đầu, kèm nút chọn nhỏ.
+func _test_market_pad() -> void:
+	var r := RoadSim.new()
+	r.open()
+	r.press("up")
+	_check(r.hop == 0.0, "Chợ Lá: nút nhảy bắt đầu cú nhảy")
+	var n := 0
+	while r.hop >= 0.0 and n < 200:
+		r.step(0.016, {})
+		n += 1
+	_check(r.hop < 0.0 and n > 20 and n < 80, "Chợ Lá: cú nhảy kết thúc sau chừng nửa giây")
+	var x := r.pos.x
+	for i in 10:
+		r.step(0.016, {"down": true, "dir": Vector2(1, 0)})
+	_check(r.sit_t > 0.0 and is_equal_approx(r.pos.x, x), "Chợ Lá: giữ nút cúi thì ngồi, đứng yên")
+	r.press("up")
+	_check(r.hop < 0.0, "Chợ Lá: đang ngồi thì chưa nhảy")
+	r.step(0.016, {})
+	_check(r.sit_t < 0.0, "Chợ Lá: nhả nút cúi thì đứng dậy")
+	r.press("up")
+	r.step(0.016, {"dir": Vector2(1, 0)})
+	_check(r.pos.x > x, "Chợ Lá: vừa nhảy vừa đi được")
+
+
 func _test_chat() -> void:
 	for id in ChatSim.CHATS:
 		var c := ChatSim.new()

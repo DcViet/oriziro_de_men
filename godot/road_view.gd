@@ -60,6 +60,8 @@ static func _exit_sign(ci: CanvasItem, font: Font, r: RoadSim, key: String, at: 
 static func _walk_controls(ci: CanvasItem, font: Font, r: RoadSim, held: Dictionary, hits: Array) -> void:
 	if r.mode == "market":
 		ChaseView._walk_buttons(ci, held, hits)
+		PadView.button(ci, hits, held, "down")
+		PadView.button(ci, hits, held, "up")
 		return
 	DuelView._stick(ci, held, hits)
 	if r.mode != "trap" and r.mode != "free":
@@ -362,6 +364,10 @@ static func _hero(ci: CanvasItem, r: RoadSim) -> void:
 	else:
 		DuelView._set_local(ci, base)
 		var moving := r.walking and (r.strolling() or r.mode in ["live", "pause"])
+		if r.mode == "market" and (r.hop >= 0.0 or r.sit_t >= 0.0):
+			_hop_sit(ci, r)
+			DuelView._set_local(ci, Transform2D.IDENTITY)
+			return
 		var p := DuelSim.stance(r.guard, r.action if fighting else -1, r.action_ms, r.combo, moving, r.t)
 		var f := int(p[1])
 		if not fighting and not moving:
@@ -378,6 +384,20 @@ static func _hero(ci: CanvasItem, r: RoadSim) -> void:
 		DuelView._ellipse(ci, u.x, u.y - 73.0, 67, 90, Color("5addff35"), Color("c3ffff"), 3.0)
 	if r.slow_until > r.t and r.mode == "live":
 		_web(ci, u + Vector2(0, -24), 42.0, 1.0, 1.0)
+
+
+## Nhảy và ngồi ở chợ, dùng hoạt ảnh của Làng Dế (ô 320).
+static func _hop_sit(ci: CanvasItem, r: RoadSim) -> void:
+	var jumping := r.hop >= 0.0
+	var id := "jump_right" if jumping else "sit_right"
+	var ms := r.hop if jumping else r.sit_t
+	var i := VillageSim.frame_in(VillageSim.data()["animations"][id], ms)
+	var lift := 0.0
+	if jumping:
+		var a := clampf((ms - 130.0) / 420.0, 0.0, 1.0)
+		lift = 4.0 * 110.0 * a * (1.0 - a)
+	var dest := Rect2(-115, -221.0 - lift, 230, 230)
+	ci.draw_texture_rect_region(VillageView.tex("hero/%s.webp" % id), dest, Rect2(320.0 * float(i % 3), 320.0 * float(i / 3), 320, 320))
 
 
 ## Mạng tơ 12 cánh; `squash` ép dẹt theo phối cảnh sàn.

@@ -50,16 +50,20 @@ const BIRD_WARN := 1.3
 const THROW_GRAB := 0.45
 const THROW_TIME := 1.35
 ## Dế Mèn dạo tự do trên đường FREE_TIME giây, rồi màn hình nhấp nháy ALERT_TIME giây (Lão Chả sắp về), rồi Lão bay tới SWOOP_TIME giây và cuộc chạy bắt đầu.
-const FREE_TIME := 6.0
+const FREE_TIME := 5.0
 const ALERT_TIME := 1.8
+## Lời cảnh báo của người ở chợ hiện lần lượt, mỗi câu bấy nhiêu giây (đoạn báo động dài bằng số câu).
+const WARN_LINE := 2.4
+## Chỗ Dế Mèn bước vào khi đi thẳng từ mép phải Chợ Lá sang (không tối màn).
+const ENTER_X := 40.0
 const SWOOP_TIME := 1.3
 const FREE_SPEED := 230.0
-const FREE_MIN := 130.0
+const FREE_MIN := 40.0
 ## Đi tới HERO_X thì Dế Mèn đứng đó còn nền trượt tiếp (không bị chặn), nên lúc Lão Chả tới không phải lùi về chỗ chạy.
 const FREE_MAX := HERO_X
 const FREE_START := 250.0
 ## Về đích (chạy xong hay leo hết hang) thì màn tối dần SUNRISE_TIME giây rồi sang cánh đồng.
-const SUNRISE_TIME := 1.2
+const SUNRISE_TIME := 0.6
 ## Cánh đồng: chỗ Dế Mèn bắt đầu, chỗ tới cửa Gốc Đa (hệ thế giới) và tốc độ đi.
 const FIELD_START := 200.0
 const FIELD_END := 2800.0
@@ -122,9 +126,30 @@ var _entered := false
 var events: Array[String] = []
 
 
-func open() -> void:
+## `entering`: Dế Mèn vừa đi qua mép phải Chợ Lá nên bước vào từ mép trái. `warn_scene`: đoạn lời (StorySim) mà người ở chợ cảnh báo.
+func open(entering: bool = false, warn_scene: String = "") -> void:
 	_reset()
 	mode = "free"
+	warn = []
+	if warn_scene != "" and StorySim.SCENES.has(warn_scene):
+		warn = (StorySim.SCENES[warn_scene]["lines"] as Array).duplicate()
+	if entering:
+		x = ENTER_X
+		moving = true
+
+
+## Lời cảnh báo đang nói: [khoá tên người nói, khoá lời]; rỗng nếu không có.
+var warn: Array = []
+
+
+func alert_time() -> float:
+	return maxf(ALERT_TIME, float(warn.size()) * WARN_LINE)
+
+
+func warn_line() -> Array:
+	if warn.is_empty():
+		return []
+	return warn[mini(int(time / WARN_LINE), warn.size() - 1)]
 
 
 func _reset() -> void:
@@ -296,7 +321,7 @@ func _tick(dt: float, held: Dictionary) -> void:
 				events.append("bird_warn")
 		"alert":
 			_walk_free(dt, held)
-			if time >= ALERT_TIME:
+			if time >= alert_time():
 				_change("swoop")
 				events.append("bird_home")
 		"swoop":

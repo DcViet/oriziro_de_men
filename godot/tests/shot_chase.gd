@@ -40,13 +40,13 @@ func _set_up(n: String) -> void:
 			r.mode = "won"
 			r.pos = Vector2(1180, 110)
 		"free":
-			c.open()
+			c.open(true, "market_end")
 			main.screen = main.Scr.CHASE
 			_run(1.5, {"right": true})
 		"alert":
-			_run(ChaseSim.FREE_TIME - 1.5 + 0.55)
+			_run(ChaseSim.FREE_TIME - 1.5 + 0.55 + ChaseSim.WARN_LINE)
 		"swoop":
-			_run(ChaseSim.ALERT_TIME - 0.55 + 0.7)
+			_run(c.alert_time() - 0.55 + 0.7)
 		"run":
 			c.press("run")
 			c.d = 640.0

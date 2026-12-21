@@ -63,12 +63,11 @@ static func draw(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hits
 		"fall", "climb", "thrown":
 			_cave(ci, font, s, held, hits)
 		"sunrise":
-			# Về đích: cảnh vừa xong tối dần sang cánh đồng.
+			# Về đích: cảnh vừa xong, thêm một nhịp rồi sang cánh đồng, không tối màn.
 			if s.from_cave:
 				_cave(ci, font, s, {}, [])
 			else:
 				_road(ci, font, s, {}, [])
-			ci.draw_rect(Rect2(0, 0, W, H), Color(0.02, 0.015, 0.01, minf(1.0, s.time / ChaseSim.SUNRISE_TIME)))
 		"field":
 			_field(ci, font, s, held, hits)
 		"free", "alert", "swoop":
@@ -170,19 +169,22 @@ static func _prelude(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, 
 	else:
 		_idle(ci, at, IDLE_SCALE, s.t, s.face)
 	match s.mode:
-		"alert":
-			# Nhấp nháy tối và đỏ, mạnh dần, như Lão Chả đang về.
-			var k := clampf(s.time / ChaseSim.ALERT_TIME, 0.0, 1.0)
-			var on := fposmod(s.time * 8.0, 1.0) < 0.5
-			if on:
-				ci.draw_rect(Rect2(0, 0, W, H), Color(0.02, 0.02, 0.06, 0.25 + 0.4 * k))
-			else:
-				ci.draw_rect(Rect2(0, 0, W, H), Color(0.6, 0.06, 0.04, 0.08 + 0.16 * k))
-			_cap(ci, font, Lang.t("chase_bird_warn"), 640, 150, 340)
+		"free", "alert":
+			# Lão Chả bay lượn vòng trên trời; người ở chợ nói vọng theo từng câu cảnh báo.
+			var o := _orbit(s.t)
+			_bird(ci, s, o[0].x, o[0].y, 230.0, o[1])
+			if s.mode == "alert":
+				var ln := s.warn_line()
+				if ln.is_empty():
+					_cap(ci, font, Lang.t("chase_bird_warn"), 640, 150, 340)
+				else:
+					_warn_bubble(ci, font, Lang.t(String(ln[0])), Lang.t(String(ln[1])))
 		"swoop":
+			# Lão bay từ chỗ đang lượn xuống chỗ Dế Mèn chạy.
 			var e := _ease(s.time / ChaseSim.SWOOP_TIME)
-			_bird(ci, s, lerpf(-110.0, 309.0, e), lerpf(70.0, 336.0, e) + sin(s.t * 5.0) * 10.0, 284.0)
-			ci.draw_rect(Rect2(0, 0, W, H), Color(0.02, 0.02, 0.06, 0.3 * (1.0 - e)))
+			var from: Vector2 = _orbit(s.t - s.time)[0]
+			var to := Vector2(309.0, 336.0)
+			_bird(ci, s, lerpf(from.x, to.x, e), lerpf(from.y, to.y, e) + sin(s.t * 5.0) * 10.0 * e, lerpf(230.0, 284.0, e))
 	if s.mode == "free":
 		_cap(ci, font, Lang.t("chase_free"), 640, 150, 520)
 	_cap(ci, font, Lang.t("chase_road"), 208, 55, 342)
@@ -475,9 +477,30 @@ static func _sprite(ci: CanvasItem, file: String, x: float, y: float, w: float) 
 
 
 ## Lão Chả, neo theo đầu mỏ (727, 306 trên ô 744 x 608 của kit).
-static func _bird(ci: CanvasItem, s: ChaseSim, tip: float, y: float, w: float) -> void:
+static func _bird(ci: CanvasItem, s: ChaseSim, tip: float, y: float, w: float, flip: bool = false) -> void:
 	# Atlas wing: mỏ ở điểm neo, cả thân dài khoảng 463 điểm ảnh gốc (kit cũ: 727 / 744 bề rộng ô).
-	Clip.draw_pos(ci, tex("wing.png"), "wing", Clip.pos_time("wing", s.t, WING_SPEED), Vector2(tip, y), w * 0.977 / 463.0)
+	Clip.draw_pos(ci, tex("wing.png"), "wing", Clip.pos_time("wing", s.t, WING_SPEED), Vector2(tip, y), w * 0.977 / 463.0, flip)
+
+
+## Lão Chả bay vòng bầu dục trên trời: [vị trí mỏ, quay mặt sang trái?].
+static func _orbit(t: float) -> Array:
+	var a := t * 0.95 + 3.6
+	var p := Vector2(640.0 + 470.0 * cos(a), 270.0 + 40.0 * sin(a * 2.0) + 25.0 * sin(a))
+	return [p, sin(a) > 0.0]
+
+
+## Lời người ở chợ cảnh báo: thẻ giấy kem có tên người nói, hiện trên trời giữa màn hình, không tối màn.
+static func _warn_bubble(ci: CanvasItem, font: Font, who: String, say: String) -> void:
+	var fs := 24
+	var bw := 620.0
+	var inner := bw - 64.0
+	var sz := font.get_multiline_string_size(say, HORIZONTAL_ALIGNMENT_LEFT, inner, fs)
+	var bh := sz.y + 78.0
+	var r := Rect2(640.0 - bw * 0.5, 96.0, bw, bh)
+	Kit.plate(ci, r)
+	ci.draw_string(font, Vector2(r.position.x + 32.0, r.position.y + 20.0 + font.get_ascent(20)), who, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.62, 0.3, 0.08))
+	ci.draw_multiline_string(font, Vector2(r.position.x + 32.0, r.position.y + 48.0 + font.get_ascent(fs)), say, HORIZONTAL_ALIGNMENT_LEFT, inner, fs, 4, Color(0.42, 0.25, 0.11))
+	Kit.on_button = false
 
 
 ## Dế Mèn trên đường chạy: chờ ở màn giới thiệu thì đứng nghỉ (idle); nhảy dùng ảnh cũ; giữ cúi thì hạ người
