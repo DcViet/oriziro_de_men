@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b7br5dqnih2ri"
-path="res://.godot/imported/mound.webp-9597287cb22ba01188b6f77931e44e9c.ctex"
+uid="uid://sr5nhoa3cco4"
+path="res://.godot/imported/vomlua.png-17e555e267f3ad9e921f85286500ef41.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/chase/mound.webp"
-dest_files=["res://.godot/imported/mound.webp-9597287cb22ba01188b6f77931e44e9c.ctex"]
+source_file="res://art/chase/vomlua.png"
+dest_files=["res://.godot/imported/vomlua.png-17e555e267f3ad9e921f85286500ef41.ctex"]
 
 [params]
 

@@ -1597,7 +1597,7 @@ func _chase_climb(s: ChaseSim) -> Dictionary:
 
 
 func _test_chase() -> void:
-	for n in ["hill.webp", "cave.webp", "field.webp", "up.png", "down.png", "dangle.png", "burr.png", "wasp.png", "platform.png", "mound.webp"]:
+	for n in ["hill.webp", "cave.webp", "field.webp", "up.png", "down.png", "dangle.png", "burr.png", "wasp.png", "platform.png", "vomlua.png"]:
 		_check(ResourceLoader.exists("res://art/chase/" + n), "có ảnh đoạn đuổi bắt %s" % n)
 
 	var s := ChaseSim.new()

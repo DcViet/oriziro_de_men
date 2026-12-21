@@ -59,12 +59,13 @@ const WARN_START := 0.5
 const CIRCLE_TIME := 3.6
 const ALERT_TIME := 1.1
 const SWOOP_TIME := 1.3
-## Hết chặng (đạt 100%) Dế Mèn tự cúi chạy vào hốc đất che dưới gốc cây, Lão Chả không theo được: nền chạy tiếp tới ESC_STOP giây, hốc đất trượt từ ESC_HOLE_FROM tới ESC_HOLE_STOP;
-## Mèn cúi từ ESC_DUCK, chạy vào hốc trong khoảng ESC_STOP tới ESC_IN; từ ESC_BIRD Lão Chả bay lên lượn vòng trên ụ đất, từ ESC_TALK nói lần lượt
+## Hết chặng (đạt 100%) Dế Mèn tự cúi chạy vào vòm lúa tiền cảnh, Lão Chả không theo được: nền chạy tiếp tới ESC_STOP giây (cuộn ESC_SCROLL điểm), vòm lúa trượt vào từ mép phải;
+## Mèn cúi từ ESC_DUCK, chạy vào vòm lúa (tới x = ESC_HOLE_STOP) trong khoảng ESC_STOP tới ESC_IN; từ ESC_BIRD Lão Chả bay lên lượn vòng trên vòm lúa (tâm ESC_BIRD_X), từ ESC_TALK nói lần lượt
 ## ESC_LINES (mỗi câu ESC_LINE giây), tới ESC_LEAVE thì bay đi; hết ESCAPE_TIME thì sang cánh đồng.
 const ESC_STOP := 1.3
-const ESC_HOLE_FROM := 1500.0
-const ESC_HOLE_STOP := 760.0
+const ESC_SCROLL := 740.0
+const ESC_HOLE_STOP := 1185.0
+const ESC_BIRD_X := 880.0
 const ESC_DUCK := 0.8
 const ESC_IN := 2.5
 const ESC_BIRD := 2.0
@@ -75,7 +76,7 @@ const ESC_LEAVE := ESC_TALK + 2.0 * ESC_LINE
 const ESCAPE_TIME := ESC_LEAVE + 0.9
 
 
-## Câu Lão Chả đang nói lúc lượn trên ụ đất: [khoá tên, khoá lời]; rỗng khi chưa tới hay đã hết.
+## Câu Lão Chả đang nói lúc lượn trên vòm lúa: [khoá tên, khoá lời]; rỗng khi chưa tới hay đã hết.
 func esc_line() -> Array:
 	if mode != "escape" or time < ESC_TALK or time >= ESC_LEAVE:
 		return []
@@ -93,7 +94,7 @@ const FIELD_SPEED := 252.0
 const FIELD_LEAVE := 1.2
 const TICK := 1.0 / 120.0
 
-## "free", "alert", "swoop", "run", "escape" (hết chặng: chui vào hốc đất), "snatch", "fall", "climb", "thrown", "sunrise" (nhịp ngắn sau khi leo hết hang), "field".
+## "free", "alert", "swoop", "run", "escape" (hết chặng: chui vào vòm lúa), "snatch", "fall", "climb", "thrown", "sunrise" (nhịp ngắn sau khi leo hết hang), "field".
 var mode := "free"
 ## Về đích từ trong hang (để màn tối dần vẽ đúng cảnh).
 var from_cave := false
@@ -392,9 +393,9 @@ func _tick(dt: float, held: Dictionary) -> void:
 			if time > SUNRISE_TIME:
 				_to_field()
 		"escape":
-			# Nền chạy tiếp một quãng rồi dừng, sau đó Mèn tự chạy vào hốc đất.
+			# Nền chạy tiếp một quãng rồi dừng, sau đó Mèn tự chạy vào vòm lúa.
 			if time < ESC_STOP:
-				d += (ESC_HOLE_FROM - ESC_HOLE_STOP) / ESC_STOP * dt
+				d += ESC_SCROLL / ESC_STOP * dt
 			if time > ESCAPE_TIME:
 				_to_field()
 

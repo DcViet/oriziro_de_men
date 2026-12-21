@@ -219,12 +219,10 @@ static func _prelude_bird(s: ChaseSim) -> Array:
 			return [true, Vector2(lerpf(hover.x, to.x, e), lerpf(hover.y, to.y, e) + sin(s.t * 5.0) * 10.0 * e), lerpf(230.0, 284.0, e) * BIRD_K, false]
 
 
-## Hết chặng: Dế Mèn tự cúi chạy vào hốc đất dưới gốc cây (lớp đất che), Lão Chả không theo được, bay đi; rồi sang cánh đồng.
+## Hết chặng: Dế Mèn tự cúi chạy vào vòm lúa tiền cảnh (lớp lúa che), Lão Chả không theo được, bay đi; rồi sang cánh đồng.
 static func _escape(ci: CanvasItem, font: Font, s: ChaseSim) -> void:
 	var T := s.time
 	_scroll(ci, s, s.d + s.base)
-	var xh := lerpf(ChaseSim.ESC_HOLE_FROM, ChaseSim.ESC_HOLE_STOP, clampf(T / ChaseSim.ESC_STOP, 0.0, 1.0))
-	_mound(ci, xh, 1.0, false)
 	# Mèn chạy ở chỗ cũ, tới ESC_STOP thì nền dừng và Mèn chạy dần vào hốc.
 	var go := _ease((T - ChaseSim.ESC_STOP) / (ChaseSim.ESC_IN - ChaseSim.ESC_STOP))
 	var hx := lerpf(ChaseSim.HERO_X, ChaseSim.ESC_HOLE_STOP, go)
@@ -239,15 +237,15 @@ static func _escape(ci: CanvasItem, font: Font, s: ChaseSim) -> void:
 			Clip.draw(ci, tex("dip.png"), "dip", 0, at, SPRINT_SCALE, false, tint)
 		else:
 			Clip.draw_pos(ci, tex("low.png"), "low", Clip.pos_phase("low", (s.d + hx - ChaseSim.HERO_X) / LOW_STRIDE / 6.0), at, SPRINT_SCALE, false, tint)
-	# Miệng hốc phủ lên Mèn: vào tới đâu khuất tới đó.
-	_mound(ci, xh, 1.0, true)
-	# Lão Chả bám theo sau Mèn, rồi bay lên lượn vòng trên ụ đất, nói lời đe, rồi bay đi.
+	# Vòm lúa tiền cảnh trượt vào từ mép phải, phủ lên Mèn: vào tới đâu khuất tới đó.
+	_vom(ci, 1.0 - _ease(T / ChaseSim.ESC_STOP))
+	# Lão Chả bám theo sau Mèn, rồi bay lên lượn vòng trên vòm lúa, nói lời đe, rồi bay đi.
 	var tip := Vector2(hx - 97.0 + sin(s.t * 4.0) * 8.0, 336.0 - BIRD_LIFT + sin(s.t * 5.0) * 19.0)
 	var flip := false
 	var wid := 284.0 * BIRD_K
 	if T > ChaseSim.ESC_BIRD:
 		var a := (minf(T, ChaseSim.ESC_LEAVE) - ChaseSim.ESC_BIRD) * 1.1 + 2.2
-		var orb := Vector2(ChaseSim.ESC_HOLE_STOP + 260.0 * cos(a), 200.0 + 32.0 * sin(a * 2.0))
+		var orb := Vector2(ChaseSim.ESC_BIRD_X + 260.0 * cos(a), 200.0 + 32.0 * sin(a * 2.0))
 		var w := _ease((T - ChaseSim.ESC_BIRD) / 0.8)
 		tip = tip.lerp(orb, w)
 		flip = sin(a) > 0.0 and w > 0.6
@@ -262,28 +260,14 @@ static func _escape(ci: CanvasItem, font: Font, s: ChaseSim) -> void:
 		_warn_bubble(ci, font, Lang.t(String(ln[0])), Lang.t(String(ln[1])), 24.0)
 
 
-# Ụ đất có hốc của họa sĩ (art/chase/mound.webp, nền trong suốt): Dế Mèn chạy vào hốc, Lão Chả không theo được.
-const MOUND_K := 0.85
-## Tâm sàn hốc trong ảnh gốc (1180 x 410) và hình chữ nhật miệng hốc (vẽ đè lên Dế Mèn để khuất dần).
-const MOUND_FLOOR := Vector2(455.0, 352.0)
-const MOUND_MOUTH := Rect2(318.0, 150.0, 250.0, 225.0)
+# Vòm lúa của họa sĩ (art/chase/vomlua.png, nền trong suốt, 740 x 740): lớp tiền cảnh neo góc dưới phải, cao bằng 740/793 chiều cao cảnh;
+# Dế Mèn chạy vào sau vòm lúa, Lão Chả không theo được.
+const VOM_H := 720.0 * 740.0 / 793.0
 
 
-## Chỗ trên màn hình của điểm `p` (toạ độ ảnh gốc) khi sàn hốc đặt ở xh trên mặt đường.
-static func _mound_at(xh: float, p: Vector2) -> Vector2:
-	return Vector2(xh, GROUND_Y) + (p - MOUND_FLOOR) * MOUND_K
-
-
-## `lip`: chỉ vẽ phần miệng hốc (đè lên Dế Mèn); không thì vẽ cả ụ đất.
-static func _mound(ci: CanvasItem, xh: float, alpha: float, lip: bool) -> void:
-	var t := tex("mound.webp")
-	var col := Color(1, 1, 1, alpha)
-	if lip:
-		var d := Rect2(_mound_at(xh, MOUND_MOUTH.position), MOUND_MOUTH.size * MOUND_K)
-		ci.draw_texture_rect_region(t, d, MOUND_MOUTH, col)
-		return
-	var full := Rect2(_mound_at(xh, Vector2.ZERO), t.get_size() * MOUND_K)
-	ci.draw_texture_rect(t, full, false, col)
+## `off` (0..1): vòm còn cách chỗ cuối bao nhiêu (1 là nằm ngoài mép phải).
+static func _vom(ci: CanvasItem, off: float) -> void:
+	ci.draw_texture_rect(tex("vomlua.png"), Rect2(W - VOM_H + off * (VOM_H + 40.0), H - VOM_H, VOM_H, VOM_H), false)
 
 
 ## Lão Chả bay vòng trên trời: [vị trí mỏ, quay mặt sang trái?]; lúc mới tới (tt = 0) bay vào từ mép phải màn hình.
