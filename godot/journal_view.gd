@@ -596,7 +596,8 @@ static func draw_shop(ci: CanvasItem, font: Font, s: VillageSim, held: Dictionar
 	btn(ci, font, Lang.t("jr_restore"), 877, 566, 546, "jr-restore", false, 70.0)
 	if jr.shop_note != "":
 		note(ci, Lang.t(jr.shop_note), 1150, 668, 22, RUST, 540)
-	note(ci, Lang.t("jr_test_mode" if Store.test_mode else "jr_store_off"), 1150, 715, 21, RUST, 560)
+	if Store.packs_enabled:
+		note(ci, Lang.t("jr_test_mode" if Store.test_mode else "jr_store_off"), 1150, 715, 21, RUST, 560)
 	if jr.shop_ask:
 		_shop_modal(ci, font, p, true, s.book_ready())
 	elif jr.shop_done != "":
