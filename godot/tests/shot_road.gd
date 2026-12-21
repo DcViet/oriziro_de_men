@@ -53,8 +53,9 @@ func _set_up(n: String) -> void:
 			r.asked = true
 			_walk(Vector2(1060, RoadSim.MARKET_Y))
 		"road":
+			# Chị Phấn nhờ xong thì biển Dốc nhện mở: bấm biển để lên dốc.
 			r.asked = true
-			_walk(Vector2(1400, RoadSim.MARKET_Y))
+			r.press("enter")
 			_walk(Vector2(420, 470))
 		"trap":
 			_walk(RoadSim.KNOTS[0] + Vector2(-30, 10))
