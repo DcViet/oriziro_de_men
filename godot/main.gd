@@ -543,15 +543,24 @@ func _road_events() -> void:
 			"onward":
 				# Đi qua mép phải chợ thì sang luôn đoạn đuổi bắt, không tối màn: Dế Mèn cứ bước tiếp (ngón đang giữ mũi tên vẫn tính),
 				# Lão Chả lượn trên trời, rồi người ở chợ cảnh báo (cụ Kiến nếu đã dẹp nhện, còn không là chị Phấn) và vào chạy.
-				_open_chase(true, "market_end" if (road.mode == "won" or road.passed) else "market_flee")
+				var scene := "market_end" if (road.mode == "won" or road.passed) else "market_flee"
+				if road.mode == "won":
+					# Từ dốc nhện (2,5D) sang đường đuổi bắt (2D): có tối màn.
+					_transition(func() -> void: _open_chase(true, scene))
+				else:
+					_open_chase(true, scene)
 			"leave":
-				_back_to_field()
+				# Chỉ rời từ dốc nhện (2,5D) mới tối màn; ở chợ (2D) về cánh đồng thì đi thẳng.
+				_back_to_field(road.mode not in ["market", "exit"])
 	road.events.clear()
 
 
 ## Rời Chợ Lá hay đoạn đuổi bắt: về Cánh đồng, đứng cạnh biển Chợ Lá.
-func _back_to_field() -> void:
-	_transition(_back_to_field_now)
+func _back_to_field(fade: bool = true) -> void:
+	if fade:
+		_transition(_back_to_field_now)
+	else:
+		_back_to_field_now()
 
 
 func _back_to_field_now() -> void:
@@ -639,7 +648,7 @@ func _chase_events() -> void:
 			"ending":
 				_open_ending()
 			"leave":
-				_back_to_field()
+				_back_to_field(false)
 	chase.events.clear()
 
 
@@ -1371,8 +1380,18 @@ func _road_key(code: Key) -> void:
 	if k == "" and code == KEY_ESCAPE:
 		k = "leave"
 	if k != "":
-		road.press(k)
-		_road_events()
+		_road_press(k)
+
+
+## Nút ở Lối về Chợ Lá. Vào dốc nhện (từ chợ 2D sang dốc 2,5D) thì tối màn rồi mới đổi.
+func _road_press(k: String) -> void:
+	if k == "enter" and road.mode == "market" and road.asked:
+		_transition(func() -> void:
+			road.press("enter")
+			_road_events())
+		return
+	road.press(k)
+	_road_events()
 
 
 func _on_press(index: int, pos: Vector2) -> void:
@@ -1394,8 +1413,7 @@ func _on_press(index: int, pos: Vector2) -> void:
 		Scr.ROAD:
 			var id := _fight_press(_rhits, index, pos)
 			if id != "":
-				road.press(id)
-				_road_events()
+				_road_press(id)
 		Scr.PASTURE:
 			_pasture_press(index, pos)
 		Scr.CHASE:
