@@ -1,0 +1,103 @@
+# Phát hành lên Google Play và App Store
+
+Tài liệu này là danh sách việc từ lúc có bản build tới lúc bấm "Gửi duyệt". Chi tiết cách dựng APK/AAB/IPA ở [BUILD_MOBILE.md](BUILD_MOBILE.md). Nội dung đăng ở [store/LISTING.md](store/LISTING.md), câu trả lời khai báo ở [store/COMPLIANCE.md](store/COMPLIANCE.md), ảnh đã làm sẵn ở thư mục `store/`.
+
+## Tình trạng hiện tại
+
+| Hạng mục | Tình trạng |
+|---|---|
+| Mã gói, tên, phiên bản (`com.orizirostudio.mengio`, 0.1.0) | Xong, trong `godot/export_presets.cfg` |
+| Gói AAB cho Google Play | Dựng được trên CI (preset "Android AAB", target SDK 36, minSdk 24, không xin quyền nào) |
+| Dự án Xcode / IPA | CI ra dự án chưa ký; IPA cần tài khoản Apple Developer và secret |
+| Chính sách quyền riêng tư (hai ngôn ngữ) | Đã viết: `docs/privacy/cuocphieuluucuamengio.html`. **Chưa đăng lên web** |
+| Mô tả, từ khóa, ghi chú duyệt, khai báo | Xong: `docs/store/` |
+| Ảnh chụp, ảnh đại diện Play | Xong: `store/` |
+| Mua trong ứng dụng | **Đã tắt** (gói Noel khóa), không cần khai báo thanh toán ở bản đầu |
+| Icon ứng dụng | **Hình tạm** (cắt từ ảnh bìa), chờ họa sĩ vẽ icon, icon thích ứng Android, 1024×1024 iOS |
+| Khóa ký Android thật | **Chưa tạo** |
+| Tài khoản nhà phát triển | **Việc của chủ studio** (bên dưới) |
+
+## 1. Việc chỉ chủ studio làm được
+
+1. **Google Play Console**: phí một lần 25 USD, xác minh danh tính (cá nhân) hoặc D-U-N-S (tổ chức). Tài khoản cá nhân mới thường phải chạy thử nghiệm kín 14 ngày với số người thử Google yêu cầu trước khi lên bản chính thức, nên mở sớm.
+2. **Apple Developer Program**: 99 USD mỗi năm. Cần cho cả TestFlight lẫn App Store.
+3. **Đăng trang chính sách** `docs/privacy/cuocphieuluucuamengio.html` lên đúng địa chỉ https://orizirostudio.com/chinhsachriengtu/cuocphieuluucuamengio (game cũng mở đúng địa chỉ này, `TitleView.POLICY_URL`).
+4. **Email liên hệ công khai** của studio (Play bắt buộc), điền vào `docs/store/LISTING.md` rồi vào cửa hàng.
+5. **Đồng ý tạo khóa ký Android thật** (mục 2). Việc này chỉ làm khi chủ studio bảo làm.
+6. Quyết định **nhóm tuổi mục tiêu** (xem `docs/store/COMPLIANCE.md`).
+
+## 2. Android (Google Play)
+
+### 2.1 Khóa ký
+
+Dùng **Play App Signing** (mặc định): Google giữ khóa phát hành, bạn giữ *khóa tải lên (upload key)*. Mất khóa tải lên thì xin Google đặt lại được, nhẹ hơn nhiều so với mất khóa phát hành.
+
+```powershell
+keytool -genkeypair -v -keystore C:\bao-mat\mengio-upload.keystore -alias mengio -keyalg RSA -keysize 2048 -validity 10000
+```
+
+- Cất tệp **ngoài repo** (hoặc trong `signing/`, đã bị `.gitignore`), sao lưu ở hai nơi, mật khẩu cất trong trình quản lý mật khẩu.
+- Mật khẩu **không bao giờ** ghi vào `export_presets.cfg` hay commit (repo công khai).
+
+### 2.2 Dựng AAB
+
+**Cách A, trên GitHub (khuyên dùng):** đặt ba secret `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_USER`, `ANDROID_KEYSTORE_PASSWORD` (cách tạo base64 ở BUILD_MOBILE.md), rồi tab Actions > **Build mobile** > Run workflow. Lấy tệp `MenGio-Android-AAB-signed`. Nếu artifact có chữ `TEST-signed-KHONG-DANG-CUA-HANG` nghĩa là chưa có secret: **không nộp lên Play**.
+
+**Cách B, trên máy Windows:** cài Android build template (Project > Install Android Build Template trong editor), đặt ba biến môi trường `GODOT_ANDROID_KEYSTORE_RELEASE_PATH/USER/PASSWORD`, rồi:
+
+```powershell
+cd godot
+godot --headless --export-release "Android AAB" build/android/MenGio.aab
+```
+
+Mỗi lần nộp bản mới, `version/code` phải **lớn hơn** bản đã tải lên (CI tự tăng; trên máy thì sửa `version/code` ở preset "Android AAB").
+
+Kiểm tra trước khi nộp:
+
+```powershell
+# không có quyền nào, target 36
+& "$env:LOCALAPPDATA\Android\Sdk\build-tools\<phiên bản>\aapt2.exe" dump badging build\android\MenGio.apk
+```
+
+### 2.3 Play Console, từng bước
+
+1. Tạo ứng dụng: tên, ngôn ngữ mặc định Tiếng Việt, loại Game, miễn phí.
+2. **Nội dung ứng dụng** (App content): chính sách quyền riêng tư, quảng cáo = không, quyền truy cập = không hạn chế, phân loại nội dung (IARC), đối tượng mục tiêu, **Data safety** = không thu thập. Đáp án ở `docs/store/COMPLIANCE.md`.
+3. **Trang cửa hàng chính**: chép từ `docs/store/LISTING.md`; icon 512 (`godot/icons/playstore_512.png`), ảnh đại diện 1024×500, ảnh chụp từ `store/play/`. Thêm bản dịch English.
+4. **Thử nghiệm nội bộ** (Internal testing) trước: tải AAB, thêm email người thử, cài thử trên máy thật.
+5. **Thử nghiệm kín** nếu tài khoản yêu cầu, rồi **Sản xuất** (Production): chọn quốc gia, gửi duyệt. Duyệt lần đầu thường vài ngày.
+
+## 3. iOS (App Store)
+
+1. Trong Apple Developer: tạo **App ID** `com.orizirostudio.mengio`, chứng chỉ **Apple Distribution** (xuất `.p12`) và hồ sơ **App Store provisioning profile**.
+2. Đặt secret `IOS_TEAM_ID`, `IOS_CERT_P12_BASE64`, `IOS_CERT_PASSWORD`, `IOS_PROFILE_BASE64` (BUILD_MOBILE.md), chạy **Build mobile** với kiểu xuất 0 (App Store) để ra `MenGio-iOS-ipa`. Hoặc dựng trên Mac: Project > Export > iOS.
+3. Tạo ứng dụng trong **App Store Connect** (tên, ngôn ngữ chính, Bundle ID, SKU tùy ý, ví dụ `mengio-001`).
+4. Tải IPA lên bằng **Transporter** (Mac), hoặc lệnh `xcrun altool --upload-app` / fastlane `pilot` trên runner macOS. Chờ Apple xử lý rồi thử qua **TestFlight** trên iPhone và iPad thật.
+5. Trang phiên bản: chép từ `docs/store/LISTING.md`; ảnh iPhone 6.5 inch và iPad 13 inch từ `store/apple/`; icon 1024 (không trong suốt, không bo góc: Apple tự bo).
+6. Khai báo ở `docs/store/COMPLIANCE.md`: App Privacy = không thu thập, nhóm tuổi, mã hóa, ghi chú cho người duyệt.
+7. Chọn bản build, **Gửi duyệt (Submit for Review)**.
+
+## 4. Trước khi bấm gửi
+
+- [ ] Chơi hết game một lượt trên **máy Android và iPhone thật** (hiệu năng, nút cảm ứng, tai thỏ, thanh điều hướng, xoay ngang, tắt mở lại giữ tiến độ).
+- [ ] Trang chính sách đã đăng và mở được từ nút trong game.
+- [ ] Icon thật của họa sĩ đã thay (`godot/icons/*`; hiện là hình tạm). Cửa hàng không từ chối hình tạm, nhưng đây là bộ mặt của game.
+- [ ] Phiên bản: `version/name`, `version/code` (Android) và `short_version`, `version` (iOS) khớp và tăng.
+- [ ] Ảnh chụp đúng ngôn ngữ và không có chữ tạm, ví dụ nút "Cửa hàng".
+- [ ] Không còn nút nào dẫn vào tính năng khóa trông như lỗi (trang bị, gói Noel đều ghi "tạm khoá").
+- [ ] `Store.packs_enabled` vẫn là `false` và `JournalSim.gear_locked` vẫn là `true`, trừ khi bạn chủ định đổi và đã làm theo mục "mở lại mua trong ứng dụng" ở COMPLIANCE.md.
+- [ ] Tên trên cửa hàng khớp `package/name` trong preset ("Cuộc phiêu lưu của Mèn Gió").
+
+## 5. Làm ảnh chụp cửa hàng lại
+
+Ảnh thô chụp từ các script `godot/tests/shot_*.gd` có sẵn ở 1872×1053 (đúng 16:9, vừa màn hình; chụp cỡ lớn hơn màn hình thì cửa sổ bị cắt). Rồi ghép ra đúng cỡ từng cửa hàng:
+
+```powershell
+cd godot
+foreach ($t in 'title','village','road','chase','siege','duel','ui') {
+  Start-Process -Wait -NoNewWindow godot -ArgumentList '--path','.','--resolution','1872x1053','-s',"tests/shot_$t.gd",'--','C:\tam\anh_tho','--nosave'
+}
+godot --headless --path . -s tests/make_store_art.gd -- C:/tam/anh_tho ../store
+```
+
+Danh sách 8 cảnh chọn nằm ở hằng `PICKS` trong `tests/make_store_art.gd` (đổi tên ảnh thô là đổi cảnh). Ảnh ra dạng JPG, không trong suốt. Ảnh Apple (iPhone 6.5 inch 2778×1284, iPad 13 inch 2752×2064) có nền hai bên hoặc trên dưới là chính ảnh game phóng to rồi làm mờ, vì game cố định 16:9. Ảnh đại diện Play 1024×500 ghép từ tranh bìa `godot/art/ui/loading_bg.webp`. Làm lại ảnh sau khi họa sĩ giao icon, hình mới hoặc sửa chữ trong game.

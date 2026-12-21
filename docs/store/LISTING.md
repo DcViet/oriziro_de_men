@@ -1,0 +1,171 @@
+# Nội dung đăng cửa hàng (Google Play, App Store)
+
+Chép nguyên văn vào Play Console và App Store Connect. Giới hạn ký tự đã đếm sẵn. Bản phát hành đầu **không có mua trong ứng dụng, không quảng cáo, không đăng nhập** (các gói Noel đang khóa trong game, xem `docs/STORE_RELEASE.md`), nên mô tả dưới đây không nhắc tới chúng.
+
+| | Giá trị |
+|---|---|
+| Tên ứng dụng | **Cuộc phiêu lưu của Mèn Gió** (26 ký tự; Play tối đa 30, Apple tối đa 30) |
+| Nhà phát hành | Oriziro Studio |
+| Mã gói / Bundle ID | `com.orizirostudio.mengio` |
+| Website, hỗ trợ | https://orizirostudio.com |
+| Chính sách quyền riêng tư | https://orizirostudio.com/chinhsachriengtu/cuocphieuluucuamengio (nguồn: `docs/privacy/cuocphieuluucuamengio.html`, phải đăng lên trước khi nộp) |
+| Email liên hệ | *(điền email của studio, Play bắt buộc, hiện công khai)* |
+| Ngôn ngữ | Tiếng Việt (chính), English |
+| Thể loại | Play: Game > Phiêu lưu (Adventure) · Apple: chính Games > Adventure, phụ Games > Role Playing hoặc Family |
+| Giá | Miễn phí |
+| Hướng màn hình | Ngang (landscape) |
+
+---
+
+## Tiếng Việt (ngôn ngữ chính)
+
+**Mô tả ngắn (Play, tối đa 80 ký tự)** — 70 ký tự
+
+```
+Dế Mèn phiêu lưu: đấu võ đài, thoát Lão Chả, giữ Gốc Đa. Chơi offline.
+```
+
+**Phụ đề (Apple, tối đa 30 ký tự)** — 30 ký tự
+
+```
+Dế Mèn phiêu lưu ký, tranh màu
+```
+
+**Văn bản quảng bá (Apple, tối đa 170 ký tự, sửa được không cần nộp lại)** — 146 ký tự
+
+```
+Theo chân Dế Mèn rời hang, đấu võ đài, mở đường về Chợ Lá, chạy khỏi Lão Chả và giữ Gốc Đa. Tranh vẽ tay màu nước, chơi một ngón, không quảng cáo.
+```
+
+**Từ khóa (Apple, tối đa 100 ký tự, ngăn bằng dấu phẩy, không dấu cách)** — 96 ký tự
+
+```
+dế mèn,phiêu lưu,tô hoài,côn trùng,võ đài,thủ thành,chạy,offline,việt nam,truyện,trẻ em,màu nước
+```
+
+**Mô tả đầy đủ (tối đa 4000 ký tự)**
+
+```
+Cuộc phiêu lưu của Mèn Gió là game phiêu lưu màn hình ngang, lấy cảm hứng từ "Dế Mèn phiêu lưu ký" của nhà văn Tô Hoài, kể lại bằng tranh màu nước vẽ tay và giọng kể dân gian, hóm hỉnh.
+
+Mèn Gió là chú dế trẻ ở trong hang dưới gốc đa, mới lớn, hơi kiêu và rất muốn ra đời. Bạn dẫn Mèn đi qua đồng cỏ, đường hầm, chợ lá và cả cánh đồng lúa, gặp đủ loại bạn bè và đối thủ trên đường.
+
+ĐI VÀ KHÁM PHÁ
+• Hang dế ấm đèn là nhà của bạn: bản đồ cắt ngang mặt đất, phòng đọc, quán trà, kho thức ăn.
+• Ra đồi cỏ hái cỏ non, hứng giọt sương, làm nhiệm vụ trong cuốn sổ Nhật ký.
+• Mỗi nơi là một màn chơi riêng, mỗi chương mở ra một lối đi mới.
+
+ĐẤU VÕ ĐÀI
+• Thách đấu từng đối thủ: Dế đồng, Dế chũi, Bọ ngựa, Xén tóc.
+• Né vùng đỏ báo trước, đấm đá liên hoàn, đỡ đòn và tung chiêu Lướt Gió, Cước Sóng, Bão Lá Vàng.
+
+LỐI VỀ CHỢ LÁ
+• Tháo bẫy tơ nhện, nói chuyện với dân chợ, rồi chọn gọi mọi người giúp hay một mình thách đấu Mụ Tơ Sắt.
+
+CHẠY TRỐN LÃO CHẢ
+• Nhảy qua quả gai, cúi tránh ong, chạy thục mạng khỏi chú chim sà xuống bắt dế.
+• Lạc xuống Hang Rễ Đa, leo từng bậc đá dưới mắt Lão Chả.
+
+GIỮ GỐC ĐA
+• Trận cuối kiểu thủ thành: đặt bạn bè và cây vào các ô để chặn năm đợt kiến.
+• Nâng cấp, đổi chỗ, tung bão lá, và nghe câu chuyện khép lại.
+
+ĐẶC ĐIỂM
+• Hình ảnh vẽ tay màu nước, lời thoại trào phúng, đậm chất dân gian Việt.
+• Điều khiển cảm ứng đơn giản, cũng chơi được bằng bàn phím.
+• Tiếng Việt và English.
+• Chơi hoàn toàn ngoại tuyến. Không quảng cáo, không mua hàng trong ứng dụng, không cần tài khoản, không thu thập dữ liệu cá nhân.
+
+Một sản phẩm của Oriziro Studio (orizirostudio.com).
+```
+
+**Có gì mới (bản đầu tiên)**
+
+```
+Phiên bản đầu tiên của Cuộc phiêu lưu của Mèn Gió. Chúc bạn một chuyến phiêu lưu vui!
+```
+
+---
+
+## English
+
+**Short description (Play, max 80)** — 79 chars
+
+```
+Hand-painted insect adventure: arena duels, escape the bird, defend the banyan.
+```
+
+**Subtitle (Apple, max 30)** — 27 chars
+
+```
+A hand-painted cricket tale
+```
+
+**Promotional text (Apple, max 170)** — 153 chars
+
+```
+Follow Mèn out of his burrow: duel rivals, open the road to Leaf Market, outrun a hungry bird and defend the old banyan. Hand-painted, one-touch, no ads.
+```
+
+**Keywords (Apple, max 100)** — 99 chars
+
+```
+cricket,adventure,vietnam,insect,folk tale,arena,tower defense,runner,offline,kids,watercolor,story
+```
+
+**Full description (max 4000)**
+
+```
+The Adventures of Mèn Gió is a landscape adventure game inspired by "Dế Mèn phiêu lưu ký" (Diary of a Cricket) by the Vietnamese writer Tô Hoài, retold with hand-painted watercolor art and a wry, folk-tale voice.
+
+Mèn is a young cricket living in a burrow under the old banyan: proud, a little cocky, and itching to see the world. You lead him through meadows, tunnels, the Leaf Market and the golden rice fields, meeting friends and rivals along the way.
+
+EXPLORE
+• Your lantern-lit burrow is home: a cross-section map of the ground, a reading room, a tea house and a pantry.
+• Head up to the meadow to gather young grass and morning dew, and complete quests in your Journal.
+• Every place is its own level, and every chapter opens a new path.
+
+ARENA DUELS
+• Challenge each rival in turn: the Field Cricket, the Mole Cricket, the Mantis and the Longhorn Beetle.
+• Dodge the red warning zones, chain punches and kicks, block, and unleash Wind Dash, Wave Kick and Golden Leaf Storm.
+
+THE ROAD TO LEAF MARKET
+• Cut the spider silk traps, talk to the market folk, then call everyone to help or face the Iron Silk Spider alone.
+
+RUN FROM THE BIRD
+• Jump thorn burrs, duck under wasps and sprint away from a bird that swoops down for crickets.
+• Fall into the Root Cave and climb ledge by ledge under the bird's watchful eye.
+
+DEFEND THE BANYAN
+• The final battle is a tower defense: place friends and plants on twelve tiles to hold off five waves of ants.
+• Upgrade, swap positions, call a leaf storm and watch the story reach its end.
+
+FEATURES
+• Hand-painted watercolor art, satirical dialogue with a Vietnamese folk flavor.
+• Simple touch controls; keyboard supported too.
+• Vietnamese and English.
+• Fully offline. No ads, no in-app purchases, no account, no personal data collected.
+
+A game by Oriziro Studio (orizirostudio.com).
+```
+
+**What's new (first release)**
+
+```
+First release of The Adventures of Mèn Gió. Enjoy the adventure!
+```
+
+---
+
+## Ảnh và đồ họa (thư mục `store/` ở gốc repo)
+
+| Mục | Kích thước | Tệp |
+|---|---|---|
+| Icon Play (bắt buộc) | 512×512 PNG | `godot/icons/playstore_512.png` (tạm, chờ họa sĩ) |
+| Ảnh đại diện Play (feature graphic, bắt buộc) | 1024×500 | `store/play/feature_graphic_1024x500.jpg` |
+| Ảnh chụp điện thoại Play (tối thiểu 2, nên 8) | 1920×1080 JPG | `store/play/phone/` (8 ảnh) |
+| Icon App Store (bắt buộc) | 1024×1024, không trong suốt | `godot/icons/icon_1024.png` (tạm, chờ họa sĩ) |
+| iPhone 6.5 inch (bắt buộc, dùng chung cho cỡ nhỏ hơn) | 2778×1284 JPG | `store/apple/iphone_6.5/` (8 ảnh) |
+| iPad 13 inch (bắt buộc vì ứng dụng chạy trên iPad) | 2752×2064 JPG | `store/apple/ipad_13/` (8 ảnh) |
+
+Ảnh chụp là ảnh thật từ game, ghép bằng `godot/tests/make_store_art.gd` (cách làm lại ở mục 5 của `docs/STORE_RELEASE.md`). Ảnh Apple có nền hai bên là chính ảnh game làm mờ, vì game là tỉ lệ 16:9 còn màn iPhone dài hơn.
