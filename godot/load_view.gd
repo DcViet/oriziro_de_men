@@ -1,10 +1,8 @@
 class_name LoadView
-## Màn tải lúc mở game: tranh nền cũ (art/ui/loading_bg.webp, ảnh riêng, không lấy từ tranh bìa màn mở đầu) và logo đặt ở LOGO, Dế Mèn chạy dọc thanh tải từ 0 đến 100%.
+## Màn tải lúc mở game: tranh nền riêng của họa sĩ (art/ui/loading_bg.webp, đã có logo), Dế Mèn chạy dọc thanh tải từ 0 đến 100%.
 ## Việc tải thật là nạp trước các ảnh dùng ngay ở màn mở đầu và làng (nạp dần qua các khung hình, mỗi khung một ngân sách thời gian).
 ## Hệ tọa độ 1280 x 720.
 
-## Logo ở màn tải: nằm giữa khoảng tối bên trái, thấp hơn tranh bìa (chỉnh ở đây, rồi chạy tests/make_splash.gd để ảnh khởi động khớp).
-const LOGO := Rect2(36.0, 262.0, 400.0, 175.0)
 const W := 1280.0
 const H := 720.0
 ## Thanh tải: tâm ngang, hàng chạy và bề rộng.
@@ -39,9 +37,8 @@ static func draw(ci: CanvasItem, p: float, t: float) -> void:
 	if _cover == null:
 		_cover = load("res://art/ui/loading_bg.webp") as Texture2D
 	ci.draw_texture_rect(_cover, Rect2(0, 0, W, H), false)
-	ci.draw_texture_rect(TitleView.tex("logo.png"), LOGO, false)
 	# Đường chạy: tối dần phía dưới cho thanh nổi trên tranh.
-	ci.draw_rect(BAR.grow(5.0), Color(1.0, 0.94, 0.78, 0.88), true)
+	ci.draw_rect(BAR.grow(5.0), Color(0.42, 0.25, 0.11, 0.92), true)
 	ci.draw_rect(BAR.grow(2.0), Color(0.08, 0.15, 0.05, 0.85), true)
 	var fill := Rect2(BAR.position, Vector2(BAR.size.x * clampf(p, 0.0, 1.0), BAR.size.y))
 	ci.draw_rect(fill, Color("f6a62c"), true)
@@ -49,4 +46,10 @@ static func draw(ci: CanvasItem, p: float, t: float) -> void:
 	var hero := Vector2(BAR.position.x + BAR.size.x * clampf(p, 0.0, 1.0), BAR.position.y - 4.0)
 	Art.ellipse(ci, hero + Vector2(0, 2), 40.0, 4.0, Color(0, 0, 0, 0.35), 0.0, 20)
 	Clip.draw_pos(ci, ChaseView.tex("sprint.png"), "sprint", Clip.pos_time("sprint", t), hero, HERO_SCALE)
-	TitleView._label(ci, TitleView.head, "%d%%" % int(round(clampf(p, 0.0, 1.0) * 100.0)), Vector2(W * 0.5, BAR.end.y + 22.0), 26)
+	# Nền kem sáng: chữ nâu đậm viền kem.
+	var txt := "%d%%" % int(round(clampf(p, 0.0, 1.0) * 100.0))
+	var tf: Font = TitleView.head
+	var tw := tf.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+	var tp := Vector2(W * 0.5 - tw * 0.5, BAR.end.y + 22.0 + (tf.get_ascent(26) - tf.get_descent(26)) * 0.5)
+	ci.draw_string_outline(tf, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 6, Color(1.0, 0.95, 0.8))
+	ci.draw_string(tf, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(0.29, 0.16, 0.06))
