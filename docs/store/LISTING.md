@@ -89,6 +89,12 @@ Phiên bản đầu tiên của Cuộc phiêu lưu của Mèn Gió. Chúc bạn 
 
 ## English
 
+**App name (max 30)** — 24 chars, giống tên tiếng Anh trong game (`lang.gd`, khóa `title`)
+
+```
+The Adventure of Mèn Gió
+```
+
 **Short description (Play, max 80)** — 79 chars
 
 ```
@@ -116,7 +122,7 @@ cricket,adventure,vietnam,insect,folk tale,arena,tower defense,runner,offline,wa
 **Full description (max 4000)**
 
 ```
-The Adventures of Mèn Gió is a landscape adventure game about a young cricket who longs to see the world, told with hand-painted watercolor art and a wry, folk-tale voice.
+The Adventure of Mèn Gió is a landscape adventure game about a young cricket who longs to see the world, told with hand-painted watercolor art and a wry, folk-tale voice.
 
 Mèn is a young cricket living in a burrow under the old banyan: proud, a little cocky, and itching to see the world. You lead him through meadows, tunnels, the Leaf Market and the golden rice fields, meeting friends and rivals along the way.
 
@@ -152,7 +158,7 @@ A game by Oriziro Studio (orizirostudio.com).
 **What's new (first release)**
 
 ```
-First release of The Adventures of Mèn Gió. Enjoy the adventure!
+First release of The Adventure of Mèn Gió. Enjoy the adventure!
 ```
 
 ---
