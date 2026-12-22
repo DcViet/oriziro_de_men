@@ -7,9 +7,11 @@ name: Build playable
 #     (kèm trang chính sách riêng tư ở /chinhsachriengtu/cuocphieuluucuamengio/)
 # Tải ở trang của lần chạy, mục Artifacts (cần đăng nhập GitHub có quyền vào repo).
 
+# Nhánh dev (sửa lỗi, phát triển) cũng chạy kiểm thử và dựng thử, nhưng KHÔNG đăng lên GitHub Pages:
+# Pages (bản chơi thử và trang chính sách riêng tư mà cửa hàng đang trỏ tới) chỉ đổi khi main đổi.
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   workflow_dispatch:
 
 permissions:
@@ -90,11 +92,13 @@ jobs:
           retention-days: 14
 
       - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
         with:
           path: godot/build/web
 
   deploy:
     needs: build
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       pages: write

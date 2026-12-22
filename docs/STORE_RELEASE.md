@@ -17,6 +17,23 @@ Tài liệu này là danh sách việc từ lúc có bản build tới lúc bấ
 | Khóa ký Android thật | **Đã tạo** (mục 2.1); secret GitHub chưa đặt, bạn chạy `tools/set_github_secrets.ps1` |
 | Tài khoản nhà phát triển | **Việc của chủ studio** (bên dưới) |
 
+## 0. Nhánh làm việc và đường ra bản phát hành
+
+| Nhánh | Dùng để | Khi đẩy lên GitHub |
+|---|---|---|
+| `dev` | Sửa lỗi và phát triển hằng ngày | Chạy kiểm thử, dựng thử Windows và Web. Không đăng Pages, không dựng bản cửa hàng |
+| `main` | Chỉ chứa mã đã ổn, là nguồn của mọi bản phát hành | Chạy kiểm thử và đăng GitHub Pages (bản chơi thử, trang chính sách riêng tư) |
+
+Ra một bản mới:
+
+1. Làm và kiểm trên `dev` (bộ kiểm thử `tests/test_sim.gd` phải 0 sai).
+2. Tăng số phiên bản trong `godot/export_presets.cfg`: `version/name` và `application/short_version` (ví dụ 1.0.1), cùng `version/code` của Android (số nguyên, mỗi lần tải lên Play phải lớn hơn lần trước; bản đang ở Play là 1). Số build iOS do CI tự tăng theo số lần chạy.
+3. Gộp `dev` vào `main` rồi đẩy `main`.
+4. Android: `tools\release_android.ps1 -Aab -VersionCode <số mới>` rồi kéo tệp `.aab` vào Play Console (hoặc lấy gói `MenGio-Android-AAB-signed` từ workflow "Build mobile").
+5. iOS: chạy workflow "Build mobile" trên `main` với `upload_ios=true` (hết máy arm64 thì thêm `ios_runner=macos-26-intel`), sau đó tạo phiên bản mới trên App Store Connect, gắn build và gửi duyệt.
+
+Đừng tạo tag dạng `v*` trên `dev`: tag đó tự kích hoạt workflow "Build mobile".
+
 ## 1. Việc chỉ chủ studio làm được
 
 1. **Google Play Console**: phí một lần 25 USD, xác minh danh tính (cá nhân) hoặc D-U-N-S (tổ chức). Tài khoản cá nhân mới thường phải chạy thử nghiệm kín 14 ngày với số người thử Google yêu cầu trước khi lên bản chính thức, nên mở sớm.
