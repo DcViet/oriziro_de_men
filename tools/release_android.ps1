@@ -22,7 +22,9 @@ if ($Aab) {
     }
     Push-Location $proj
     try {
-        $p = Start-Process -FilePath godot -ArgumentList "--headless", "--export-release", "`"Android AAB`"", "build/android/MenGio.aab" -Wait -NoNewWindow -PassThru
+        # Không dùng -Wait: nó chờ cả Gradle daemon (java.exe sống thêm vài giờ) nên script sẽ treo sau khi dựng xong.
+        $p = Start-Process -FilePath godot -ArgumentList "--headless", "--export-release", "`"Android AAB`"", "build/android/MenGio.aab" -NoNewWindow -PassThru
+        $null = $p.Handle; $p.WaitForExit()
         if ($p.ExitCode -ne 0) { throw "godot thoát với mã $($p.ExitCode)" }
         Get-ChildItem build/android -Filter *.aab | Select-Object Name, @{n = "MB"; e = { [math]::Round($_.Length / 1MB, 1) } }
     } finally { Pop-Location }

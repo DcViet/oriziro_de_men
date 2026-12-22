@@ -12,7 +12,8 @@ $root = Split-Path $PSScriptRoot -Parent
 $proj = Join-Path $root "godot"
 Push-Location $proj
 function Invoke-Godot {
-    $p = Start-Process -FilePath godot -ArgumentList $args -Wait -NoNewWindow -PassThru
+    $p = Start-Process -FilePath godot -ArgumentList $args -NoNewWindow -PassThru
+    $null = $p.Handle; $p.WaitForExit()
     if ($p.ExitCode -ne 0) { throw "godot thoat voi ma $($p.ExitCode)" }
 }
 
