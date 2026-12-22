@@ -4,6 +4,7 @@ name: Build playable
 #   - DeMenDuKy-Windows: giải nén, chạy DeMenDuKy.exe.
 #   - DeMenDuKy-Web: bản chạy trên trình duyệt, cần phục vụ qua HTTP (xem README_WEB.txt trong gói).
 #   - Đăng bản Web lên GitHub Pages: https://dcviet.github.io/oriziro_de_men/
+#     (kèm trang chính sách riêng tư ở /chinhsachriengtu/cuocphieuluucuamengio/)
 # Tải ở trang của lần chạy, mục Artifacts (cần đăng nhập GitHub có quyền vào repo).
 
 on:
@@ -68,6 +69,13 @@ jobs:
           Trong thư mục này chạy:  python -m http.server 8080
           rồi mở http://localhost:8080
           TXT
+
+      # Trang chính sách riêng tư đi kèm bản Pages (địa chỉ tạm cho cửa hàng trong lúc trang orizirostudio.com chưa có):
+      #   https://dcviet.github.io/oriziro_de_men/chinhsachriengtu/cuocphieuluucuamengio/
+      - name: Chép trang chính sách riêng tư vào bản Web
+        run: |
+          mkdir -p godot/build/web/chinhsachriengtu/cuocphieuluucuamengio
+          cp docs/privacy/cuocphieuluucuamengio.html godot/build/web/chinhsachriengtu/cuocphieuluucuamengio/index.html
 
       - uses: actions/upload-artifact@v4
         with:

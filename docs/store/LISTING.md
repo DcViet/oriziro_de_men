@@ -8,7 +8,7 @@ Chép nguyên văn vào Play Console và App Store Connect. Giới hạn ký t�
 | Nhà phát hành | Oriziro Studio |
 | Mã gói / Bundle ID | `com.orizirostudio.mengio` |
 | Website, hỗ trợ | https://orizirostudio.com |
-| Chính sách quyền riêng tư | https://orizirostudio.com/chinhsachriengtu/cuocphieuluucuamengio (nguồn: `docs/privacy/cuocphieuluucuamengio.html`, phải đăng lên trước khi nộp) |
+| Chính sách quyền riêng tư | Địa chỉ chính: https://orizirostudio.com/chinhsachriengtu/cuocphieuluucuamengio (nguồn: `docs/privacy/cuocphieuluucuamengio.html`; đến 22/12/2026 trang này chưa được đăng). **Địa chỉ tạm đang khai trên Google Play:** https://dcviet.github.io/oriziro_de_men/chinhsachriengtu/cuocphieuluucuamengio/ (workflow "Build playable" tự chép lên Pages). Khi trang studio đã có thì đổi Play về địa chỉ chính. Nút "Chính sách" trong game vẫn trỏ địa chỉ chính |
 | Email liên hệ | *(điền email của studio, Play bắt buộc, hiện công khai)* |
 | Ngôn ngữ | Tiếng Việt (chính), English |
 | Thể loại | Play: Game > Phiêu lưu (Adventure) · Apple: chính Games > Adventure, phụ Games > Role Playing hoặc Family |
