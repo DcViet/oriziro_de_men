@@ -413,7 +413,7 @@ func _test_title() -> void:
 	t.events.clear()
 	t.press("policy_web")
 	_check(t.events == ["policy_web"], "mở trang chính sách đầy đủ")
-	_check(TitleView.POLICY_URL.begins_with("https://orizirostudio.com/chinhsachriengtu/"), "địa chỉ chính sách riêng tư")
+	_check(TitleView.POLICY_URL.begins_with("https://") and TitleView.POLICY_URL.contains("/chinhsachriengtu/cuocphieuluucuamengio"), "địa chỉ chính sách riêng tư")
 	t.events.clear()
 	t.press("back")
 	_check(t.page == "settings", "Quay lại từ Chính sách thì về Cài đặt")

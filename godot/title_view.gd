@@ -18,7 +18,9 @@ const PAGE_W := 440.0
 ## Trang web của studio (mở khi bấm mục Oriziro Studio).
 const STUDIO_URL := "https://orizirostudio.com"
 ## Trang chính sách riêng tư đầy đủ (nằm trên trang chủ studio).
-const POLICY_URL := "https://orizirostudio.com/chinhsachriengtu/cuocphieuluucuamengio"
+# Tạm trỏ bản đăng trên GitHub Pages (workflow "Build playable" tự chép lên) vì trang
+# orizirostudio.com/chinhsachriengtu/cuocphieuluucuamengio chưa có. Khi trang studio đã đăng thì đổi lại ở bản sau.
+const POLICY_URL := "https://dcviet.github.io/oriziro_de_men/chinhsachriengtu/cuocphieuluucuamengio/"
 ## Ảnh nền được kéo sang trái bấy nhiêu khi trang mở, để Dế Mèn và giọt sương vẫn lọt trong phần còn thấy.
 const PAN := 440.0
 
