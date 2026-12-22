@@ -40,7 +40,7 @@ Các câu hỏi của cửa hàng đổi theo thời gian: dưới đây là đ�
 | Mua trong ứng dụng | Không có |
 | Thiết bị | iPhone và iPad (`application/targeted_device_family=2`): cần ảnh chụp cả hai loại |
 | Bản tối thiểu | iOS 14.0 |
-| Quyền camera, micro, ảnh | Không xin; các chuỗi `privacy/*_usage_description` để trống |
+| Quyền camera, micro, ảnh | Game không xin quyền nào. Bản mẫu iOS của Godot luôn ghi ba khóa `NS*UsageDescription` vào Info.plist, nên ba chuỗi `privacy/*_usage_description` trong preset được điền câu "This game does not use…" thay vì để trống (chuỗi trống dễ bị App Store Connect báo thiếu mô tả mục đích) |
 | Bản quyền | © Oriziro Studio |
 
 **Ghi chú cho người duyệt (App Review Notes):**
