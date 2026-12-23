@@ -2120,6 +2120,15 @@ func _test_chat() -> void:
 		z.step(1.0)
 		z.press("c9")
 		_check(z.is_open(), "nút không có thì bỏ qua")
+	# Bố cục: bong bóng lời thoại không bao giờ đè lên hàng nút chọn, dù người nói đứng cao hay lời dài.
+	for head_y in [120.0, 200.0, 300.0, 420.0, 560.0]:
+		for bh in [90.0, 150.0, 220.0, 300.0]:
+			var p := ChatView.place(head_y, bh)
+			var chip_top: float = p.y - ChatView.CHIP_H * 0.5
+			_check(p.x >= ChatView.TOP - 0.01, "bong bóng không vượt mép trên (đầu %d, cao %d)" % [head_y, bh])
+			_check(p.x + bh + ChatView.BUBBLE_GAP <= chip_top + 0.01, "bong bóng nằm hẳn trên hàng nút (đầu %d, cao %d)" % [head_y, bh])
+	var low := ChatView.place(560.0, 150.0)
+	_check(is_equal_approx(low.y, 560.0 - 14.0 - ChatView.CHIP_H * 0.5), "đủ chỗ thì hàng nút nằm ngay trên đầu người nói")
 
 
 

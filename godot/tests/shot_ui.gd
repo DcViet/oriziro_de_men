@@ -44,7 +44,7 @@ func _initialize() -> void:
 		["room_tunnel2", func(): main.village.enter("tunnel2", 350.0)],
 		["field_end", func(): main.chase.open(); main.chase.mode = "field"; main.chase.x = ChaseSim.FIELD_END; main.chase.time = 2.0; main.screen = main.Scr.CHASE],
 		["chat_field", func(): main.chat.open("cricket_news"); main.chat.t = 1.0],
-		["chat_meadow", func(): main.chat.id = ""; main.screen = main.Scr.VILLAGE; main.village.beaten[0] = true; main.village.enter("meadow", 560.0); main.chat.open("cricket_friend"); main.chat.t = 1.0],
+		["chat_meadow", func(): main.chat.id = ""; main.screen = main.Scr.VILLAGE; main.village.beaten[0] = true; main.village.enter("meadow", 560.0); main.village.rival = 0; main.village.talk_id = "cricket_friend"; main.chat.open("cricket_friend"); main.chat.t = 1.0],
 		["chat_off", func(): main.chat.id = ""],
 		["room_banyan_cheer", func(): main.screen = main.Scr.VILLAGE; main.save.siege_won = true; main.village.enter("banyan", 235.0)],
 		["pantry", func(): main.village.mode = ""; main.village.home.grass = 5; main.village.home.dew = 12; main.village.enter("pantry", 560.0)],

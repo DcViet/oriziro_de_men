@@ -463,6 +463,9 @@ static func _rival(ci: CanvasItem, font: Font, s: VillageSim, i: int, x: float, 
 	# Ảnh gốc quay mặt sang trái; bề rộng âm là lật ngang.
 	var w := -RIVAL_D if s.x > x else RIVAL_D
 	ci.draw_texture_rect_region(tex_duel("anim%d.webp" % i), Rect2(x - RIVAL_D * 0.5, fl - RIVAL_D * 438.0 / 480.0, w, RIVAL_D), Rect2(480.0 * f, 0, 480, 480))
+	# Đang nói chuyện với chính đối thủ này: ẩn biển tên, vì hàng nút chọn của lời thoại nằm đúng chỗ đó.
+	if ChatView.active and s.talk_id != "" and i == s.rival:
+		return
 	var y := fl - 242.0
 	# Tên đối thủ là chữ viết tay có viền kem (đọc được cả trên nền tối) và mũi tên vàng chỉ xuống đầu.
 	var nm := "%s · %s" % [Lang.t("duel_n%d" % i), Lang.tf("h_level", [DuelSim.LEVELS[i]])]
