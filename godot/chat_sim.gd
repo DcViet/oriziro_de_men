@@ -13,8 +13,8 @@ const CHATS := {
 	"mantis_friend": {"say": "ch_mantis_friend", "choices": [["ch_rematch", "duel"], ["ch_bye", "none"]]},
 	"cutter_taunt": {"say": "ch_cutter", "choices": [["ch_duel", "duel"], ["ch_later", "none"]]},
 	"cutter_friend": {"say": "ch_cutter_friend", "choices": [["ch_rematch", "duel"], ["ch_bye", "none"]]},
-	"cricket_news": {"say": "ch_news", "choices": [["ch_fight", "siege"], ["ch_ignore", "none"]]},
-	"cricket_again": {"say": "ch_again", "choices": [["ch_fight", "siege"], ["ch_ignore", "none"]]},
+	"cricket_news": {"say": "ch_news", "choices": [["ch_fight", "siege"], ["ch_wait", "none"]]},
+	"cricket_again": {"say": "ch_again", "choices": [["ch_fight", "siege"], ["ch_wait", "none"]]},
 }
 ## Mới hiện thì chưa nhận chạm, khỏi lỡ tay.
 const TAP_WAIT := 0.25

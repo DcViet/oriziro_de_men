@@ -23,6 +23,7 @@ func _init() -> void:
 	_test_story()
 	_test_siege_hold()
 	_test_chat()
+	_test_text_fits()
 	_test_market_pad()
 	_test_gates()
 	_test_spots()
@@ -2129,6 +2130,46 @@ func _test_chat() -> void:
 			_check(p.x + bh + ChatView.BUBBLE_GAP <= chip_top + 0.01, "bong bóng nằm hẳn trên hàng nút (đầu %d, cao %d)" % [head_y, bh])
 	var low := ChatView.place(560.0, 150.0)
 	_check(is_equal_approx(low.y, 560.0 - 14.0 - ChatView.CHIP_H * 0.5), "đủ chỗ thì hàng nút nằm ngay trên đầu người nói")
+
+
+## Số dòng khi xuống dòng trong bề rộng w.
+func _rows(f: Font, s: String, w: float, size: int) -> int:
+	return roundi(f.get_multiline_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, w, size).y / f.get_height(size))
+
+
+## Lời thoại phải nằm vừa khung vẽ của nó ở cả hai ngôn ngữ: khung nào cũng cắt chữ khi quá số dòng, nên câu dài là mất chữ.
+func _test_text_fits() -> void:
+	print("lời thoại vừa khung chữ")
+	var font: Font = load("res://ui/Exo2.ttf")
+	var bold := DuelView._font(font)
+	var one_line := {"field_1": [22, 610.0], "field_2": [22, 610.0], "field_3": [22, 610.0], "end_party": [25, 670.0], "end_quake": [25, 670.0],
+		"end_crack": [25, 670.0], "end_deep": [25, 670.0], "end_plea": [28, 900.0], "end_begin": [28, 1100.0], "td_win_line": [22, 1100.0], "td_loss_line": [22, 1100.0]}
+	for li in Lang.CODES.size():
+		var code: String = Lang.CODES[li]
+		# Cảnh truyện: khung VillageView.speech rộng 720, chữ 26, tối đa 3 dòng.
+		for id in StorySim.SCENES:
+			for pair in StorySim.SCENES[id]["lines"]:
+				var say := String(Lang.TEXT[String(pair[1])][li])
+				_check(_rows(font, say, 540.0 * 720.0 / 668.0, 26) <= 3, "%s (%s) vừa 3 dòng khung truyện" % [pair[1], code])
+		# Lời ở Dốc nhện: hộp rộng 1094, chữ 24, tối đa 2 dòng.
+		for key in ["road_l0", "road_l1", "road_l2", "road_l3", "road_l4a", "road_l4b", "road_l5", "road_l6", "road_l7"]:
+			_check(_rows(bold, String(Lang.TEXT[key][li]), 1094.0, 24) <= 2, "%s (%s) vừa 2 dòng hộp thoại" % [key, code])
+		# Bong bóng trên đầu NPC: gọn trong 4 dòng để còn chỗ cho hàng nút; lời Lão Chả tối đa 4 dòng.
+		for id in ChatSim.CHATS:
+			var key := String(ChatSim.CHATS[id]["say"])
+			_check(_rows(font, String(Lang.TEXT[key][li]), 400.0 - 56.0, 21) <= 4, "%s (%s) gọn trong 4 dòng bong bóng" % [key, code])
+		for pair in ChaseSim.ESC_LINES:
+			_check(_rows(font, String(Lang.TEXT[String(pair[1])][li]), 620.0 - 64.0, 24) <= 4, "%s (%s) vừa bong bóng Lão Chả" % [pair[1], code])
+		# Chú thích một dòng.
+		for key in one_line:
+			var w := bold.get_string_size(String(Lang.TEXT[key][li]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(one_line[key][0])).x
+			_check(w <= float(one_line[key][1]), "%s (%s) vừa một dòng (%d > %d)" % [key, code, w, one_line[key][1]])
+		# Trang nhật ký: mỗi dòng viết tay rộng tối đa 533, quá thì chữ bị thu nhỏ.
+		for i in 5:
+			for n in 3:
+				var key := "jr_s%d_%d" % [i, n]
+				var w := JournalView.note_font.get_string_size(String(Lang.TEXT[key][li]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(30 * JournalView.PEN_SCALE)).x
+				_check(w <= 533.0, "%s (%s) vừa dòng nhật ký (%d > 533)" % [key, code, w])
 
 
 

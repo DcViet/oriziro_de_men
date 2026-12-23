@@ -557,8 +557,10 @@ static func _field(ci: CanvasItem, font: Font, s: ChaseSim, held: Dictionary, hi
 	var done := (s.x - ChaseSim.FIELD_START) / (ChaseSim.FIELD_END - ChaseSim.FIELD_START)
 	DuelView._bar(ci, 63, 76, 356, 12, done, DuelView.MINT)
 	var line := "field_1" if done < 0.4 else ("field_2" if done < 0.72 else "field_3")
-	DuelView._rect(ci, 640, 160, 640, 60, 26, DIM, DuelView.GOLD)
-	DuelView._text(ci, font, Lang.t(line), 640, 160, 22)
+	# Đang nói chuyện với Dế đồng thì ẩn dòng dẫn, khỏi chồng lên bong bóng lời thoại.
+	if not ChatView.active:
+		DuelView._rect(ci, 640, 160, 640, 60, 26, DIM, DuelView.GOLD)
+		DuelView._text(ci, font, Lang.t(line), 640, 160, 22)
 	# Vừa tới từ cảnh trước: sáng dần từ đen; lần đầu vượt qua thì báo XP.
 	if s.time < FIELD_FADE_IN:
 		ci.draw_rect(Rect2(0, 0, W, H), Color(0.02, 0.015, 0.01, 1.0 - s.time / FIELD_FADE_IN))

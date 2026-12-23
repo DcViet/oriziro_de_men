@@ -1,190 +1,192 @@
 # Toàn bộ lời thoại trong game (bản chờ duyệt)
 
+Bản viết lại ngày 23/12/2026: câu ngắn hơn, bỏ thành ngữ và câu đùa chêm vào, mỗi nhân vật kể một mẩu về ông Gió. Mạch truyện: Mèn muốn thành dế giỏi nhất để ông nghe tiếng mà về, rồi dần biết ông chưa bao giờ giỏi nhất; ông được nhớ vì đã ở lại, đã hỏi, đã lắng nghe tiếng gõ dưới đất. Những kẻ chặn đường (mụ nhện, Lão Chả, đàn kiến) đều có lý do riêng.
+
 Mỗi dòng: **người nói** — lời tiếng Việt. Dòng nghiêng bên dưới là bản tiếng Anh. Thứ tự theo hành trình chơi. Ghi chú trong ngoặc vuông là chỗ thoại xuất hiện.
 
 
 ## 1. Mở đầu
 [Màn cảnh thoại, lần đầu bấm Bắt đầu; có nút Bỏ qua]
 
-- **(Lời dẫn)** — Chuyện kể rằng dưới gốc đa làng có chú dế tên Mèn Gió: chạy thì nhanh hơn gió, nhảy thì cao hơn cỏ, còn khoe thì… khỏi ai bì.
-  - _They say that under the village banyan lived a cricket named Mèn Gió: faster than the wind, higher than the grass, and as for bragging, nobody could touch him._
-- **(Lời dẫn)** — Cổ quàng chiếc khăn đỏ của ông Gió, ông đi xa chưa thấy về. Ông dặn: “Đi cho xa, rồi ngoảnh lại xem ai đi cùng. Đi một mình thì chỉ có cái bóng vỗ tay.”
-  - _Around his neck, the red scarf of Grandpa Gió, who went far and never came back. He used to say: “Go far, then look back to see who walks with you. Walk alone and only your shadow will clap.”_
-- **Mèn** — Ông ơi, hôm nay cháu ra Đồi cỏ lập nghiệp! Cháu mà không thành dế giỏi nhất vùng, cháu xin nhịn ba bữa sương!
-  - _Grandpa, today I head to the meadow to make my name! If I am not the best cricket around, I will skip three breakfasts of dew!_
-- **(Lời dẫn)** — Mèn chưa biết, “giỏi nhất vùng” khó hơn “nhanh nhất xóm” nhiều. Nhất là khi cái mồm cứ chạy trước cái chân.
-  - _Mèn did not yet know that “best around” is far harder than “fastest in the village”. Especially when the mouth keeps running ahead of the legs._
+- **(Lời dẫn)** — Dưới gốc đa làng có chú dế tên Mèn Gió. Chạy nhanh, nhảy cao, và tin rằng thế là đủ.
+  - _Under the village banyan lived a cricket named Mèn Gió. He ran fast, jumped high, and believed that was enough._
+- **(Lời dẫn)** — Chiếc khăn đỏ trên cổ là của ông Gió. Một sáng ông đi, để khăn lại trên bàn, không dặn một lời.
+  - _The red scarf at his neck was Grandpa Gió's. One morning Grandpa left it on the table and walked away without a word._
+- **Mèn** — Ông đi được thì cháu cũng đi được. Cháu sẽ thành dế giỏi nhất vùng, để ông nghe tiếng mà về.
+  - _If Grandpa could go, so can I. I will be the best cricket around, so he hears of it and comes home._
+- **(Lời dẫn)** — Mèn chưa biết: cả vùng này nhớ ông Gió vì một lẽ khác hẳn.
+  - _Mèn did not know yet: this land remembers Grandpa Gió for a very different reason._
 
 ## 2. Đồi cỏ: Dế đồng
 [Bong bóng trên đầu Dế đồng, có nút chọn]
 
 Lần đầu (chưa thắng):
 
-- **Dế đồng** — Đứng lại, nhóc đội nón! Đồi cỏ này ta trông, qua đường phải có vé. Vé của ta là… một trận thắng!
-  - _Halt, hat boy! I watch over this meadow and passing costs a ticket. My ticket is… one victory!_
-  - Nút chọn: Thách đấu! / Mặc kệ
-  - Nếu chọn "Mặc kệ": Dế đồng cười hô hố: “Gan chưa to bằng cái nón!”
+- **Dế đồng** — Đứng lại. Từng có kẻ qua đây vặt trụi cả Bãi Cỏ Sương. Muốn qua thì đấu với tôi đã.
+  - _Stop. Someone once came through and stripped the Dewy Pasture bare. Want to pass? Fight me first._
+  - Nút chọn: Nhận lời / Bỏ đi
+  - Nếu chọn "Bỏ đi": Dế đồng nhún vai: “Không đấu thì không qua.”
 
 Sau khi đã thắng:
 
-- **Dế đồng** — Ôi chao, bạn Mèn! Chưa gãy chân nào chứ? Muốn ra Bãi Cỏ Sương thì cứ bảo, tôi dẫn, khỏi phải chui hang cho lấm đầu!
-  - _Well, if it is not my friend Mèn! No broken legs? If you want the Dewy Pasture, just say so. I will take you, no crawling through holes!_
-  - Nút chọn: Tới Bãi Cỏ Sương / Đấu lại một trận / Chào bạn
+- **Dế đồng** — Mầm ngoài bãi lên xanh rồi. Đi không, tôi dẫn?
+  - _The sprouts at the pasture are up. Shall I take you?_
+  - Nút chọn: Tới Bãi Cỏ Sương / Đấu lại / Tạm biệt
 
 ## 3. Sau khi thắng Dế đồng lần đầu
 [Cảnh thoại toàn màn]
 
-- **Dế đồng** — Trời, cậu đánh hay thật! Thôi tôi chịu. Hồi nãy tôi hỗn, cho tôi xin lỗi cái!
-  - _Goodness, you fight well! I give up. I was rude earlier, so I owe you an apology!_
-- **Mèn** — Thôi không sao. Tôi cũng khoe hơi quá, cái mồm đi trước cái chân. Thắng thua một trận, vẫn là hàng xóm.
-  - _Never mind. I bragged a bit much too, my mouth ran ahead of my legs. Win or lose, we are still neighbours._
-- **Dế đồng** — Vậy là bạn nhé! Dặn nhỏ: ăn quả nhớ kẻ trồng cây, hái cỏ ở Bãi Cỏ Sương nhớ chừa mầm cho vụ sau, kẻo năm tới cả làng ăn gió.
-  - _Friends, then! A small tip: remember who planted the tree when you eat its fruit. Leave some sprouts at the Dewy Pasture, or next year the whole village will eat wind._
+- **Dế đồng** — Tôi thua. Mà cái khăn đỏ kia… cậu là cháu ông Gió?
+  - _I lost. But that red scarf… are you Grandpa Gió's grandchild?_
+- **Mèn** — Anh biết ông tôi? Chắc ông chưa thua ai ở đồi này.
+  - _You knew him? I bet he never lost to anyone on this hill._
+- **Dế đồng** — Thua suốt. Nhưng hồi bãi bị vặt trụi, chỉ có ông ở lại gieo từng mầm. Đi, tôi dẫn. Hái thì chừa gốc.
+  - _He lost all the time. But when the pasture was stripped, only he stayed to replant it, sprout by sprout. Come. Leave the roots when you pick._
 
 ## 4. Hang bí mật: thư của ông Gió
 [Cảnh thoại khi nhảy 3 lần ở Cánh đồng, lần đầu tìm ra lối]
 
-- **(Lời dẫn)** — Lối ẩn mở ra. Trên bàn trong hang bí mật có một bức thư cũ, nét chữ ngoằn ngoèo của ông.
-  - _A hidden way opens. On the table in the secret burrow lies an old letter in Grandpa's wobbly handwriting._
-- **Ông Gió** — Cháu yêu, đọc được thư này thì cháu đủ lớn để tự lần ra hang bí mật rồi. Giỏi! Giỏi hơn ông hồi bằng tuổi cháu, hồi ấy ông còn lạc ngay trong nhà mình.
-  - _Dear child, if you read this you are grown enough to find my secret burrow. Well done! Better than me at your age, when I got lost in my own house._
-- **Ông Gió** — Dưới rễ gốc đa còn một xứ sở của loài mối. Họ hiền, họ chăm, mà ít ai ngó tới, vì ai cũng bận khen mình.
-  - _Beneath the banyan roots lies a land of termites. Gentle, hard-working, and little noticed, because everyone is busy praising themselves._
-- **Ông Gió** — Một ngày kia họ có thể gõ cửa nhờ cậy. Ông chỉ xin cháu một điều: đừng quay lưng. Quay lưng thì dễ, ngoảnh lại mới khó.
-  - _One day they may knock for help. I ask only one thing: do not turn your back. Turning away is easy; turning back is hard._
-- **Ông Gió** — Đi nhanh thì tới sớm, đi cùng nhau thì tới xa. Giữ cái khăn đỏ cho cẩn thận, nó từng cứu ông khỏi ba trận cảm và một con ếch.
-  - _Go fast and you arrive early; go together and you arrive far. Look after the red scarf; it once saved me from three colds and a frog._
+- **(Lời dẫn)** — Trên bàn trong hang bí mật có một bức thư cũ. Nét chữ ngoằn ngoèo của ông.
+  - _On the table in the secret burrow lies an old letter, in Grandpa's wobbly hand._
+- **Ông Gió** — Mèn à. Cháu tìm được chỗ này tức là đã đi đủ xa để biết: ông không giỏi nhất vùng. Chưa bao giờ.
+  - _Mèn. If you found this place, you have gone far enough to know: I was never the best around. Not once._
+- **Ông Gió** — Dưới rễ đa có xứ sở của loài mối. Đêm đêm họ gõ lên trần hang. Cả làng nghe thấy, rồi ngủ tiếp.
+  - _Under the banyan roots lies the land of the termites. Each night they knock on their ceiling. The village hears it and goes back to sleep._
+- **Ông Gió** — Ông không ngủ tiếp được, nên ông xuống xem ai gõ. Ông không bỏ cháu. Ông chỉ đi lâu hơn ông tính.
+  - _I could not sleep, so I went down to see who was knocking. I did not leave you. I have only been gone longer than I meant._
+- **Ông Gió** — Khăn đỏ ông để lại cho cháu. Dưới ấy có ai lên tìm, thấy khăn là họ biết đã gõ đúng cửa.
+  - _The red scarf I left for you. If anyone from below comes looking, the scarf will tell them they knocked on the right door._
 
-Dòng hiện ở đầu màn: Một lối ẩn hiện ra! Hang bí mật của ông Gió đây: xưởng may, phòng nhạc và đủ thứ phòng ông giấu kỹ.
+Dòng hiện ở đầu màn: Một lối ẩn hiện ra! Hang bí mật của ông Gió: xưởng may, phòng nhạc và những phòng ông giấu kỹ.
 
-Khi lối còn khóa: Lối vào mấy phòng này được giấu kỹ đâu đó ngoài Cánh đồng. Ai giấu? Ông Gió chứ ai.
+Khi lối còn khóa: Lối vào mấy phòng này ông Gió giấu ở đâu đó ngoài Cánh đồng.
 
 ## 5. Dế chũi (hang trống)
 [Bong bóng trước khi đấu, rồi cảnh thoại sau lần thắng đầu]
 
-- **Dế chũi** — Này này! Nhà người ta mà xông vào như chạy giặc thế? Gõ cửa đã chứ! Muốn qua lối này thì thử sức với tôi.
-  - _Hey, hey! Charging into someone's home like it is a battlefield? Knock first! Want to pass this way? Try me._
-  - Nút chọn: Xin phép, cho tôi thử sức / Xin lỗi, tôi đi ngay
+- **Dế chũi** — Gõ cửa đã chứ! Nhà tôi tối, nhưng vẫn là nhà. Muốn qua thì xin cho phải phép.
+  - _Knock first! My home is dark, but it is still a home. If you want to pass, ask properly._
+  - Nút chọn: Xin phép thử sức / Xin lỗi, tôi về
 
 Đã thắng, gặp lại:
 
-- **Dế chũi** — Lại ghé nhà tôi à? Vào đi, nhớ chùi chân. Chơi hay đấu lại cũng được.
-  - _Visiting again? Come in, and wipe your feet. A chat or a rematch, either is fine._
-  - Nút chọn: Đấu lại một trận / Chào bạn
+- **Dế chũi** — Vào đi, nhớ chùi chân. Đêm qua dưới đất lại có tiếng gõ.
+  - _Come in, and wipe your feet. The knocking came again last night._
+  - Nút chọn: Đấu lại / Tạm biệt
 
 Cảnh sau lần thắng đầu:
 
-- **Dế chũi** — Cậu khá lắm, lại còn biết xin phép. Hiếm đấy, xưa nay khách đến nhà tôi toàn đạp cửa.
-  - _You are good, and you even asked permission. Rare! Visitors to my house usually kick the door in._
-- **Mèn** — Cảm ơn bạn. Cái tật xông vào như gió phải chữa thôi, kẻo gió thổi bay cả cánh cửa nhà người ta.
-  - _Thank you. I must cure this habit of blowing in like the wind, before the wind blows off someone's door._
-- **Dế chũi** — Lối lên Bãi Cỏ Sương ở cuối hang. Đi nhẹ chân thôi, trên đầu cậu là mái nhà của cả họ nhà tôi đấy.
-  - _The way up to the Dewy Pasture is at the end of the tunnel. Tread lightly, the ground over your head is the roof of my whole clan._
+- **Dế chũi** — Cậu xin phép rồi mới đánh. Trước cậu, chỉ có một người làm thế.
+  - _You asked before you fought. Only one other ever did that._
+- **Mèn** — Người quàng khăn đỏ ạ?
+  - _Someone in a red scarf?_
+- **Dế chũi** — Ừ. Ông ấy hay áp tai xuống nền nhà tôi, bảo dưới ấy có tiếng gõ. Lối lên bãi ở cuối hang, đi nhẹ chân.
+  - _Yes. He used to press an ear to my floor and say something was knocking below. The way up is at the end. Tread lightly._
 
 ## 6. Bọ ngựa (Quán trà)
 [Bong bóng trước khi đấu, rồi cảnh thoại sau lần thắng đầu]
 
-- **Bọ ngựa** — Mời cậu ngồi, uống chén trà đã. Nóng vội thì trà nào cũng đắng, đòn nào cũng hụt. Cậu đến học võ hay đến khoe võ?
-  - _Sit down, have some tea. To the hasty, every tea is bitter and every blow misses. Have you come to learn martial arts, or to show them off?_
-  - Nút chọn: Xin được chỉ giáo / Để lúc khác
+- **Bọ ngựa** — Ngồi đã. Trà nóng thì phải chờ. Cậu đến để học, hay để thắng?
+  - _Sit. Hot tea must be waited for. Have you come to learn, or to win?_
+  - Nút chọn: Cháu đến để học / Để lúc khác
 
 Đã thắng, gặp lại:
 
-- **Bọ ngựa** — Trà còn nóng, đấm đá chắc cũng chưa nguội. Muốn tập thêm thì ta tiếp, có công mài sắt, có ngày nên kim.
-  - _The tea is still hot, and I suppose the fighting spirit has not cooled either. Want more practice? Persistence turns an iron bar into a needle._
-  - Nút chọn: Đấu lại một trận / Chào bạn
+- **Bọ ngựa** — Trà vừa tới. Uống, hay tập?
+  - _The tea is just right. Drink, or train?_
+  - Nút chọn: Đấu lại / Tạm biệt
 
 Cảnh sau lần thắng đầu:
 
-- **Bọ ngựa** — Chân tay nhanh như chớp, nhưng nhanh chưa phải là mạnh. Mạnh là biết lúc nào thu tay về, nhất là khi trà sắp nguội.
-  - _Quick as lightning, but quick is not strong. Strong is knowing when to pull back, especially before the tea gets cold._
-- **Mèn** — Dạ cháu nhớ. Cháu đánh để giữ nhà, không đánh để lên mặt.
-  - _Yes, sir. I fight to protect my home, not to put on airs._
-- **Bọ ngựa** — Biết thế là hơn khối dế ta từng gặp. Đường ra võ đài Gốc Đa mở rồi. Ở đó có Xén tóc: tính như trâu, bụng như bồ tát.
-  - _Better than most crickets I have met. The road to the Banyan arena is open. There lives Longhorn: stubborn as an ox, kind as a saint._
+- **Bọ ngựa** — Cậu thắng. Giờ nói ta nghe: thắng rồi, cậu được gì?
+  - _You won. Now tell me: what did winning get you?_
+- **Mèn** — Cháu… chưa nghĩ tới. Cháu chỉ muốn xứng với cái khăn này.
+  - _I… never thought about it. I only want to deserve this scarf._
+- **Bọ ngựa** — Ông cậu cũng ngồi đúng chỗ đó, cũng không trả lời được. Chén kia ta vẫn để phần ông ấy. Đường ra Gốc Đa mở rồi.
+  - _Your grandfather sat right there and could not answer either. I still keep that cup for him. The way to the Banyan is open._
 
 ## 7. Xén tóc (võ đài Gốc Đa)
 [Bong bóng trước khi đấu, rồi cảnh thoại sau lần thắng đầu]
 
-- **Xén tóc** — Hô hô! Lại có đứa dám lên võ đài Gốc Đa! Ta là Xén tóc, từ bé đến giờ chưa ai quật ngã được ta, kể cả… gió!
-  - _Ho ho! Another brave one on the Banyan arena! I am Longhorn, and no one has ever thrown me, not even… the wind!_
-  - Nút chọn: Thách đấu! / Để lúc khác
+- **Xén tóc** — Lên đài đi! Ở Gốc Đa này chưa ai quật ngã được ta. Cũng chưa ai ở lại sau trận đấu.
+  - _Step up! No one at the Banyan has ever thrown me. No one has ever stayed after the bout, either._
+  - Nút chọn: Nhận lời / Để lúc khác
 
 Đã thắng, gặp lại:
 
-- **Xén tóc** — Ơ kìa bạn Mèn! Lại ngứa chân tay hả? Võ đài lúc nào cũng mở, chiếu lúc nào cũng trải.
-  - _Well, friend Mèn! Itching for a bout again? The arena is always open and the mat is always spread._
-  - Nút chọn: Đấu lại một trận / Chào bạn
+- **Xén tóc** — Lại đây! Đấu xong nhớ ở lại uống sương nhé.
+  - _Come on up! And stay for some dew afterwards._
+  - Nút chọn: Đấu lại / Tạm biệt
 
 Cảnh sau lần thắng đầu:
 
-- **Xén tóc** — Chịu thật! Thắng xong còn chìa tay kéo tôi dậy, ai dạy cậu cái nết ấy?
-  - _Incredible! You won and still pulled me up. Who taught you manners like that?_
-- **Mèn** — Ông tôi dạy. Đánh xong vẫn là hàng xóm, ai ở một mình được trên cái gốc đa này.
-  - _My grandpa did. After the fight we are still neighbours; nobody lives alone on this banyan._
-- **Xén tóc** — Nghe được! Gốc Đa có chuyện gì cứ hú tôi. Một cây làm chẳng nên non, ba cây chụm lại nên hòn núi cao.
-  - _Well said! If trouble comes to the Banyan, just holler. One tree makes no hill; three together make a mountain._
+- **Xén tóc** — Ngã rồi… Ơ, cậu còn chìa tay ra à?
+  - _I am down… Wait, you are holding out a hand?_
+- **Mèn** — Ông tôi bảo: đỡ người ta dậy rồi mới tính là xong trận.
+  - _Grandpa said a bout is not over until you help the other one up._
+- **Xén tóc** — Bao năm ta chờ một kẻ đủ sức quật ta. Hóa ra ta chờ một kẻ chịu ở lại. Gốc Đa có chuyện, cứ gọi.
+  - _For years I waited for someone who could throw me. Turns out I wanted someone who would stay. Call if the Banyan needs me._
 
 ## 8. Chợ Lá: Chị Phấn nhờ giúp (không bắt buộc)
 [Cảnh thoại khi chạm chị Phấn ở cuối chợ]
 
-- **Mèn** — Cuối chợ ồn như vỡ tổ ong. Sao khách đi chợ cứ đứng cả ngoài đường vậy?
-  - _The end of the market buzzes like a kicked beehive. Why is everyone standing out in the road?_
-- **Chị Phấn** — Còn sao nữa! Mụ Tơ Sắt giăng tơ chặn Dốc nhện, qua đường phải nộp gạo, còn bảo là “phí bảo vệ”. Bảo vệ cái gì không rõ, chỉ thấy mất gạo.
-  - _What else! Old Iron Web strung silk across the Spider Slope and charges rice to pass, calling it a “protection fee”. Protecting what, nobody knows. We only see the rice vanish._
-- **Chị Phấn** — Chị không ép cậu đâu. Ai ngại thì cứ đi tiếp ngả đường đồng. Nhưng ngoài đó có Lão Chả hay rình dế, cũng chẳng hiền hơn mụ nhện là mấy.
-  - _I will not force you. If you would rather not, take the field road. But Old Cha lurks out there hunting crickets, and he is hardly gentler than the spider._
-- **Mèn** — Dân chợ bị bắt nạt mà làm ngơ thì ăn cơm sao nổi. Để tôi lên xem mụ giăng tơ hay giăng… bẫy.
-  - _How could I eat my rice if I looked away while market folk are bullied? Let me see whether she spins silk or… traps._
+- **Mèn** — Chợ họp mà khách đứng cả ngoài đường. Có chuyện gì vậy chị?
+  - _It is market day, yet everyone is standing in the road. What happened?_
+- **Chị Phấn** — Mụ Tơ Sắt giăng tơ ngang Dốc nhện, qua thì nộp ba hạt gạo. Cụ Kiến nộp đến hạt cuối cùng rồi.
+  - _Madam Ironsilk strung silk across the Spider Slope. Three grains of rice to pass. Old Ant has paid down to his last grain._
+- **Chị Phấn** — Chị không ép em. Đường đồng cũng tới nơi, nhưng ngoài ấy có Lão Chả.
+  - _I will not push you. The field road gets there too, but Old Cha hunts out there._
+- **Mèn** — Hạt gạo cuối cùng của cụ Kiến ư? Để em lên dốc đòi lại.
+  - _Old Ant's last grain? I am going up that slope to get it back._
 
 ## 9. Dốc nhện: cuộc đối đầu Mụ Tơ Sắt
 [Hộp thoại trong màn Dốc nhện, theo trang]
 
 - **Chị Phấn** — Chị Phấn    “Cẩn thận! Dưới lớp lá có tơ căng ngang đường!”
   - _Sister Phấn    “Careful! There is silk strung under the leaves!”_
-- **Mụ Tơ Sắt** — Này, mũ rơm! Ai cho mi động vào tơ của bà? Đường này bà giăng, muốn qua thì đặt ba hạt gạo xuống, không thì để lại… cái nón!
-  - _Hey, straw hat! Who said you could touch my silk? I strung this road. Put down three grains of rice to pass, or leave… that hat!_
-- **Mèn** — Đường làng là của chung. Bà giăng tơ chặn lối thì ai đi chợ cho nổi? Đường nhà bà chắc?
-  - _The village road belongs to everyone. How can anyone get to market with your silk in the way? Is this your private yard?_
-- **Cụ Kiến** — Bao năm chợ yên ả, nay qua dốc cũng bị đòi gạo. Già này răng long, chẳng còn sức cãi, đành ngậm ngùi…
-  - _Years of peaceful market, and now crossing the slope costs rice. I am old and toothless, with no strength to argue, so I just sigh…_
-- **Nhện Khăn Đỏ** — Nộp đi mà! Chúng tôi cũng chẳng muốn đâu, nhưng bà chủ bắt thế, không nộp là bà phạt. Xin đừng làm khó kẻ làm công.
-  - _Just pay! We do not like it either, but the boss orders it and fines us otherwise. Please do not make it hard for hired hands._
-  - (Chọn) 1   Gọi dân chợ  ·  Bớt một lính → hero: Nghe kìa! Cả chợ đang kéo tới. Ai chưa muốn dính thì tránh sang bên cho đỡ vướng!
-  - (Chọn) 2   Thách đấu  ·  +50% nộ → hero: Trả đường cho dân chợ! Bà muốn chặn thì chặn tôi trước đã, tôi chắc hơn mớ tơ của bà!
-- **Mụ Tơ Sắt** — Khá lắm, nhóc con! Để xem cặp chân ấy có nhanh hơn tơ bà không. Bọn bay đâu, vây lại!
-  - _Cheeky brat! Let us see if those legs beat my silk. Where are you lot? Surround him!_
-- **Chị Phấn** — Chúng chạy tóe khói rồi! Dốc nhện thông rồi, cả chợ lại đi lại được.
-  - _They ran off in a cloud of smoke! The Spider Slope is clear, and the whole market can pass again._
-- **Ong Mật** — Một mình thì sợ, đông người thì mụ nào cũng hóa mèo ướt. Từ mai cả chợ rủ nhau đi chung nhé!
-  - _Alone we are scared; together even that bully turns into a wet cat. From tomorrow we all walk together!_
+- **Mụ Tơ Sắt** — Ai cho mi tháo tơ của bà? Bà giăng ở dốc này từ khi chưa có chợ. Muốn qua thì nộp gạo.
+  - _Who said you could undo my silk? I spun on this slope before there was a market. Pay rice to pass._
+- **Mèn** — Đường là của chung. Bà trả gạo cho cụ Kiến đi.
+  - _The road belongs to everyone. Give Old Ant his rice back._
+- **Cụ Kiến** — Thôi cháu. Ba hạt gạo lão nhịn được. Chỉ là xưa nay lão chưa từng phải cúi đầu mới được qua dốc.
+  - _Let it be, child. I can go without three grains. It is only that I never had to bow my head to cross this slope before._
+- **Nhện Khăn Đỏ** — Bọn tôi làm công thôi. Mà mỗi phiên chợ, các người giẫm nát cả một mùa tơ. Bà chủ cũng phải ăn chứ.
+  - _We only work here. But every market day you lot trample a whole season of silk. The boss has to eat too._
+  - (Chọn) 1   Gọi dân chợ  ·  Bớt một lính → hero: Vậy gọi cả chợ lên đây nói cho ra lẽ. Ai không muốn đánh thì tránh sang bên.
+  - (Chọn) 2   Thách đấu  ·  +50% nộ → hero: Giẫm tơ là sai. Bắt cụ già nộp gạo cũng sai. Muốn chặn thì chặn tôi trước!
+- **Mụ Tơ Sắt** — Nói lý với bà à? Lý của bà là tơ. Bọn bay, vây lại!
+  - _Reason with me? Silk is my reason. Surround him!_
+- **Chị Phấn** — Mụ rút rồi, dốc thông rồi! Mà này… tơ rách dưới chân mình nhiều thật.
+  - _She is gone, the slope is clear! Although… there really is a lot of torn silk under our feet._
+- **Ong Mật** — Thì từ mai cả chợ đi lối trên, chừa lối dưới cho nhà nhện. Đường đủ rộng mà.
+  - _Then from tomorrow the market takes the upper path and leaves the lower one to the spiders. There is room for both._
 
 ## 10. Sang đoạn rượt đuổi (chỉ nhắc nhở)
 [Cảnh thoại ngắn; nếu đã giúp ở Dốc nhện thì Cụ Kiến nhắc, nếu bỏ qua thì chị Phấn gọi với theo]
 
 Đã giúp:
 
-- **Cụ Kiến** — Khoan, nghe kìa… tiếng cánh vỗ! Lão Chả đấy, cái lão săn dế như đi chợ. Ngoài đường đồng lão rình dữ lắm.
-  - _Wait, listen… wings! Old Cha, the fellow who hunts crickets like he is shopping. He lurks something fierce on the field road._
-- **Cụ Kiến** — Hồi trẻ ông Gió cháu cũng chạy té khói vì lão. Cứ ngó trời mà đi, thấy bụi lúa rậm thì chui vào. Đừng tự ái, chui là khôn.
-  - _Your Grandpa Gió ran for his life from him in his youth too. Watch the sky, and duck into any thick rice clump. Do not be proud; ducking is wise._
-- **Mèn** — Cháu nhớ rồi ạ. Chui là khôn, cháu chạy về Gốc Đa đây!
-  - _I will remember. Ducking is wise! I am off to the Banyan!_
+- **Cụ Kiến** — Khoan. Nghe tiếng cánh không? Lão Chả đấy. Lão đói từ đầu mùa.
+  - _Wait. Hear those wings? That is Old Cha. He has been hungry since the season began._
+- **Cụ Kiến** — Ông Gió cháu thoát lão ba lần. Không nhờ nhanh đâu. Nhờ biết chui vào bụi lúa đúng lúc.
+  - _Your Grandpa Gió got away from him three times. Not by being fast. By knowing when to dive into the rice._
+- **Mèn** — Ông cháu mà cũng phải trốn ạ?… Cháu nhớ rồi. Cháu về Gốc Đa đây.
+  - _Grandpa had to hide too?… I will remember. I am heading for the Banyan._
 
 Bỏ qua, đi thẳng:
 
-- **Chị Phấn** — Cậu dế ơi, coi chừng! Lão Chả săn dế đang lượn trên đồng, lão không đi dạo đâu. Thấy bụi lúa rậm thì chui vào núp!
-  - _Little cricket, beware! Old Cha is circling the fields, and he is not out for a stroll. Duck into any thick rice clump you see!_
-- **Mèn** — Em nghe cánh vỗ rồi ạ. Em sẽ ngó trời mà đi, chân chạy trước, miệng… thôi khỏi khoe.
-  - _I hear the wings. I will watch the sky as I go, legs first, and the mouth… no bragging this time._
+- **Chị Phấn** — Đi đường đồng thì nhớ ngó trời, Lão Chả đang lượn. Thấy bụi lúa rậm là chui vào, đừng tiếc cái nón.
+  - _On the field road, watch the sky. Old Cha is circling. Dive into any thick rice you see, and never mind the hat._
+- **Mèn** — Em nghe tiếng cánh rồi. Lúc về, em sẽ ghé lại dốc.
+  - _I hear the wings. On my way back, I will return to the slope._
 
 ## 11. Rượt đuổi và trốn vào vòm lúa
 [Lão Chả nói sau khi Mèn chui vào vòm lúa]
 
-- **Lão Chả** — Hừ! Chui vào bụi lúa rồi sao? Giỏi thì ở đó đến mai! Lần sau ta bắt được, ta nhổ cả cái nón của ngươi!
-  - _Hmph! Hiding in the rice? Stay there until tomorrow if you dare! Next time I catch you, I will pluck that hat clean off!_
-- **Lão Chả** — Coi chừng đó, dế con! Đời ta chưa con dế nào chạy thoát ba lần liền!
-  - _Watch yourself, little cricket! No cricket in my life has escaped three times running!_
+- **Lão Chả** — Chui vào lúa rồi à. Khá. Ông mày ngày xưa cũng chui đúng bụi ấy.
+  - _Into the rice, eh? Not bad. Your grandfather dived into that very clump._
+- **Lão Chả** — Ta không thù gì mày, dế con. Ta đói. Mai ta lại bay.
+  - _I have nothing against you, little cricket. I am hungry. Tomorrow I fly again._
 
 Chữ nhắc khi chơi: “Lão Chả đuổi tới!”, “Nhảy qua quả gai  ·  Giữ cúi để tránh ong”, “Vấp 3 lần, Dế Mèn sẽ bị gắp xuống hang.”, “Nhảy!”, “Giữ cúi!”, “Vấp rồi!”, “Dế Mèn dạo trên đường Gốc Đa…”, “Đường Gốc Đa”
 
@@ -200,16 +202,16 @@ Chữ nhắc khi chơi: “Lão Chả đuổi tới!”, “Nhảy qua quả gai
 
 ## 13. Cánh đồng Lúa Vàng và tin của Dế đồng
 
-Chữ gợi ý trên đường: Lúa chín vàng tới chân trời. Đẹp thế này mà có kẻ rình ăn thịt dế, phí của trời thật! / Đàn kiến đỏ kéo ngang đồng, vội như đi chữa cháy, mặt ai cũng tái như tàu lá chuối… / Dế đồng đứng chờ cuối đường, mặt mày hớt hải, có tin gấp!
+Chữ gợi ý trên đường: Lúa chín vàng tới chân trời. Tim Mèn vẫn còn đập. / Kiến đỏ cắt ngang đồng. Con nào cũng cõng trứng. / Dế đồng đứng chờ cuối đường, mặt đầy lo âu.
 
-- **Dế đồng** — Mèn ơi, tai họa! Kiến đỏ kéo về Gốc Đa đen kịt như đi trẩy hội, mà mặt ai cũng tái như tàu lá chuối! Về giữ làng với tôi!
-  - _Mèn, disaster! Red ants are marching on the Banyan, black as a festival crowd, every face pale as a banana leaf! Come defend the village with me!_
-  - Nút chọn: Chiến! / Mặc kệ
+- **Dế đồng** — Mèn! Kiến đỏ kéo kín lối về Gốc Đa. Lạ lắm: chúng không mang lương, chỉ cõng trứng.
+  - _Mèn! Red ants fill the road to the Banyan. Strange thing: they carry no food, only eggs._
+  - Nút chọn: Về Gốc Đa! / Chưa đi
 
 Nói lại lần sau:
 
-- **Dế đồng** — Kiến vẫn kéo về Gốc Đa đen cả lối! Cậu đi với tôi hay đứng đó ngó?
-  - _The ants are still swarming up to the Banyan! Are you coming with me, or just standing there watching?_
+- **Dế đồng** — Kiến vẫn đang kéo về Gốc Đa. Cậu đi chứ?
+  - _The ants are still heading for the Banyan. Are you coming?_
 
 ## 14. Trận thủ thành Gốc Đa
 
@@ -221,48 +223,48 @@ Nói lại lần sau:
 - Bão lá đánh cả đường và hồi sau 15 giây. Phím Space để gọi đợt.
 - Cây nhận từ hành trình được trồng miễn phí một lần mỗi trận.
 
-Kết trận thắng: Cả xóm chung tay, mái Gốc Đa còn nguyên, chỉ cái nón của Mèn hơi móp.
+Kết trận thắng: Cửa Gốc Đa còn nguyên. Đàn kiến lặng lẽ quay đi.
 
-Kết trận thua (gợi ý): Mẹo: trồng Hoa sương trước bẫy Nấm lửa, kiến sẽ ngoan hơn hẳn.
+Kết trận thua (gợi ý): Mẹo: trồng Hoa sương trước Nấm lửa để kiến đi chậm lại.
 
 Nếu Mèn về hang giữa trận, ở hang: Trận thủ thành đang tạm nghỉ. Ra Đồi cỏ rồi đi theo mọi người tới Gốc Đa.
-Ra Đồi cỏ lúc đó: Ơ, Dế đồng đâu rồi? Mọi người ra Gốc Đa giữ làng cả rồi! Mau theo kẻo muộn.
+Ra Đồi cỏ lúc đó: Dế đồng đi rồi. Cả xóm đã ra Gốc Đa giữ làng, mau theo!
 
 ## 15. Sau trận thắng
 [Cảnh thoại toàn màn]
 
-- **Mèn** — Chúng rút rồi! Gốc Đa còn nguyên cái mái!
-  - _They are retreating! The Banyan still has its roof!_
-- **Dế chũi** — Nhờ cả xóm chung tay, với lại nhờ cậu hô to nhất.
-  - _Thanks to the whole village, and to you, who shouted the loudest._
-- **Mèn** — Mà khoan… Kiến Vương đang cõng một con kiến què. Đánh nhau gì mà lạ vậy, chúng giống kẻ chạy nạn hơn là giặc.
-  - _Wait… the Ant King is carrying a limping ant. What kind of invasion is this? They look more like refugees than raiders._
-- **Cụ Kiến** — Cháu tinh đấy. Kẻ gõ cửa lúc hoạn nạn chưa chắc là giặc, có khi là khách đang cần giúp. Hỏi cho rõ rồi hãy ra tay, kẻo ném chuột vỡ cả bình.
-  - _Sharp eyes, child. One who knocks in trouble is not always an enemy; maybe a guest in need. Ask first, then act, or you will smash the vase chasing the mouse._
-- **Mèn** — Cháu nhớ rồi. Lần sau cháu hỏi trước, đánh để sau.
-  - _I will remember. Next time I ask first and fight later._
-- **(Lời dẫn)** — Đêm ấy Gốc Đa mở hội, sương cỏ bày tràn lan. Chẳng ai ngờ dưới rễ cây, có kẻ đang thở dài…
-  - _That night the Banyan held a feast, dew and grass in heaps. No one guessed someone beneath the roots was sighing…_
+- **Mèn** — Chúng rút rồi! Gốc Đa giữ được rồi!
+  - _They are pulling back! The Banyan held!_
+- **Dế chũi** — Cả xóm cùng giữ đấy. Mà sao cậu không reo?
+  - _The whole village held it. But why are you not cheering?_
+- **Mèn** — Kiến Vương cõng một con kiến què. Lính đi sau toàn cõng trứng. Giặc nào lại thế?
+  - _The Ant King is carrying a lame ant. The soldiers behind carry only eggs. What kind of raiders do that?_
+- **Cụ Kiến** — Kiến không bỏ tổ khi còn tổ, cháu ạ. Chúng đến xin chỗ ở, mà ta chưa kịp hỏi.
+  - _Ants do not leave a nest while there is still a nest, child. They came asking for shelter, and we never stopped to ask._
+- **Mèn** — Vậy là hôm nay cháu thắng nhầm người rồi.
+  - _Then today I beat the wrong ones._
+- **(Lời dẫn)** — Đêm ấy Gốc Đa mở hội. Mèn ngồi ngoài rìa, áp tai xuống đất. Dưới rễ cây có tiếng gõ.
+  - _That night the Banyan feasted. Mèn sat at the edge, an ear to the ground. Beneath the roots, something was knocking._
 
-Về Gốc Đa sau trận: Cả đội tụ về Gốc Đa ăn mừng, cỏ sương bày đầy!
+Về Gốc Đa sau trận: Cả xóm tụ về Gốc Đa ăn mừng.
 
 ## 16. Đoạn kết Phần I
 [Chữ trên màn kết]
 
-- Gốc Đa mở hội, có cả sương lẫn cỏ!
-- Bỗng mặt đất rùng mình, như ai trở mình dưới chiếu…
+- Gốc Đa mở hội. Tiếng cười át cả tiếng gõ dưới đất.
+- Rồi mặt đất rùng mình.
 - Một đường nứt toác ra dưới rễ cây đa.
 - Chú mối bị thương
-- “Đất sụp rồi… xin chớ quay lưng với chúng tôi…”
-- Sâu dưới lòng đất, một thành phố khổng lồ đang lung lay…
+- “Khăn đỏ… ông Gió dặn tìm khăn đỏ. Dưới ấy đất đang sụp…”
+- Sâu dưới lòng đất, cả một thành phố đang lung lay…
 - DẾ MÈN VÀ VÙNG ĐẤT MỐI
-- Chuyến đi mới sắp bắt đầu…
+- Lần này, Mèn đi để tìm một người.
 - Coming Soon — Part II
 
 ## 17. Trang nhật ký (Mèn tự viết)
 
-- **Ngày đầu lên đường**: Hôm nay mình ra Đồi cỏ, quàng khăn ông để lại. Mình sẽ làm dế giỏi nhất vùng, không thì nhịn sương!
-- **Chạm vào giọt sương**: Mình thấy anh chàng đội nón trong giọt sương, giơ tay thì hắn cũng giơ. Ra là mình, nhỏ xíu mà nghênh ngang!
-- **Phiên chợ sáng**: Chợ Lá ồn như vỡ tổ, dốc nhện vắng. Mụ Tơ Sắt thu “phí bảo vệ” bằng gạo. Bảo vệ ai? Mình không làm ngơ được.
-- **Sợi tơ giăng ngang**: Mình tháo tơ, cả chợ kéo tới. Hóa ra đông người thì mụ cũng thành mèo ướt. Ông nói đúng: đi cùng nhau.
-- **Tiếng vỗ cánh**: Lão Chả sà xuống! May có vòm lúa. Giỏi mà không biết lượng sức thì cũng chỉ là liều thôi.
+- **Ngày đầu lên đường**: Ông đi, chỉ để lại cái khăn đỏ. Mình sẽ thành dế giỏi nhất vùng. Ông nghe tiếng thì thế nào cũng về.
+- **Chạm vào giọt sương**: Trong giọt sương có một chú dế quàng cái khăn rộng quá cổ. Là mình. Khăn ông, mình chưa vừa.
+- **Phiên chợ sáng**: Mụ Tơ Sắt chặn dốc, đòi gạo. Cụ Kiến nộp đến hạt cuối cùng. Mình lên dốc đòi lại cho cụ.
+- **Sợi tơ giăng ngang**: Mình thắng, dốc thông. Nhưng mụ bảo tơ có trước chợ. Câu ấy mình chưa cãi được. Từ mai chợ đi lối trên.
+- **Tiếng vỗ cánh**: Lão Chả bảo lão không thù, chỉ đói. Ông ngày xưa cũng chui bụi lúa. Ông không giống chuyện mình vẫn kể.
